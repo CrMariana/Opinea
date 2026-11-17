@@ -66,7 +66,9 @@ const conteoSub = computed(() => {
 })
 
 const ordenados = computed(() => {
-  let l = subActiva.value ? filtrados.value.filter(x => x.negocio.sub === subActiva.value) : [...filtrados.value]
+  // La pestaña de subcategoría filtra dentro del rubro; lo que coincide por nombre en otros temas se mantiene
+  const catId = categoria.value?.id
+  let l = subActiva.value ? filtrados.value.filter(x => x.negocio.sub === subActiva.value || x.negocio.categoria !== catId) : [...filtrados.value]
   const R = x => resumen(x.negocio)
   if (f.orden === 'nota') l.sort((a, b) => R(b).promedio - R(a).promedio)
   else if (f.orden === 'opiniones') l.sort((a, b) => R(b).total - R(a).total)
@@ -76,7 +78,7 @@ const ordenados = computed(() => {
   return l
 })
 
-const porPagina = computed(() => (vista.value === 'grid' ? 9 : 8))
+const porPagina = computed(() => (vista.value === 'grid' ? 12 : 10))
 const totalPaginas = computed(() => Math.max(1, Math.ceil(ordenados.value.length / porPagina.value)))
 const visibles = computed(() => ordenados.value.slice((pagina.value - 1) * porPagina.value, pagina.value * porPagina.value))
 watch(() => [f.ciudad, f.nota, f.precio, f.atributos.length, f.orden, f.sub], () => (pagina.value = 1))
@@ -88,6 +90,7 @@ function cambiarPagina(n) {
 }
 function alternarAtributo(a) { const i = f.atributos.indexOf(a); i >= 0 ? f.atributos.splice(i, 1) : f.atributos.push(a) }
 function limpiar() { f.ciudad = ''; f.nota = 0; f.precio = 0; f.atributos = []; f.sub = '' }
+const deLugares = computed(() => !categoria.value || categoria.value.tipo === 'lugar')
 const nFiltros = computed(() => (f.ciudad ? 1 : 0) + (f.nota ? 1 : 0) + (f.precio ? 1 : 0) + f.atributos.length)
 
 const titulo = computed(() => {
@@ -96,7 +99,7 @@ const titulo = computed(() => {
     const ciudad = f.ciudad || ciudadDetectada.value
     return `${sub ? sub.nombre : categoria.value.nombre}${ciudad ? ' en ' + ciudad : ''}`
   }
-  return q.value ? `Resultados para “${q.value}”` : 'Explora todos los negocios'
+  return q.value ? `Resultados para “${q.value}”` : 'Explora todo'
 })
 const atributosVisibles = computed(() => {
   const usados = new Set(base.value.lista.flatMap(x => x.negocio.atributos))
@@ -132,24 +135,24 @@ const ciudadesVisibles = computed(() => CIUDADES.filter(c => base.value.lista.so
     <div class="layout">
       <!-- Filtros: barra lateral (escritorio) / hoja inferior (celular) -->
       <Transition name="velo">
-        <div v-if="verFiltros" class="velo solo-movil" @click.self="verFiltros = false" />
+        <div v-if="verFiltros" class="velo" @click.self="verFiltros = false" />
       </Transition>
       <aside class="filtros" :class="{ abierto: verFiltros }">
         <div class="filtros__cab">
           <h3>Filtros</h3>
           <button v-if="nFiltros" class="enlace" style="border:0;background:none;cursor:pointer" @click="limpiar">Limpiar</button>
-          <button class="icono-btn solo-movil" aria-label="Cerrar filtros" @click="verFiltros = false"><Icono nombre="cerrar" /></button>
+          <button class="icono-btn" aria-label="Cerrar filtros" @click="verFiltros = false"><Icono nombre="cerrar" /></button>
         </div>
 
         <div v-if="!categoria" class="filtro">
-          <p class="filtro__t">Rubro</p>
+          <p class="filtro__t">Tema</p>
           <div class="filtro__chips">
             <RouterLink v-for="c in CATEGORIAS" :key="c.id" class="chip" :to="{ path: '/buscar', query: { cat: c.id } }">{{ c.nombre }}</RouterLink>
           </div>
         </div>
 
-        <div class="filtro">
-          <p class="filtro__t">Ciudad</p>
+        <div v-if="deLugares" class="filtro">
+          <p class="filtro__t">Ciudad <small>(lugares)</small></p>
           <select v-model="f.ciudad" class="input">
             <option value="">{{ ciudadDetectada ? ciudadDetectada + ' (de tu búsqueda)' : 'Todas las ciudades' }}</option>
             <option v-for="c in ciudadesVisibles" :key="c" :value="c">{{ c }}{{ c === ciudadActual ? ' · tu ciudad' : '' }}</option>
@@ -163,28 +166,28 @@ const ciudadesVisibles = computed(() => CIUDADES.filter(c => base.value.lista.so
           </div>
         </div>
 
-        <div class="filtro">
+        <div v-if="deLugares" class="filtro">
           <p class="filtro__t">Precio máximo</p>
           <div class="filtro__chips">
             <button v-for="p in [0, 1, 2, 3, 4]" :key="p" class="chip" :class="{ activo: f.precio === p }" @click="f.precio = p">{{ p ? 'S/'.repeat(p) : 'Cualquiera' }}</button>
           </div>
         </div>
 
-        <div v-if="atributosVisibles.length" class="filtro">
+        <div v-if="deLugares && atributosVisibles.length" class="filtro">
           <p class="filtro__t">Características</p>
           <div class="filtro__chips">
             <button v-for="a in atributosVisibles" :key="a" class="chip" :class="{ activo: f.atributos.includes(a) }" @click="alternarAtributo(a)">{{ ATRIBUTOS[a] }}</button>
           </div>
         </div>
 
-        <button class="btn btn-primario btn-bloque solo-movil" @click="verFiltros = false">Ver {{ ordenados.length }} resultados</button>
+        <button class="btn btn-primario btn-bloque" @click="verFiltros = false">Ver {{ ordenados.length }} resultados</button>
       </aside>
 
       <!-- Resultados -->
       <section ref="resultadosEl" class="res">
         <div class="res__barra">
           <p class="res__n"><b>{{ ordenados.length }}</b> {{ ordenados.length === 1 ? 'resultado' : 'resultados' }}</p>
-          <button class="btn btn-claro btn-sm solo-movil" @click="verFiltros = true"><Icono nombre="filtro" :tam="16" /> Filtros<span v-if="nFiltros" class="badge">{{ nFiltros }}</span></button>
+          <button class="btn btn-claro btn-sm" @click="verFiltros = true"><Icono nombre="filtro" :tam="16" /> Filtros<span v-if="nFiltros" class="badge">{{ nFiltros }}</span></button>
           <label class="res__orden">
             <Icono nombre="ordenar" :tam="16" />
             <select v-model="f.orden" aria-label="Ordenar">
@@ -192,7 +195,7 @@ const ciudadesVisibles = computed(() => CIUDADES.filter(c => base.value.lista.so
               <option value="nota">Mejor calificados</option>
               <option value="opiniones">Más opiniones</option>
               <option value="cerca" :disabled="!estado.ubicacion">Más cerca{{ estado.ubicacion ? '' : ' (activa ubicación)' }}</option>
-              <option value="precio">Menor precio</option>
+              <option v-if="deLugares" value="precio">Menor precio</option>
             </select>
           </label>
           <div class="segmentado" role="group" aria-label="Tipo de vista">
@@ -212,7 +215,7 @@ const ciudadesVisibles = computed(() => CIUDADES.filter(c => base.value.lista.so
           <p v-else-if="nFiltros">Prueba quitando algunos filtros.</p>
           <div class="vacio__acc">
             <button v-if="nFiltros" class="btn btn-claro" @click="limpiar">Limpiar filtros</button>
-            <RouterLink :to="{ path: '/calificar', query: { nuevo: q } }" class="btn btn-primario"><Icono nombre="mas" :tam="18" /> Agregar “{{ q || 'un negocio' }}”</RouterLink>
+            <RouterLink :to="{ path: '/calificar', query: { nuevo: q } }" class="btn btn-primario"><Icono nombre="mas" :tam="18" /> Opinar de “{{ q || 'algo nuevo' }}”</RouterLink>
           </div>
         </div>
 
@@ -234,9 +237,12 @@ const ciudadesVisibles = computed(() => CIUDADES.filter(c => base.value.lista.so
 .subs { margin-bottom: 20px; }
 .chip[disabled] { opacity: .45; pointer-events: none; }
 
-.layout { display: grid; grid-template-columns: 270px 1fr; gap: 28px; align-items: start; }
-.layout > *, .res { min-width: 0; }
-.filtros { position: sticky; top: 88px; background: #fff; border: 1px solid var(--linea); border-radius: 12px; padding: 18px; display: grid; gap: 18px; max-height: calc(100dvh - 110px); overflow-y: auto; }
+.layout { display: block; }
+.res { min-width: 0; }
+.filtros { position: fixed; z-index: 110; top: 0; right: 0; bottom: 0; width: min(380px, 100%); background: #fff; padding: 20px; display: grid; align-content: start; gap: 18px; overflow-y: auto; box-shadow: var(--sombra-lg); transform: translateX(105%); visibility: hidden; transition: transform .25s cubic-bezier(.2,.8,.2,1), visibility 0s .25s; }
+.filtros.abierto { transform: none; visibility: visible; transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+.velo { z-index: 105; }
+.filtro__t small { text-transform: none; letter-spacing: 0; font-weight: 500; }
 .filtros__cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .filtros__cab h3 { font-size: 18px; }
 .filtro__t { font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--suave); margin-bottom: 8px; }
@@ -250,23 +256,22 @@ const ciudadesVisibles = computed(() => CIUDADES.filter(c => base.value.lista.so
 .res__orden select { border: 0; background: transparent; font-weight: 600; color: var(--tinta); outline: 0; cursor: pointer; }
 .res__vista { display: flex; gap: 6px; }
 .badge { min-width: 20px; height: 20px; border-radius: 99px; background: var(--primario); color: #fff; font-size: 12px; display: grid; place-items: center; padding: 0 6px; }
-.res__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 18px; }
-.res__lista { display: grid; gap: 14px; }
+.res__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.res__lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 12px; }
+@media (max-width: 640px) { .res__lista { grid-template-columns: 1fr; } }
 .res__rango { text-align: center; color: var(--suave); font-size: 13.5px; margin-top: 10px; }
 .vacio { padding: 40px 24px; text-align: center; display: grid; justify-items: center; gap: 10px; color: var(--suave); }
 .vacio h3 { font-size: 20px; }
 .vacio__acc { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
 
 @media (max-width: 860px) {
-  .layout { grid-template-columns: 1fr; }
+  .filtros { top: auto; left: 0; width: auto; max-height: 82dvh; border-radius: 20px 20px 0 0; transform: translateY(105%); padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+  .filtros.abierto { transform: none; }
   .intencion { padding: 12px 14px; gap: 12px; margin-bottom: 12px; }
   .intencion__ic { width: 42px; height: 42px; border-radius: 12px; }
   .intencion p { display: none; }
   .subs { margin-bottom: 12px; }
   .res__barra { margin-bottom: 12px; }
-  .filtros { position: fixed; z-index: 110; left: 0; right: 0; bottom: 0; top: auto; max-height: 82dvh; border-radius: 24px 24px 0 0; padding-bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateY(105%); transition: transform .3s cubic-bezier(.2,.8,.2,1); box-shadow: var(--sombra-lg); }
-  .filtros.abierto { transform: none; }
-  .velo { z-index: 105; }
   .res__orden { order: 3; flex: 1; }
   .res__grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
 }

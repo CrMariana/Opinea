@@ -62,8 +62,8 @@ const fecha = iso => new Date(iso).toLocaleDateString('es-PE', { day: 'numeric',
       </div>
       <div v-else class="vacio">
         <Icono nombre="estrella" :tam="36" />
-        <p>Todavía no has calificado ningún lugar.</p>
-        <RouterLink to="/calificar" class="btn btn-primario">Calificar mi primer lugar</RouterLink>
+        <p>Todavía no has opinado de nada.</p>
+        <RouterLink to="/calificar" class="btn btn-primario">Dar mi primera opinión</RouterLink>
       </div>
     </div>
 
@@ -71,15 +71,15 @@ const fecha = iso => new Date(iso).toLocaleDateString('es-PE', { day: 'numeric',
       <div v-if="seguidos.length" class="grid"><TarjetaNegocio v-for="n in seguidos" :key="n.id" :negocio="n" /></div>
       <div v-else class="vacio">
         <Icono nombre="corazon" :tam="36" />
-        <p>Toca el corazón en cualquier lugar para guardarlo aquí.</p>
-        <RouterLink to="/buscar" class="btn btn-primario">Explorar lugares</RouterLink>
+        <p>Activa la campana en cualquier tema o lugar para seguirlo.</p>
+        <RouterLink to="/buscar" class="btn btn-primario">Explorar</RouterLink>
       </div>
     </div>
 
     <div v-else class="priv">
       <Interruptor v-model="estado.mostrarEnPerfilPorDefecto" etiqueta="Mostrar mis nuevas opiniones en mi perfil"
         ayuda="Puedes cambiarlo en cada opinión al publicarla o después desde “Mis opiniones”." />
-      <p class="nota"><Icono nombre="escudo" :tam="16" /> Las opiniones ocultas siguen apareciendo en la página del lugar, pero no se listan en tu perfil público.</p>
+      <p class="nota"><Icono nombre="escudo" :tam="16" /> Las opiniones ocultas siguen apareciendo en su página, pero no se listan en tu perfil público.</p>
     </div>
 
     <div style="margin-top:30px"><InstalarApp variante="tarjeta" /></div>

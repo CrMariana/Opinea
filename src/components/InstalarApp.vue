@@ -50,7 +50,7 @@ function cerrar() { cerrado.value = true; try { sessionStorage.setItem('opinea_i
       <div class="ins-t__pantalla">
         <img src="/icons/icon-192.png" alt="" width="64" height="64" />
         <strong>Opinea</strong>
-        <span>Tu opinión cuenta</span>
+        <span>Tu opinión es importante</span>
       </div>
     </div>
   </div>

@@ -28,8 +28,8 @@ function guardarCiudad() { elegirCiudad(ciudad.value); avisar(`Mostrando resulta
           <span class="ub__onda"></span><span class="ub__onda o2"></span>
           <span class="ub__pin"><Icono nombre="ubicacion" :tam="34" /></span>
         </div>
-        <h2 id="ubTitulo">Descubre lo mejor cerca de ti</h2>
-        <p class="ub__txt">Activa tu ubicación para ver hoteles, restaurantes y negocios mejor calificados a tu alrededor, con la distancia exacta.</p>
+        <h2 id="ubTitulo">Opiniones cerca de ti</h2>
+        <p class="ub__txt">Activa tu ubicación para ver qué opinan de los lugares que tienes cerca, con la distancia exacta.</p>
         <ul class="ub__lista">
           <li><Icono nombre="check" :tam="16" /> Resultados ordenados por cercanía</li>
           <li><Icono nombre="check" :tam="16" /> Recomendaciones de tu ciudad</li>

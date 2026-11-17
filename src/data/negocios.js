@@ -1,3 +1,5 @@
+import { TEMAS_INICIALES } from './temas.js'
+
 // Negocios de ejemplo (nombres ficticios) para la demo local.
 // Formato compacto: [id, nombre, categoria, subcategoria, ciudad, distrito, precio 1-4, atributos, foto, descripcion, nota base, nº reseñas, verificado]
 const N = [
@@ -76,7 +78,8 @@ const N = [
   ['x2', 'Andes Rent a Car', 'transporte', 'autos', 'Arequipa', 'Aeropuerto', 3, ['tarjeta', 'reservas'], '1449965408869-eaa3f722e40d', 'Alquiler de autos y camionetas 4x4 con seguro incluido.', 4.4, 66, false]
 ]
 
-const NOMBRES = ['Lucía M.', 'Carlos R.', 'Andrea P.', 'Jorge V.', 'Valeria Q.', 'Diego C.', 'María José T.', 'Renzo A.', 'Fiorella S.', 'Luis G.', 'Camila H.', 'José L.', 'Daniela F.', 'Miguel Á.', 'Rosa E.', 'Kevin Y.', 'Ana Paula D.', 'Bruno N.']
+const NOMBRES = ['Lucía Medina', 'Carlos Ramos', 'Andrea Paredes', 'Jorge Vargas', 'Valeria Quispe', 'Diego Castillo', 'María José Torres', 'Renzo Lara', 'Fiorella Salas', 'Luis Gutiérrez', 'Camila Huamán', 'José Luna', 'Daniela Flores', 'Miguel Ángel Díaz', 'Rosa Espinoza', 'Kevin Yupanqui', 'Ana Paula Delgado', 'Bruno Navarro', 'María Cruz', 'Javier Paz']
+const COMENTARIOS = ['Totalmente de acuerdo.', 'Pienso exactamente igual.', 'Jajaja, tal cual.', 'No estoy tan de acuerdo, pero respeto.', 'Buen punto.', 'Me pasó lo mismo.', 'Gracias por la recomendación.', 'Uff, qué difícil opinar distinto.']
 const COLORES = ['#6114f0', '#2563eb', '#db2777', '#ea580c', '#7c3aed', '#0891b2', '#ca8a04', '#dc2626']
 
 const TEXTOS = {
@@ -114,15 +117,29 @@ function estrellasCerca(base, r) {
   return Math.max(1, Math.min(5, Math.round(v)))
 }
 
+// Comentarios y "guardados en lista" de ejemplo para cada opinión
+function extrasOpinion(r, fechaBase) {
+  const n = Math.floor(r() * 5)
+  const comentarios = Array.from({ length: n }, (_, k) => ({
+    id: Math.floor(r() * 1e9).toString(36) + k,
+    autor: NOMBRES[Math.floor(r() * NOMBRES.length)],
+    texto: COMENTARIOS[Math.floor(r() * COMENTARIOS.length)],
+    fecha: new Date(new Date(fechaBase).getTime() + (k + 1) * 36e5 * (1 + r() * 20)).toISOString()
+  }))
+  return { comentarios, guardados: r() < 0.5 ? Math.floor(r() * 4) : 0 }
+}
+const fechaAzar = (r, hoy, i) => new Date(hoy - Math.floor(r() * 90 + i * 2) * 864e5 - Math.floor(r() * 864e5)).toISOString()
+
 export function negociosIniciales(aspectosDe) {
   const hoy = Date.now()
-  return N.map(([id, nombre, categoria, sub, ciudad, distrito, precio, atributos, fotoId, descripcion, base, total, verificado]) => {
+  const lugares = N.map(([id, nombre, categoria, sub, ciudad, distrito, precio, atributos, fotoId, descripcion, base, total, verificado]) => {
     const r = rng(id)
     const aspectos = aspectosDe(categoria)
     const resenas = Array.from({ length: 5 }, (_, i) => {
       const estrellas = estrellasCerca(base, r)
       const t = TEXTOS[estrellas]
       const extra = EXTRA[categoria]
+      const fecha = fechaAzar(r, hoy, i)
       return {
         id: `${id}-r${i}`,
         autor: NOMBRES[Math.floor(r() * NOMBRES.length)],
@@ -130,14 +147,27 @@ export function negociosIniciales(aspectosDe) {
         estrellas,
         texto: `${t[Math.floor(r() * t.length)]} ${extra[Math.floor(r() * extra.length)]}`,
         aspectos: Object.fromEntries(aspectos.map(a => [a, Math.max(1, Math.min(5, estrellas + Math.round((r() - 0.5) * 2)))])),
-        fecha: new Date(hoy - Math.floor(r() * 120 + i * 3) * 864e5).toISOString(),
-        likes: Math.floor(r() * 40),
-        propia: false
+        fecha, likes: Math.floor(r() * 30), propia: false,
+        ...extrasOpinion(r, fecha)
       }
     })
-    // Distribución histórica coherente con la nota base (para el resumen de estrellas)
     const dist = [0, 0, 0, 0, 0]
     for (let i = 0; i < total; i++) dist[estrellasCerca(base, r) - 1]++
-    return { id, nombre, categoria, sub, ciudad, distrito, precio, atributos, foto: fotoId, descripcion, verificado, historico: dist, resenas, seguidores: Math.floor(total * (0.4 + r())) }
+    return { id, tipo: 'lugar', nombre, categoria, sub, ciudad, distrito, precio, atributos, foto: fotoId, descripcion, verificado, historico: dist, resenas, seguidores: Math.floor(total * (0.4 + r())) }
   })
+
+  const temas = TEMAS_INICIALES.map(([id, nombre, categoria, sub, descripcion, base, total, ops]) => {
+    const r = rng(id)
+    const resenas = ops.map(([estrellas, texto], i) => {
+      const fecha = fechaAzar(r, hoy, i)
+      return {
+        id: `${id}-r${i}`, autor: NOMBRES[Math.floor(r() * NOMBRES.length)], color: COLORES[Math.floor(r() * COLORES.length)],
+        estrellas, texto, aspectos: null, fecha, likes: Math.floor(r() * 60), propia: false, ...extrasOpinion(r, fecha)
+      }
+    })
+    const dist = [0, 0, 0, 0, 0]
+    for (let i = 0; i < total; i++) dist[estrellasCerca(base, r) - 1]++
+    return { id, tipo: 'tema', nombre, categoria, sub, ciudad: '', distrito: '', precio: 0, atributos: [], foto: '', descripcion, verificado: false, historico: dist, resenas, seguidores: Math.floor(total * (0.2 + r() * 0.5)) }
+  })
+  return [...temas, ...lugares]
 }

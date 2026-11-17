@@ -1,6 +1,6 @@
 <script setup>
 // Íconos de trazo (estilo lineal), sin dependencias externas
-defineProps({ nombre: { type: String, required: true }, tam: { type: [Number, String], default: 20 }, relleno: Boolean })
+defineProps({ nombre: { type: String, required: true }, tam: { type: [Number, String], default: 20 }, relleno: Boolean, grosor: { type: [Number, String], default: 1.9 } })
 const P = {
   buscar: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-4.35-4.35',
   inicio: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
@@ -43,13 +43,19 @@ const P = {
   escudo: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5',
   objetivo: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 1v4M12 19v4M1 12h4M19 12h4',
   tienda: 'M4 9l1.5-5h13L20 9M4 9h16v11H4zM4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0M10 20v-5h4v5',
-  rayo: 'M13 2 4 14h7l-1 8 9-12h-7z'
+  rayo: 'M13 2 4 14h7l-1 8 9-12h-7z',
+  sol: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
+  plato: 'M12 19a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 5v14M22 5v14',
+  pelicula: 'M4 5h16v14H4zM8 5v14M16 5v14M4 9.5h4M4 14.5h4M16 9.5h4M16 14.5h4',
+  chip: 'M7 7h10v10H7zM10 10h4v4h-4zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4',
+  balon: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5l3.5 2.5-1.3 4h-4.4l-1.3-4zM12 3v4.5M15.5 10l4.6-1.6M14.2 14l2.8 4.3M9.8 14 7 18.3M8.5 10 3.9 8.4',
+  puntos: 'M5 12h.01M12 12h.01M19 12h.01'
 }
 </script>
 
 <template>
   <svg :width="tam" :height="tam" viewBox="0 0 24 24" :fill="relleno ? 'currentColor' : 'none'" stroke="currentColor"
-    stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+    :stroke-width="nombre === 'puntos' ? 3.2 : grosor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
     <path :d="P[nombre] || P.estrella" />
   </svg>
 </template>

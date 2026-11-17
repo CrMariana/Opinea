@@ -5,7 +5,7 @@ import { useRouter } from 'vue-router'
 import Icono from './Icono.vue'
 import Interruptor from './Interruptor.vue'
 import { estado, negocioPorId, agregarResena, crearNegocio, avisar, ciudadActual, modalCalificar, cerrarCalificar } from '../store.js'
-import { CATEGORIAS, CIUDADES, categoriaPorId, foto } from '../data/categorias.js'
+import { TEMAS, LUGARES, CIUDADES, categoriaPorId } from '../data/categorias.js'
 import { normalizar } from '../lib/buscar.js'
 
 const router = useRouter()
@@ -17,7 +17,7 @@ const idInicial = modalCalificar.id
 const negocio = ref(idInicial ? negocioPorId(idInicial) || null : null)
 const paso = ref(negocio.value ? 2 : 1)
 
-// Paso 1: buscar o crear el lugar
+// Paso 1: buscar o crear el tema / lugar
 const q = ref(modalCalificar.nuevo)
 const encontrados = computed(() => {
   const t = normalizar(q.value)
@@ -25,11 +25,11 @@ const encontrados = computed(() => {
   return estado.negocios.filter(n => normalizar(`${n.nombre} ${n.ciudad}`).includes(t)).slice(0, 6)
 })
 const creando = ref(false)
-const nuevo = ref({ nombre: '', categoria: 'restaurantes', sub: '', ciudad: ciudadActual.value || 'Lima', distrito: '' })
+const nuevo = ref({ nombre: '', categoria: 'vida', sub: '', ciudad: ciudadActual.value || 'Lima', distrito: '' })
 watch(() => nuevo.value.categoria, c => (nuevo.value.sub = categoriaPorId[c].subcategorias[0].id), { immediate: true })
 function elegir(n) { negocio.value = n; paso.value = 2 }
 function crear() {
-  if (nuevo.value.nombre.trim().length < 3) return avisar('Escribe el nombre del lugar')
+  if (nuevo.value.nombre.trim().length < 3) return avisar('Escribe de qué quieres opinar')
   negocio.value = crearNegocio(nuevo.value)
   paso.value = 2
 }
@@ -38,7 +38,11 @@ function empezarCrear() { creando.value = true; nuevo.value.nombre = q.value }
 // Paso 2: estrellas
 const estrellas = ref(0)
 const hover = ref(0)
-const etiquetas = ['', 'Muy malo', 'Malo', 'Regular', 'Bueno', '¡Excelente!']
+const nuevoEsLugar = computed(() => categoriaPorId[nuevo.value.categoria].tipo === 'lugar')
+// Las palabras de las estrellas cambian si es un tema ("Lo odio") o un lugar ("Muy malo")
+const etiquetas = computed(() => negocio.value?.tipo === 'lugar'
+  ? ['', 'Muy malo', 'Malo', 'Regular', 'Bueno', '¡Excelente!']
+  : ['', 'Lo odio', 'No me gusta', 'Normal', 'Me gusta', '¡Me encanta!'])
 function ponerEstrellas(n) { estrellas.value = n; setTimeout(() => (paso.value = 3), 350) }
 
 // Paso 3: comentario, aspectos y foto (todo opcional)
@@ -66,7 +70,7 @@ function cargarFoto(e) {
 function publicar() {
   const r = agregarResena(negocio.value.id, {
     estrellas: estrellas.value,
-    texto: texto.value.trim() || etiquetas[estrellas.value],
+    texto: texto.value.trim() || etiquetas.value[estrellas.value],
     aspectos: Object.keys(aspectos.value).length ? { ...aspectos.value } : null,
     foto: fotoData.value,
     enPerfil: enPerfil.value
@@ -77,7 +81,7 @@ function publicar() {
 
 <template>
   <div class="velo" @click.self="cerrarCalificar">
-  <div class="hoja cal" role="dialog" aria-modal="true" aria-label="Calificar un lugar">
+  <div class="hoja cal" role="dialog" aria-modal="true" aria-label="Opinar">
     <button class="cal__x icono-btn" aria-label="Cerrar" @click="cerrarCalificar"><Icono nombre="cerrar" :tam="18" /></button>
     <!-- Progreso -->
     <ol class="prog" aria-label="Pasos">
@@ -88,33 +92,33 @@ function publicar() {
 
     <!-- PASO 1 -->
     <section v-if="paso === 1" class="caja aparecer">
-      <h1>¿Qué lugar quieres calificar?</h1>
+      <h1>¿De qué quieres opinar?</h1>
       <template v-if="!creando">
         <div class="campo">
-          <input v-model="q" class="input input--xl" placeholder="Escribe el nombre del lugar" autofocus />
+          <input v-model="q" class="input input--xl" placeholder="Ej. los lunes, el verano, un restaurante…" autofocus />
         </div>
         <div class="lista">
           <button v-for="n in encontrados" :key="n.id" class="item" @click="elegir(n)">
-            <img :src="foto(n.foto, 160)" alt="" />
-            <span><strong>{{ n.nombre }}</strong><small>{{ categoriaPorId[n.categoria].nombre }} · {{ n.ciudad }}</small></span>
+            <span class="item__ic"><Icono :nombre="categoriaPorId[n.categoria].icono" :tam="22" /></span>
+            <span><strong>{{ n.nombre }}</strong><small>{{ categoriaPorId[n.categoria].nombre }}{{ n.ciudad ? ' · ' + n.ciudad : '' }}</small></span>
             <Icono nombre="der" />
           </button>
         </div>
-        <button v-if="q.length >= 2" class="btn btn-claro btn-bloque" @click="empezarCrear"><Icono nombre="mas" :tam="18" /> No está en la lista, agregarlo</button>
+        <button v-if="q.length >= 2" class="btn btn-claro btn-bloque" @click="empezarCrear"><Icono nombre="mas" :tam="18" /> No está, agregarlo</button>
       </template>
 
       <template v-else>
-        <p class="ayuda">Agrega el lugar en 10 segundos.</p>
-        <div class="campo"><label>Nombre</label><input v-model="nuevo.nombre" class="input input--xl" placeholder="Ej. Hotel Las Palmeras" /></div>
+        <p class="ayuda">Agrégalo en 10 segundos.</p>
+        <div class="campo"><label>Nombre</label><input v-model="nuevo.nombre" class="input input--xl" placeholder="Ej. Los domingos, Hotel Las Palmeras…" /></div>
         <div class="campo">
-          <label>¿Qué tipo de lugar es?</label>
+          <label>¿Qué es?</label>
           <div class="rubros">
-            <button v-for="c in CATEGORIAS" :key="c.id" class="rub" :class="{ activo: nuevo.categoria === c.id }" @click="nuevo.categoria = c.id">
+            <button v-for="c in [...TEMAS, ...LUGARES]" :key="c.id" class="rub" :class="{ activo: nuevo.categoria === c.id }" @click="nuevo.categoria = c.id">
               <Icono :nombre="c.icono" :tam="20" /> {{ c.nombre }}
             </button>
           </div>
         </div>
-        <div class="dos">
+        <div v-if="nuevoEsLugar" class="dos">
           <div class="campo"><label>Tipo</label>
             <select v-model="nuevo.sub" class="input"><option v-for="s in categoriaPorId[nuevo.categoria].subcategorias" :key="s.id" :value="s.id">{{ s.nombre }}</option></select>
           </div>
@@ -139,7 +143,7 @@ function publicar() {
         </button>
       </div>
       <p class="etq">{{ etiquetas[hover || estrellas] || 'Toca una estrella' }}</p>
-      <button v-if="!idInicial" class="btn btn-fantasma" @click="paso = 1">Cambiar de lugar</button>
+      <button v-if="!idInicial" class="btn btn-fantasma" @click="paso = 1">Cambiar</button>
     </section>
 
     <!-- PASO 3 -->
@@ -147,11 +151,11 @@ function publicar() {
       <p class="lugar"><Icono nombre="estrella" :tam="16" :relleno="true" style="color:var(--estrella)" /> {{ estrellas }} estrellas · {{ negocio.nombre }}</p>
       <h1>Cuéntanos más <small>(opcional)</small></h1>
       <div class="campo">
-        <textarea v-model="texto" class="input" maxlength="600" placeholder="¿Qué te gustó? ¿Qué mejorarías?"></textarea>
+        <textarea v-model="texto" class="input" maxlength="600" :placeholder="negocio.tipo === 'lugar' ? '¿Qué te gustó? ¿Qué mejorarías?' : '¿Por qué? Cuéntalo como quieras.'"></textarea>
         <small class="cont">{{ texto.length }}/600</small>
       </div>
 
-      <details class="mas">
+      <details v-if="aspectosLista.length" class="mas">
         <summary>Calificar por aspectos</summary>
         <div v-for="a in aspectosLista" :key="a" class="asp">
           <span>{{ a }}</span>
@@ -168,7 +172,7 @@ function publicar() {
       </label>
 
       <Interruptor v-model="enPerfil" etiqueta="Mostrar en mi perfil"
-        :ayuda="enPerfil ? 'Otras personas verán esta opinión en tu perfil.' : 'Solo se verá en la página del lugar, no en tu perfil.'" />
+        :ayuda="enPerfil ? 'Otras personas verán esta opinión en tu perfil.' : 'Solo se verá en su página, no en tu perfil.'" />
 
       <div class="botones">
         <button class="btn btn-fantasma" @click="paso = 2">Atrás</button>
@@ -200,7 +204,7 @@ function publicar() {
 .lista { display: grid; gap: 8px; }
 .item { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 12px; border: 1px solid var(--linea); background: #fff; text-align: left; cursor: pointer; }
 .item:hover { border-color: var(--primario); }
-.item img { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; }
+.item__ic { width: 46px; height: 46px; flex: none; border-radius: 12px; display: grid; place-items: center; background: var(--linea-suave); color: var(--tinta); }
 .item span { flex: 1; display: grid; }
 .item small { color: var(--suave); }
 .rubros { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }

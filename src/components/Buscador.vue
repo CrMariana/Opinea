@@ -5,7 +5,7 @@ import Icono from './Icono.vue'
 import { sugerir } from '../lib/buscar.js'
 import { estado, registrarBusqueda, ciudadActual } from '../store.js'
 
-const props = defineProps({ inicial: { type: String, default: '' }, grande: Boolean, placeholder: { type: String, default: 'Busca hotel, cevichería, dentista…' } })
+const props = defineProps({ inicial: { type: String, default: '' }, grande: Boolean, placeholder: { type: String, default: 'Busca un tema o lugar…' } })
 const router = useRouter()
 const q = ref(props.inicial)
 const abierto = ref(false)
@@ -62,7 +62,7 @@ const ciudadTxt = computed(() => ciudadActual.value)
     <div v-if="abierto && items.length" class="bus__panel" role="listbox">
       <p v-if="sug.recientes.length" class="bus__grupo">Búsquedas recientes</p>
       <template v-for="(it, i) in items" :key="i">
-        <p v-if="it.tipo === 'rubro' && (i === 0 || items[i - 1].tipo !== 'rubro')" class="bus__grupo">{{ q ? 'Rubros' : 'Explora por rubro' }}</p>
+        <p v-if="it.tipo === 'rubro' && (i === 0 || items[i - 1].tipo !== 'rubro')" class="bus__grupo">{{ q ? 'Temas' : 'Explora' }}</p>
         <p v-if="it.tipo === 'negocio' && (i === 0 || items[i - 1].tipo !== 'negocio')" class="bus__grupo">Negocios</p>
         <button type="button" class="bus__item" :class="{ activo: i === activo }" role="option" tabindex="-1" @mousedown.prevent @click="it.ir()">
           <template v-if="it.tipo === 'reciente'"><span class="bus__ic"><Icono nombre="reloj" :tam="16" /></span>{{ it.texto }}</template>

@@ -6,7 +6,7 @@ import { negociosIniciales } from './data/negocios.js'
 import { categoriaPorId, CIUDADES } from './data/categorias.js'
 
 const CLAVE = 'opinea_v2'
-const VERSION_DATOS = 1
+const VERSION_DATOS = 2 // v2: temas (opinar de todo), comentarios y listas
 
 // Coordenadas aproximadas de cada ciudad (centro)
 export const COORDS = {
@@ -22,23 +22,37 @@ function semillaCoords(n) {
   return [la + ((h % 1000) / 1000 - 0.5) * 0.08, lo + (((h >> 10) % 1000) / 1000 - 0.5) * 0.08]
 }
 
+const iniciales = negociosIniciales(cat => categoriaPorId[cat]?.aspectos || [])
+  .map(n => ({ ...n, coords: n.tipo === 'lugar' ? semillaCoords(n) : null }))
+
 function cargar() {
   try {
     const raw = JSON.parse(localStorage.getItem(CLAVE) || 'null')
-    if (raw && raw.version === VERSION_DATOS) return raw
+    if (!raw) return null
+    if (raw.version === VERSION_DATOS) return raw
+    // Versión anterior: conservamos preferencias y las opiniones propias, regeneramos el resto
+    const propias = (raw.negocios || []).flatMap(n => n.resenas.filter(x => x.propia).map(x => ({ ...x, negocioId: n.id, negocio: n })))
+    const negocios = structuredClone(iniciales)
+    for (const p of propias) {
+      let n = negocios.find(x => x.id === p.negocioId)
+      if (!n) { n = { ...p.negocio, tipo: 'lugar', resenas: [] }; negocios.push(n) }
+      const { negocioId, negocio, ...resena } = p
+      n.resenas.unshift({ comentarios: [], guardados: 0, ...resena })
+    }
+    return { ...raw, version: VERSION_DATOS, negocios }
   } catch { /* almacenamiento bloqueado o corrupto */ }
   return null
 }
 
 const guardado = cargar()
-const iniciales = negociosIniciales(cat => categoriaPorId[cat]?.aspectos || [])
 
 export const estado = reactive({
   version: VERSION_DATOS,
-  negocios: guardado?.negocios || iniciales.map(n => ({ ...n, coords: semillaCoords(n) })),
+  negocios: guardado?.negocios || iniciales,
   usuario: guardado?.usuario || null,               // { nombre, ciudad, foto }
   siguiendo: guardado?.siguiendo || [],              // ids de negocios
-  meGusta: guardado?.meGusta || [],                  // ids de reseñas
+  meGusta: guardado?.meGusta || [],                  // ids de reseñas marcadas como útiles (⭐)
+  listas: guardado?.listas || [],                    // ids de reseñas guardadas en mi lista (≡)
   recientes: guardado?.recientes || [],              // búsquedas recientes
   ubicacion: guardado?.ubicacion || null,            // { lat, lng, ciudad, precisa }
   permisoUbicacion: guardado?.permisoUbicacion || 'pendiente', // pendiente | concedido | denegado | despues
@@ -116,7 +130,7 @@ export function agregarResena(negocioId, { estrellas, texto, aspectos, foto, enP
     autor: estado.usuario?.nombre || 'Tú',
     color: '#6114f0',
     estrellas, texto, aspectos, foto: foto || null,
-    fecha: new Date().toISOString(), likes: 0, propia: true,
+    fecha: new Date().toISOString(), likes: 0, propia: true, comentarios: [], guardados: 0,
     enPerfil // si es false, no se lista en el perfil público (sigue visible en la página del negocio)
   }
   n.resenas.unshift(r)
@@ -126,12 +140,13 @@ export function agregarResena(negocioId, { estrellas, texto, aspectos, foto, enP
 export function crearNegocio({ nombre, categoria, sub, ciudad, distrito }) {
   const id = 'n' + Date.now().toString(36)
   const cat = categoriaPorId[categoria]
+  const esLugar = cat.tipo === 'lugar'
   const n = {
-    id, nombre: nombre.trim(), categoria, sub, ciudad, distrito: distrito || '', precio: 2, atributos: [],
-    foto: cat.fotos[0], descripcion: `Página creada por la comunidad de Opinea.`, verificado: false,
+    id, tipo: cat.tipo, nombre: nombre.trim(), categoria, sub, ciudad: esLugar ? ciudad : '', distrito: esLugar ? distrito || '' : '',
+    precio: esLugar ? 2 : 0, atributos: [], foto: cat.fotos[0] || '', descripcion: 'Creado por la comunidad de Opinea.', verificado: false,
     historico: [0, 0, 0, 0, 0], resenas: [], seguidores: 0, creadoPorMi: true
   }
-  n.coords = semillaCoords(n)
+  n.coords = esLugar ? semillaCoords(n) : null
   estado.negocios.push(n)
   return n
 }
@@ -144,6 +159,19 @@ export function alternarSeguir(id) {
 export function alternarMeGusta(resena) {
   const i = estado.meGusta.indexOf(resena.id)
   if (i >= 0) { estado.meGusta.splice(i, 1); resena.likes-- } else { estado.meGusta.push(resena.id); resena.likes++ }
+}
+
+export function alternarLista(resena) {
+  const i = estado.listas.indexOf(resena.id)
+  if (i >= 0) { estado.listas.splice(i, 1); resena.guardados = Math.max(0, (resena.guardados || 0) - 1) }
+  else { estado.listas.push(resena.id); resena.guardados = (resena.guardados || 0) + 1 }
+}
+
+export function comentar(resena, texto) {
+  const t = texto.trim()
+  if (!t) return
+  resena.comentarios = resena.comentarios || []
+  resena.comentarios.push({ id: Date.now().toString(36), autor: estado.usuario?.nombre || 'Tú', texto: t, fecha: new Date().toISOString(), propio: true })
 }
 
 export function registrarBusqueda(q) {

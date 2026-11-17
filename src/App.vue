@@ -21,7 +21,7 @@ const nav = [
   { to: '/', nombre: 'Inicio', icono: 'inicio' },
   { to: '/buscar', nombre: 'Explorar', icono: 'brujula' },
   { to: '/calificar', nombre: 'Calificar', icono: 'mas', destacado: true },
-  { to: '/categorias', nombre: 'Rubros', icono: 'cuadricula' },
+  { to: '/categorias', nombre: 'Temas', icono: 'cuadricula' },
   { to: '/perfil', nombre: 'Perfil', icono: 'usuario' }
 ]
 </script>
@@ -37,7 +37,7 @@ const nav = [
 
       <nav class="cab__nav solo-escritorio" aria-label="Principal">
         <RouterLink to="/buscar" class="cab__link">Explorar</RouterLink>
-        <RouterLink to="/categorias" class="cab__link">Rubros</RouterLink>
+        <RouterLink to="/categorias" class="cab__link">Temas</RouterLink>
       </nav>
 
       <div class="cab__acciones">
@@ -60,8 +60,8 @@ const nav = [
   <footer class="pie solo-escritorio">
     <div class="contenedor pie__fila">
       <div class="logo"><img src="/logo.svg" alt="Opinea" class="logo__img" width="106" height="24" /></div>
-      <p>Opiniones reales para decidir mejor. Hecho en Perú.</p>
-      <nav><RouterLink to="/buscar">Explorar</RouterLink><RouterLink to="/categorias">Rubros</RouterLink><RouterLink to="/calificar">Calificar</RouterLink></nav>
+      <p>Opina de todo. Tu opinión es importante.</p>
+      <nav><RouterLink to="/buscar">Explorar</RouterLink><RouterLink to="/categorias">Temas</RouterLink><RouterLink to="/calificar">Opinar</RouterLink></nav>
     </div>
   </footer>
 

@@ -1,42 +1,48 @@
 <script setup>
+import { onMounted, nextTick } from 'vue'
+import { useRoute } from 'vue-router'
 import Icono from '../components/Icono.vue'
-import { CATEGORIAS } from '../data/categorias.js'
+import { TEMAS, LUGARES } from '../data/categorias.js'
 import { estado } from '../store.js'
 const cuenta = id => estado.negocios.filter(n => n.categoria === id).length
+const grupos = [
+  { id: 'temas', titulo: 'Temas', texto: 'Opina de lo que vives todos los días.', lista: TEMAS },
+  { id: 'lugares', titulo: 'Lugares y negocios', texto: 'Restaurantes, hoteles, servicios y más.', lista: LUGARES }
+]
+const route = useRoute()
+onMounted(async () => { if (route.hash) { await nextTick(); document.querySelector(route.hash)?.scrollIntoView({ behavior: 'smooth' }) } })
 </script>
 
 <template>
   <div class="contenedor cats">
-    <h1>Todos los rubros</h1>
-    <p class="sub">Elige un rubro para ver todo lo que incluye.</p>
-    <div class="grid">
-      <div v-for="c in CATEGORIAS" :key="c.id" class="cat" :style="{ '--c': c.color }">
-        <RouterLink :to="{ path: '/buscar', query: { cat: c.id } }" class="cat__cab">
-          <span class="cat__ic"><Icono :nombre="c.icono" :tam="24" /></span>
-          <span><strong>{{ c.nombre }}</strong><small>{{ cuenta(c.id) }} lugares</small></span>
-          <Icono nombre="der" class="cat__fl" />
+    <h1>Explora</h1>
+    <p class="sub">Aquí se opina de todo.</p>
+    <section v-for="g in grupos" :id="g.id" :key="g.id" class="grupo">
+      <h2>{{ g.titulo }}</h2>
+      <p class="sub">{{ g.texto }}</p>
+      <div class="grid">
+        <RouterLink v-for="c in g.lista" :key="c.id" :to="{ path: '/buscar', query: { cat: c.id } }" class="cat">
+          <Icono :nombre="c.icono" :tam="24" class="cat__ic" />
+          <span><strong>{{ c.nombre }}</strong><small>{{ cuenta(c.id) }} {{ cuenta(c.id) === 1 ? 'elemento' : 'elementos' }}</small></span>
+          <Icono nombre="der" :tam="18" class="cat__fl" />
         </RouterLink>
-        <div class="cat__subs">
-          <RouterLink v-for="s in c.subcategorias" :key="s.id" :to="{ path: '/buscar', query: { cat: c.id, sub: s.id } }">{{ s.nombre }}</RouterLink>
-        </div>
       </div>
-    </div>
+    </section>
   </div>
 </template>
 
 <style scoped>
-.cats { padding-top: 28px; padding-bottom: 40px; }
-h1 { font-size: clamp(26px, 4vw, 34px); font-weight: 800; }
-.sub { color: var(--suave); margin: 6px 0 22px; }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
-.cat { background: #fff; border: 1px solid var(--linea); border-radius: 12px; padding: 16px; }
-.cat__cab { display: flex; align-items: center; gap: 12px; }
-.cat__cab span:nth-child(2) { flex: 1; display: grid; }
-.cat__cab strong { font-size: 17px; color: var(--tinta); }
-.cat__cab small { color: var(--suave); }
-.cat__ic { width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; color: var(--c); background: color-mix(in srgb, var(--c) 12%, white); }
-.cat__fl { color: var(--suave); }
-.cat__subs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
-.cat__subs a { font-size: 13.5px; padding: 6px 10px; border-radius: 99px; background: var(--fondo); font-weight: 600; }
-.cat__subs a:hover { background: var(--primario-50); color: var(--primario-700); }
+.cats { padding-top: 28px; padding-bottom: 40px; max-width: 900px; }
+h1 { font-size: clamp(28px, 4vw, 36px); font-weight: 800; }
+h2 { font-size: 20px; font-weight: 800; }
+.sub { color: var(--suave); margin: 4px 0 16px; }
+.grupo { margin-top: 18px; scroll-margin-top: 90px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.cat { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 14px; background: #fff; transition: box-shadow .2s ease; }
+.cat:hover { box-shadow: var(--sombra-md); }
+.cat__ic { color: var(--primario); flex: none; }
+.cat span { flex: 1; display: grid; }
+.cat strong { color: var(--tinta); font-size: 16px; }
+.cat small { color: var(--suave); font-size: 13px; }
+.cat__fl { color: var(--tenue); }
 </style>

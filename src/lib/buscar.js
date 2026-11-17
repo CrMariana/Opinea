@@ -110,6 +110,20 @@ export function buscar(negocios, q, { resumen, distancia } = {}) {
     if (r) s += r.promedio * 4 + Math.log10(r.total + 1) * 3
     resultados.push({ negocio: n, score: s, distancia: distancia ? distancia(n) : null })
   }
+  // Sin encasillar: si el nombre de algo coincide con una palabra buscada, también aparece
+  // (ej. "ceviche" muestra el tema "El ceviche" además de las cevicherías)
+  if (a.categoria) {
+    const ya = new Set(resultados.map(x => x.negocio.id))
+    const palabras = a.tokens.filter(t => t.length >= 4)
+    for (const n of negocios) {
+      if (ya.has(n.id)) continue
+      const nombre = normalizar(n.nombre).split(' ')
+      if (palabras.some(t => nombre.some(w => w === t || (w.length >= 5 && w.startsWith(t))))) {
+        const r = resumen ? resumen(n) : null
+        resultados.push({ negocio: n, score: 70 + (r ? r.promedio * 4 : 0), distancia: distancia ? distancia(n) : null })
+      }
+    }
+  }
   resultados.sort((x, y) => y.score - x.score)
   return { analisis: a, resultados, sugerencia: resultados.length ? null : quisisteDecir(a.consulta) }
 }

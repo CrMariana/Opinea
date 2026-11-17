@@ -5,8 +5,72 @@ const U = (id, w = 900) => `https://images.unsplash.com/photo-${id}?w=${w}&q=70&
 export const foto = U
 
 export const CATEGORIAS = [
+  // ---------- TEMAS: se puede opinar de cualquier cosa ----------
   {
-    id: 'hospedaje', nombre: 'Hospedaje', icono: 'cama', color: '#6114f0',
+    id: 'vida', tipo: 'tema', nombre: 'Vida diaria', icono: 'sol', color: '#6114f0',
+    lema: 'Los lunes, el verano, el tráfico…',
+    palabras: ['vida diaria', 'rutina', 'dia a dia', 'cotidiano', 'cotidianidad'],
+    subcategorias: [
+      { id: 'dias', nombre: 'Días y rutinas', palabras: ['dias', 'rutinas', 'semana'] },
+      { id: 'clima', nombre: 'Estaciones y clima', palabras: ['estaciones', 'clima', 'estacion'] },
+      { id: 'ciudad', nombre: 'La ciudad', palabras: ['ciudad', 'calle'] }
+    ],
+    aspectos: [], fotos: []
+  },
+  {
+    id: 'comida', tipo: 'tema', nombre: 'Comidas y bebidas', icono: 'plato', color: '#6114f0',
+    lema: 'Platos, bebidas y antojos',
+    palabras: ['platos', 'plato', 'bebidas', 'bebida', 'sabores', 'antojos'],
+    subcategorias: [
+      { id: 'platos', nombre: 'Platos', palabras: ['platos', 'plato'] },
+      { id: 'bebidas', nombre: 'Bebidas', palabras: ['bebidas', 'bebida'] }
+    ],
+    aspectos: [], fotos: []
+  },
+  {
+    id: 'entretenimiento', tipo: 'tema', nombre: 'Cine, series y música', icono: 'pelicula', color: '#6114f0',
+    lema: 'Lo que ves, escuchas y lees',
+    palabras: ['cine', 'pelicula', 'peliculas', 'series', 'serie', 'musica', 'conciertos', 'concierto', 'libros', 'libro', 'entretenimiento'],
+    subcategorias: [
+      { id: 'cine', nombre: 'Cine', palabras: ['cine', 'pelicula', 'peliculas'] },
+      { id: 'series', nombre: 'Series', palabras: ['series', 'serie'] },
+      { id: 'musica', nombre: 'Música', palabras: ['musica', 'conciertos', 'concierto'] },
+      { id: 'libros', nombre: 'Libros', palabras: ['libros', 'libro', 'leer'] }
+    ],
+    aspectos: [], fotos: []
+  },
+  {
+    id: 'tecnologia', tipo: 'tema', nombre: 'Tecnología', icono: 'chip', color: '#6114f0',
+    lema: 'Apps, redes e inteligencia artificial',
+    palabras: ['tecnologia', 'apps', 'app', 'redes sociales', 'internet', 'ia', 'inteligencia artificial'],
+    subcategorias: [{ id: 'digital', nombre: 'Vida digital', palabras: ['apps', 'redes'] }],
+    aspectos: [], fotos: []
+  },
+  {
+    id: 'deportes', tipo: 'tema', nombre: 'Deportes', icono: 'balon', color: '#6114f0',
+    lema: 'Partidos, pichangas y más',
+    palabras: ['deportes', 'partido', 'partidos', 'pichanga', 'seleccion'],
+    subcategorias: [{ id: 'futbol', nombre: 'Fútbol', palabras: ['futbol', 'pichanga'] }],
+    aspectos: [], fotos: []
+  },
+  {
+    id: 'ideas', tipo: 'tema', nombre: 'Ideas y debates', icono: 'chat', color: '#6114f0',
+    lema: 'Lo que divide opiniones',
+    palabras: ['debate', 'debates', 'ideas', 'polemica', 'polemicas'],
+    subcategorias: [{ id: 'debates', nombre: 'Debates', palabras: ['debate', 'debates'] }],
+    aspectos: [], fotos: []
+  },
+  {
+    id: 'destinos', tipo: 'tema', nombre: 'Destinos', icono: 'montana', color: '#6114f0',
+    lema: 'Lugares para conocer',
+    palabras: ['destino', 'destinos', 'lugares para visitar', 'conocer'],
+    subcategorias: [{ id: 'peru', nombre: 'Perú', palabras: ['peru'] }],
+    aspectos: [], fotos: []
+  },
+
+  // ---------- LUGARES Y NEGOCIOS ----------
+  {
+    id: 'hospedaje', tipo: 'lugar', nombre: 'Hospedaje', icono: 'cama', color: '#6114f0',
     lema: 'Hoteles, hostales, resorts y más',
     palabras: ['hotel', 'hoteles', 'hostal', 'hostales', 'hospedaje', 'hospedajes', 'alojamiento', 'resort', 'resorts', 'apart hotel', 'aparthotel', 'lodge', 'ecolodge', 'posada', 'albergue', 'hostel', 'bnb', 'b&b', 'casa de huespedes', 'glamping', 'bungalow', 'cabana', 'cabanas', 'dormir', 'habitacion', 'cuarto', 'suite', 'motel', 'boutique'],
     subcategorias: [
@@ -22,9 +86,9 @@ export const CATEGORIAS = [
     fotos: ['1566073771259-6a8506099945', '1542314831-068cd1dbfeeb', '1551882547-ff40c63fe5fa', '1520250497591-112f2f40a3f4', '1582719478250-c89cae4dc85b', '1590490360182-c33d57733427', '1571896349842-33c89424de2d', '1611892440504-42a792e24d32', '1584132967334-10e028bd69f7', '1445019980597-93fa8acb246c']
   },
   {
-    id: 'restaurantes', nombre: 'Restaurantes', icono: 'cubiertos', color: '#6114f0',
+    id: 'restaurantes', tipo: 'lugar', nombre: 'Restaurantes', icono: 'cubiertos', color: '#6114f0',
     lema: 'Cevicherías, pollerías, chifas y más',
-    palabras: ['restaurante', 'restaurantes', 'comida', 'comer', 'almuerzo', 'cena', 'menu', 'cevicheria', 'ceviche', 'polleria', 'pollo', 'pollo a la brasa', 'chifa', 'pizzeria', 'pizza', 'parrilla', 'parrillas', 'anticucho', 'anticuchos', 'sushi', 'nikkei', 'criollo', 'comida criolla', 'marino', 'mariscos', 'hamburguesa', 'vegetariano', 'vegano', 'buffet', 'carne', 'lomo saltado'],
+    palabras: ['restaurante', 'restaurantes', 'comer', 'almuerzo', 'cena', 'menu', 'cevicheria', 'ceviche', 'polleria', 'pollo', 'pollo a la brasa', 'chifa', 'pizzeria', 'pizza', 'parrilla', 'parrillas', 'anticucho', 'anticuchos', 'sushi', 'nikkei', 'criollo', 'comida criolla', 'marino', 'mariscos', 'hamburguesa', 'vegetariano', 'vegano', 'buffet', 'carne', 'lomo saltado'],
     subcategorias: [
       { id: 'cevicherias', nombre: 'Cevicherías', palabras: ['cevicheria', 'ceviche', 'marino', 'mariscos'] },
       { id: 'pollerias', nombre: 'Pollerías', palabras: ['polleria', 'pollo', 'pollo a la brasa'] },
@@ -39,9 +103,9 @@ export const CATEGORIAS = [
     fotos: ['1517248135467-4c7edcad34c4', '1555396273-367ea4eb4db5', '1414235077428-338989a2e8c0', '1504674900247-0877df9cc836', '1559339352-11d035aa65de', '1528605248644-14dd04022da1']
   },
   {
-    id: 'cafes', nombre: 'Cafés y postres', icono: 'cafe', color: '#6114f0',
+    id: 'cafes', tipo: 'lugar', nombre: 'Cafés y postres', icono: 'cafe', color: '#6114f0',
     lema: 'Cafeterías, pastelerías y heladerías',
-    palabras: ['cafe', 'cafeteria', 'cafeterias', 'postre', 'postres', 'pasteleria', 'panaderia', 'pan', 'heladeria', 'helado', 'desayuno', 'brunch', 'torta', 'cafe de especialidad'],
+    palabras: ['cafeteria', 'cafeterias', 'postre', 'postres', 'pasteleria', 'panaderia', 'pan', 'heladeria', 'helado', 'desayuno', 'brunch', 'torta', 'cafe de especialidad'],
     subcategorias: [
       { id: 'cafeterias', nombre: 'Cafeterías', palabras: ['cafe', 'cafeteria', 'brunch', 'desayuno'] },
       { id: 'pastelerias', nombre: 'Pastelerías', palabras: ['pasteleria', 'postre', 'torta'] },
@@ -52,11 +116,11 @@ export const CATEGORIAS = [
     fotos: ['1501339847302-ac426a4a7cbb', '1509042239860-f550ce710b93', '1578985545062-69928b1d9587', '1495474472287-4d71bcdd2085']
   },
   {
-    id: 'bares', nombre: 'Bares y noche', icono: 'copa', color: '#6114f0',
+    id: 'bares', tipo: 'lugar', nombre: 'Bares y noche', icono: 'copa', color: '#6114f0',
     lema: 'Bares, discotecas y peñas',
     palabras: ['bar', 'bares', 'discoteca', 'discotecas', 'pub', 'karaoke', 'cerveceria', 'cerveza', 'cocteleria', 'coctel', 'pisco sour', 'pena', 'penas', 'vida nocturna', 'fiesta', 'tragos'],
     subcategorias: [
-      { id: 'bares', nombre: 'Bares', palabras: ['bar', 'pub', 'cocteleria', 'coctel', 'tragos'] },
+      { id: 'bares', tipo: 'lugar', nombre: 'Bares', palabras: ['bar', 'pub', 'cocteleria', 'coctel', 'tragos'] },
       { id: 'discotecas', nombre: 'Discotecas', palabras: ['discoteca', 'fiesta'] },
       { id: 'cervecerias', nombre: 'Cervecerías', palabras: ['cerveceria', 'cerveza', 'artesanal'] },
       { id: 'penas', nombre: 'Peñas', palabras: ['pena', 'penas', 'musica criolla'] },
@@ -66,7 +130,7 @@ export const CATEGORIAS = [
     fotos: ['1514933651103-005eec06c04b', '1470337458703-46ad1756a187', '1566417713940-fe7c737a9ef2']
   },
   {
-    id: 'salud', nombre: 'Salud', icono: 'salud', color: '#6114f0',
+    id: 'salud', tipo: 'lugar', nombre: 'Salud', icono: 'salud', color: '#6114f0',
     lema: 'Clínicas, dentistas y farmacias',
     palabras: ['salud', 'clinica', 'clinicas', 'hospital', 'medico', 'doctor', 'consultorio', 'dentista', 'odontologo', 'odontologia', 'farmacia', 'botica', 'laboratorio', 'analisis', 'oftalmologo', 'psicologo', 'emergencia', 'pediatra'],
     subcategorias: [
@@ -80,7 +144,7 @@ export const CATEGORIAS = [
     fotos: ['1519494026892-80bbd2d6fd0d', '1629909613654-28e377c37b09', '1587854692152-cbe660dbde88', '1576091160550-2173dba999ef']
   },
   {
-    id: 'belleza', nombre: 'Belleza y spa', icono: 'tijera', color: '#6114f0',
+    id: 'belleza', tipo: 'lugar', nombre: 'Belleza y spa', icono: 'tijera', color: '#6114f0',
     lema: 'Salones, barberías y spas',
     palabras: ['belleza', 'salon', 'salon de belleza', 'peluqueria', 'barberia', 'barbero', 'spa', 'unas', 'manicure', 'pedicure', 'masaje', 'masajes', 'estetica', 'maquillaje', 'corte'],
     subcategorias: [
@@ -93,9 +157,9 @@ export const CATEGORIAS = [
     fotos: ['1560066984-138dadb4c035', '1503951914875-452162b0f3f1', '1544161515-4ab6ce6db874', '1580618672591-eb180b1a973f']
   },
   {
-    id: 'deporte', nombre: 'Gimnasios', icono: 'pesa', color: '#6114f0',
+    id: 'deporte', tipo: 'lugar', nombre: 'Gimnasios', icono: 'pesa', color: '#6114f0',
     lema: 'Gyms, yoga y deportes',
-    palabras: ['gimnasio', 'gimnasios', 'gym', 'crossfit', 'yoga', 'pilates', 'piscina', 'natacion', 'cancha', 'futbol', 'deporte', 'entrenamiento', 'box', 'funcional'],
+    palabras: ['gimnasio', 'gimnasios', 'gym', 'crossfit', 'yoga', 'pilates', 'natacion', 'cancha', 'canchas', 'entrenamiento', 'box', 'funcional'],
     subcategorias: [
       { id: 'gyms', nombre: 'Gimnasios', palabras: ['gimnasio', 'gym', 'crossfit', 'funcional'] },
       { id: 'yoga', nombre: 'Yoga y pilates', palabras: ['yoga', 'pilates'] },
@@ -105,7 +169,7 @@ export const CATEGORIAS = [
     fotos: ['1534438327276-14e5300c3a48', '1571019613454-1cb2f99b2d8b']
   },
   {
-    id: 'educacion', nombre: 'Educación', icono: 'libro', color: '#6114f0',
+    id: 'educacion', tipo: 'lugar', nombre: 'Educación', icono: 'libro', color: '#6114f0',
     lema: 'Colegios, academias e institutos',
     palabras: ['educacion', 'colegio', 'colegios', 'academia', 'universidad', 'instituto', 'nido', 'cuna', 'preuniversitaria', 'idiomas', 'ingles', 'curso', 'cursos', 'escuela'],
     subcategorias: [
@@ -118,9 +182,9 @@ export const CATEGORIAS = [
     fotos: ['1503676260728-1c00da094a0b', '1515488042361-ee00e0ddd4e4']
   },
   {
-    id: 'tiendas', nombre: 'Tiendas', icono: 'bolsa', color: '#6114f0',
+    id: 'tiendas', tipo: 'lugar', nombre: 'Tiendas', icono: 'bolsa', color: '#6114f0',
     lema: 'Supermercados, ropa y tecnología',
-    palabras: ['tienda', 'tiendas', 'supermercado', 'mercado', 'bodega', 'minimarket', 'ropa', 'zapateria', 'zapatillas', 'tecnologia', 'celulares', 'ferreteria', 'libreria', 'centro comercial', 'mall', 'compras'],
+    palabras: ['tienda', 'tiendas', 'supermercado', 'mercado', 'bodega', 'minimarket', 'ropa', 'zapateria', 'zapatillas', 'celulares', 'ferreteria', 'libreria', 'centro comercial', 'mall', 'compras'],
     subcategorias: [
       { id: 'supermercados', nombre: 'Supermercados', palabras: ['supermercado', 'mercado', 'bodega', 'minimarket'] },
       { id: 'ropa', nombre: 'Ropa y calzado', palabras: ['ropa', 'zapateria', 'zapatillas', 'moda'] },
@@ -131,7 +195,7 @@ export const CATEGORIAS = [
     fotos: ['1441986300917-64674bd600d8', '1542838132-92c53300491e']
   },
   {
-    id: 'turismo', nombre: 'Turismo', icono: 'montana', color: '#6114f0',
+    id: 'turismo', tipo: 'lugar', nombre: 'Turismo', icono: 'montana', color: '#6114f0',
     lema: 'Tours, agencias y experiencias',
     palabras: ['turismo', 'tour', 'tours', 'agencia de viajes', 'agencia', 'excursion', 'guia', 'aventura', 'canotaje', 'trekking', 'machu picchu', 'city tour', 'viaje', 'viajes', 'paseo'],
     subcategorias: [
@@ -143,7 +207,7 @@ export const CATEGORIAS = [
     fotos: ['1526392060635-9d6019884377', '1531065208531-4036c0dba3ca', '1587595431973-160d0d94add1']
   },
   {
-    id: 'mascotas', nombre: 'Mascotas', icono: 'huella', color: '#6114f0',
+    id: 'mascotas', tipo: 'lugar', nombre: 'Mascotas', icono: 'huella', color: '#6114f0',
     lema: 'Veterinarias y pet shops',
     palabras: ['mascotas', 'mascota', 'veterinaria', 'veterinario', 'pet shop', 'petshop', 'grooming', 'bano de perros', 'perro', 'gato'],
     subcategorias: [
@@ -154,7 +218,7 @@ export const CATEGORIAS = [
     fotos: ['1548199973-03cce0bbc87b', '1628009368231-7bb7cfcb0def']
   },
   {
-    id: 'servicios', nombre: 'Servicios', icono: 'llave', color: '#6114f0',
+    id: 'servicios', tipo: 'lugar', nombre: 'Servicios', icono: 'llave', color: '#6114f0',
     lema: 'Talleres, lavanderías y más',
     palabras: ['servicio', 'servicios', 'taller', 'mecanico', 'mecanica', 'lavanderia', 'gasfitero', 'electricista', 'cerrajero', 'abogado', 'notaria', 'inmobiliaria', 'mudanza', 'imprenta', 'lavado de autos'],
     subcategorias: [
@@ -166,7 +230,7 @@ export const CATEGORIAS = [
     fotos: ['1486262715619-67b85e0b08d3', '1517677208171-0bc6725a3e60']
   },
   {
-    id: 'transporte', nombre: 'Transporte', icono: 'bus', color: '#6114f0',
+    id: 'transporte', tipo: 'lugar', nombre: 'Transporte', icono: 'bus', color: '#6114f0',
     lema: 'Buses, taxis y alquiler de autos',
     palabras: ['transporte', 'bus', 'buses', 'agencia de buses', 'terminal', 'taxi', 'rent a car', 'alquiler de autos', 'colectivo', 'pasaje', 'pasajes', 'van'],
     subcategorias: [
@@ -191,3 +255,6 @@ export const CIUDADES = ['Lima', 'Cusco', 'Arequipa', 'Trujillo', 'Piura', 'Mán
 
 export const categoriaPorId = Object.fromEntries(CATEGORIAS.map(c => [c.id, c]))
 export const subcategoria = (catId, subId) => categoriaPorId[catId]?.subcategorias.find(s => s.id === subId)
+
+export const TEMAS = CATEGORIAS.filter(c => c.tipo === 'tema')
+export const LUGARES = CATEGORIAS.filter(c => c.tipo === 'lugar')

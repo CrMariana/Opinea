@@ -9,9 +9,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.png', 'icons/apple-touch-icon.png'],
       manifest: {
-        name: 'Opinea — Tu opinión cuenta',
+        name: 'Opinea — Tu opinión es importante',
         short_name: 'Opinea',
-        description: 'Descubre y califica hoteles, restaurantes y negocios con opiniones reales.',
+        description: 'Opina de todo: temas, lugares, comidas e ideas. Tu opinión es importante.',
         lang: 'es-PE',
         start_url: '/',
         scope: '/',
@@ -27,7 +27,7 @@ export default defineConfig({
         ],
         shortcuts: [
           { name: 'Buscar', url: '/buscar', icons: [{ src: 'icons/icon-192.png', sizes: '192x192' }] },
-          { name: 'Calificar', url: '/calificar', icons: [{ src: 'icons/icon-192.png', sizes: '192x192' }] }
+          { name: 'Opinar', url: '/calificar', icons: [{ src: 'icons/icon-192.png', sizes: '192x192' }] }
         ]
       },
       workbox: {

@@ -1,0 +1,142 @@
+<script setup>
+// Opinión en formato minimalista: autor, fecha, nota y tres acciones (útil, comentarios, guardar en lista)
+import { ref, computed, watch, nextTick, onUnmounted } from 'vue'
+import Icono from './Icono.vue'
+import Nota from './Nota.vue'
+import { estado, alternarMeGusta, alternarLista, comentar, avisar } from '../store.js'
+
+const props = defineProps({ opinion: { type: Object, required: true }, sobre: { type: Object, default: null } })
+const o = computed(() => props.opinion)
+const verComentarios = ref(false)
+const nuevo = ref('')
+const util = computed(() => estado.meGusta.includes(o.value.id))
+const enLista = computed(() => estado.listas.includes(o.value.id))
+const comentarios = computed(() => o.value.comentarios || [])
+
+const iniciales = n => n.split(' ').filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase()
+const fecha = iso => {
+  const d = new Date(iso)
+  const dia = d.toLocaleDateString('es-PE', { day: 'numeric', month: 'short' }).replace('.', '')
+  const hora = d.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', hour12: true }).replace(/\s?a\.\s?m\./i, ' AM').replace(/\s?p\.\s?m\./i, ' PM')
+  return `${dia} · ${hora}`
+}
+// Popup de comentarios: Esc lo cierra y el fondo no se desplaza
+const listaEl = ref(null)
+const inputEl = ref(null)
+const alTeclear = e => { if (e.key === 'Escape') verComentarios.value = false }
+watch(verComentarios, async v => {
+  document.documentElement.style.overflow = v ? 'hidden' : ''
+  v ? window.addEventListener('keydown', alTeclear) : window.removeEventListener('keydown', alTeclear)
+  // En celular no enfocamos el campo para que el teclado no tape los comentarios
+  if (v && matchMedia('(pointer: fine)').matches) { await nextTick(); inputEl.value?.focus({ preventScroll: true }) }
+})
+onUnmounted(() => { window.removeEventListener('keydown', alTeclear); document.documentElement.style.overflow = '' })
+
+async function enviar() {
+  if (!nuevo.value.trim()) return
+  comentar(o.value, nuevo.value); nuevo.value = ''
+  await nextTick(); listaEl.value?.scrollTo({ top: listaEl.value.scrollHeight, behavior: 'smooth' })
+}
+function guardar() {
+  alternarLista(o.value)
+  avisar(enLista.value ? 'Guardada en tu lista' : 'Quitada de tu lista')
+}
+</script>
+
+<template>
+  <article class="op">
+    <div class="op__cab">
+      <span class="op__av">{{ iniciales(o.autor) }}</span>
+      <div class="op__quien">
+        <strong>{{ o.autor }}<span v-if="o.propia" class="op__tu">Tú</span></strong>
+        <small>{{ fecha(o.fecha) }}</small>
+      </div>
+      <Nota :valor="o.estrellas" tam="md" />
+    </div>
+
+    <RouterLink v-if="sobre" :to="`/negocio/${sobre.id}`" class="op__sobre">sobre <b>{{ sobre.nombre }}</b></RouterLink>
+    <p class="op__txt">{{ o.texto }}</p>
+    <img v-if="o.foto" :src="o.foto" class="op__foto" alt="Foto de la opinión" />
+
+    <div class="op__acc">
+      <button :class="{ on: util }" :aria-pressed="util" aria-label="Marcar como útil" @click="alternarMeGusta(o)">
+        <Icono nombre="estrella" :tam="19" :relleno="util" /> {{ o.likes }}
+      </button>
+      <span class="op__sep"></span>
+      <button aria-label="Ver comentarios" @click="verComentarios = true">
+        <Icono nombre="chat" :tam="19" /> {{ comentarios.length }}
+      </button>
+      <template v-if="o.guardados || enLista">
+        <span class="op__sep"></span>
+        <button :class="{ on: enLista }" :aria-pressed="enLista" aria-label="Guardar en mi lista" @click="guardar">
+          <Icono nombre="lista" :tam="19" /> {{ o.guardados }}
+        </button>
+      </template>
+      <button v-else class="op__guardar" aria-label="Guardar en mi lista" @click="guardar"><Icono nombre="lista" :tam="19" /></button>
+    </div>
+
+    <!-- Comentarios en ventana emergente -->
+    <Teleport to="body">
+      <Transition name="velo">
+        <div v-if="verComentarios" class="velo" @click.self="verComentarios = false">
+          <div class="hoja com" role="dialog" aria-modal="true" aria-labelledby="comTitulo">
+            <div class="com__cab">
+              <h2 id="comTitulo">Comentarios · <span>{{ comentarios.length }}</span></h2>
+              <button class="com__x" aria-label="Cerrar" @click="verComentarios = false"><Icono nombre="cerrar" :tam="18" /></button>
+            </div>
+            <div class="com__op">
+              <strong>{{ o.autor }}</strong> <span class="com__nota">{{ o.estrellas }} ★</span>
+              <p>{{ o.texto }}</p>
+            </div>
+            <div ref="listaEl" class="com__lista">
+              <div v-for="c in comentarios" :key="c.id" class="com__item">
+                <span class="com__av">{{ iniciales(c.autor) }}</span>
+                <div><strong>{{ c.autor }}</strong><p>{{ c.texto }}</p></div>
+              </div>
+              <p v-if="!comentarios.length" class="com__vacio">Aún no hay comentarios. ¡Sé el primero!</p>
+            </div>
+            <form class="com__form" @submit.prevent="enviar">
+              <input ref="inputEl" v-model="nuevo" class="input" placeholder="Escribe un comentario…" aria-label="Escribe un comentario" />
+              <button class="btn btn-primario" :disabled="!nuevo.trim()">Enviar</button>
+            </form>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
+  </article>
+</template>
+
+<style scoped>
+.op { background: #fff; border-radius: 16px; padding: 16px 18px; display: grid; gap: 8px; align-content: start; }
+.op__cab { display: flex; align-items: center; gap: 12px; }
+.op__av { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--linea-suave); color: var(--suave); font-weight: 600; font-size: 15px; }
+.op__quien { flex: 1; display: grid; min-width: 0; }
+.op__quien strong { font-size: 16px; color: var(--tinta); display: flex; align-items: center; gap: 6px; }
+.op__quien small { color: var(--suave); font-size: 13px; }
+.op__tu { font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 5px; background: var(--primario-50); color: var(--primario); }
+.op__sobre { font-size: 13px; color: var(--suave); }
+.op__sobre b { color: var(--tinta); font-weight: 600; }
+.op__txt { font-size: 15.5px; color: var(--tinta); line-height: 1.45; }
+.op__foto { max-height: 220px; border-radius: 12px; object-fit: cover; }
+.op__acc { display: flex; align-items: center; gap: 4px; margin-top: 2px; }
+.op__acc button { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 6px 8px; margin-left: -8px; border-radius: 8px; font-size: 15px; font-weight: 500; color: var(--texto); cursor: pointer; }
+.op__acc button:hover { background: var(--linea-suave); }
+.op__acc button.on { color: var(--primario); }
+.op__sep { width: 1px; height: 20px; background: var(--linea); margin: 0 10px 0 6px; }
+.op__guardar { margin-left: auto !important; color: var(--tenue) !important; }
+.com { display: grid; gap: 14px; max-width: 480px; max-height: min(80dvh, 640px); grid-template-rows: auto auto 1fr auto; }
+.com__cab { display: flex; align-items: center; justify-content: space-between; }
+.com__cab h2 { font-size: 18px; }
+.com__cab h2 span { font-weight: 400; color: var(--suave); }
+.com__x { width: 34px; height: 34px; border: 0; border-radius: 10px; background: var(--linea-suave); display: grid; place-items: center; cursor: pointer; }
+.com__op { padding: 12px 14px; border-radius: 12px; background: var(--fondo); font-size: 14.5px; }
+.com__op p { color: var(--texto); margin-top: 2px; }
+.com__nota { color: var(--suave); font-size: 13px; }
+.com__lista { overflow-y: auto; display: grid; align-content: start; gap: 14px; min-height: 80px; }
+.com__item { display: flex; gap: 10px; }
+.com__item strong { font-size: 14.5px; color: var(--tinta); }
+.com__item p { font-size: 14.5px; color: var(--texto); }
+.com__av { width: 34px; height: 34px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--linea-suave); color: var(--suave); font-size: 12.5px; font-weight: 600; }
+.com__vacio { color: var(--suave); text-align: center; padding: 16px 0; }
+.com__form { display: flex; gap: 8px; }
+</style>
