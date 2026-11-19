@@ -12,7 +12,12 @@ import { normalizar, analizar } from '../lib/buscar.js'
 
 const router = useRouter()
 const alTeclear = e => { if (e.key === 'Escape') cerrarCalificar() }
-onMounted(() => { window.addEventListener('keydown', alTeclear); document.documentElement.style.overflow = 'hidden' })
+const campoQ = ref(null)
+onMounted(() => {
+  window.addEventListener('keydown', alTeclear); document.documentElement.style.overflow = 'hidden'
+  // Pedido del CEO: el teclado aparece de frente, sin tener que tocar el campo otra vez
+  if (!negocio.value) nextTick(() => campoQ.value?.focus())
+})
 onUnmounted(() => { window.removeEventListener('keydown', alTeclear); document.documentElement.style.overflow = '' })
 
 const idInicial = modalCalificar.id
@@ -100,7 +105,7 @@ function atras() { paso.value === 3 ? (paso.value = 2) : idInicial ? cerrarCalif
           </div>
           <button class="cal__x" aria-label="Cerrar" @click="cerrarCalificar"><Icono nombre="cerrar" :tam="16" /></button>
         </div>
-        <input v-model="q" class="input cal__input" placeholder="Busca o escribe algo…" aria-label="Qué quieres calificar" autofocus @keydown.enter="encontrados[0] ? elegir(encontrados[0]) : consulta.length >= 2 && crear()" />
+        <input ref="campoQ" v-model="q" class="input cal__input" placeholder="Busca o escribe algo…" aria-label="Qué quieres calificar" @keydown.enter="encontrados[0] ? elegir(encontrados[0]) : consulta.length >= 2 && crear()" />
 
         <div v-if="consulta.length >= 2" class="cal__res aparecer">
           <button v-if="!existeIgual" class="crear" @click="crear">

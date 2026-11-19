@@ -24,10 +24,12 @@ const resumido = computed(() => {
   const t = o.value.texto.slice(0, CORTE_VER_MAS - 40)
   return t.slice(0, t.lastIndexOf(' ')).replace(/[.,;:]$/, '') + '…'
 })
-const escLarga = e => { if (e.key === 'Escape') verCompleta.value = false }
-watch(verCompleta, v => {
-  document.documentElement.style.overflow = v ? 'hidden' : ''
-  v ? window.addEventListener('keydown', escLarga) : window.removeEventListener('keydown', escLarga)
+// Foto: se ve con «Ver foto» en un popup, no ocupa espacio en el feed (pedido del CEO)
+const verFoto = ref(false)
+const escLarga = e => { if (e.key === 'Escape') { verCompleta.value = false; verFoto.value = false } }
+watch([verCompleta, verFoto], ([a, b]) => {
+  document.documentElement.style.overflow = a || b ? 'hidden' : ''
+  a || b ? window.addEventListener('keydown', escLarga) : window.removeEventListener('keydown', escLarga)
 })
 
 // Compartir como imagen (tarjeta para redes)
@@ -82,7 +84,7 @@ function guardar() {
       <button v-if="largo === 'medio'" class="op__mas" :aria-expanded="expandido" @click="expandido = !expandido">{{ expandido ? 'Ver menos' : 'Ver más' }}</button>
       <button v-else-if="largo === 'largo'" class="op__mas" @click="verCompleta = true">Leer opinión completa</button>
     </p>
-    <img v-if="o.foto" :src="o.foto" class="op__foto" alt="Foto de la opinión" />
+    <button v-if="o.foto" class="op__verfoto" @click="verFoto = true"><Icono nombre="imagen" :tam="16" /> Ver foto</button>
 
     <div class="op__acc">
       <button :class="{ on: util }" :aria-pressed="util" aria-label="Marcar como útil" @click="alternarMeGusta(o)">
@@ -103,6 +105,17 @@ function guardar() {
     </div>
 
     <TarjetaCompartir v-if="verTarjeta" :opinion="o" :negocio="negocio" @cerrar="verTarjeta = false" />
+
+    <Teleport to="body">
+      <Transition name="velo">
+        <div v-if="verFoto" class="velo" @click.self="verFoto = false">
+          <div class="hoja foto-hoja" role="dialog" aria-modal="true" aria-label="Foto de la opinión">
+            <button class="com__x foto-x" aria-label="Cerrar" @click="verFoto = false"><Icono nombre="cerrar" :tam="18" /></button>
+            <img :src="o.foto" alt="Foto de la opinión" />
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
 
     <!-- Opinión muy larga: se lee completa en un popup -->
     <Teleport to="body">
@@ -162,7 +175,11 @@ function guardar() {
 .op__sobre { font-size: 13px; color: var(--suave); }
 .op__sobre b { color: var(--tinta); font-weight: 600; }
 .op__txt { font-size: 15.5px; color: var(--tinta); line-height: 1.45; }
-.op__foto { max-height: 220px; border-radius: 12px; object-fit: cover; }
+.op__verfoto { justify-self: start; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--linea); background: #fff; color: var(--primario-700); font-weight: 600; font-size: 14px; cursor: pointer; }
+.op__verfoto:hover { border-color: var(--primario-200); background: var(--primario-50); }
+.foto-hoja { position: relative; max-width: 560px; padding: 12px; }
+.foto-hoja img { display: block; width: 100%; max-height: 80dvh; object-fit: contain; border-radius: 12px; }
+.foto-x { position: absolute; top: 20px; right: 20px; z-index: 2; box-shadow: var(--sombra-sm); background: rgba(255, 255, 255, .92); }
 .op__acc { display: flex; align-items: center; gap: 4px; margin-top: 2px; }
 .op__acc button { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 6px 8px; margin-left: -8px; border-radius: 8px; font-size: 15px; font-weight: 500; color: var(--texto); cursor: pointer; }
 .op__acc button:hover { background: var(--linea-suave); }

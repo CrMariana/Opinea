@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, onUnmounted, computed } from 'vue'
 import { useRoute } from 'vue-router'
 import Icono from './components/Icono.vue'
 import Buscador from './components/Buscador.vue'
@@ -12,10 +12,23 @@ const route = useRoute()
 const verUbicacion = ref(false)
 const enInicio = computed(() => route.name === 'inicio')
 
+// Barra inferior tipo Facebook: se oculta al bajar y reaparece al subir
+const barraOculta = ref(false)
+let ultimoY = 0
+function alDesplazar() {
+  const y = window.scrollY
+  const dif = y - ultimoY
+  if (Math.abs(dif) < 6) return
+  barraOculta.value = dif > 0 && y > 80
+  ultimoY = y
+}
+
 onMounted(() => {
   // Primera visita: invitamos a activar la ubicación a los 1,2 s
   if (estado.permisoUbicacion === 'pendiente') setTimeout(() => (verUbicacion.value = true), 1200)
+  window.addEventListener('scroll', alDesplazar, { passive: true })
 })
+onUnmounted(() => window.removeEventListener('scroll', alDesplazar))
 
 const nav = [
   { to: '/', nombre: 'Inicio', icono: 'inicio' },
@@ -66,7 +79,7 @@ const nav = [
   </footer>
 
   <!-- Barra inferior tipo app (celular) -->
-  <nav class="barra solo-movil" aria-label="Navegación">
+  <nav class="barra solo-movil" :class="{ 'barra--oculta': barraOculta }" aria-label="Navegación">
     <RouterLink v-for="n in nav" :key="n.to" :to="n.to" class="barra__item" :class="{ 'barra__item--fab': n.destacado }" exact-active-class="activo">
       <span class="barra__ic"><Icono :nombre="n.icono" :tam="n.destacado ? 24 : 22" /></span>
       <span class="barra__txt">{{ n.nombre }}</span>
@@ -106,7 +119,9 @@ const nav = [
 .pie__fila .logo__img { height: 24px; }
 .pie__fila nav { margin-left: auto; display: flex; gap: 18px; font-weight: 600; color: var(--texto); }
 
-.barra { position: fixed; z-index: 60; left: 0; right: 0; bottom: 0; height: calc(var(--barra-inferior) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); grid-template-columns: repeat(5, 1fr); background: rgba(255,255,255,.96); backdrop-filter: blur(14px); border-top: 1px solid var(--linea); }
+.barra { position: fixed; z-index: 60; left: 0; right: 0; bottom: 0; height: calc(var(--barra-inferior) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); grid-template-columns: repeat(5, 1fr); background: rgba(255,255,255,.96); backdrop-filter: blur(14px); border-top: 1px solid var(--linea); transition: transform .25s ease; }
+/* Se oculta del todo (incluido el botón central, que sobresale 26 px) */
+.barra--oculta { transform: translateY(calc(100% + 40px)); }
 .barra__item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--suave); font-size: 11px; font-weight: 700; }
 .barra__item.activo { color: var(--primario); }
 .barra__item--fab .barra__ic { width: 52px; height: 52px; margin-top: -26px; border-radius: 12px; display: grid; place-items: center; background: var(--degradado); color: #fff; box-shadow: 0 12px 24px -10px rgba(97,20,240,.5); border: 4px solid #fff; }

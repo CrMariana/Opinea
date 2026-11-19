@@ -1,21 +1,14 @@
 <script setup>
 // Inicio (pedido del CEO): el botón de calificar arriba, hablar del concepto ("Tu opinión ayuda a otros")
 // y no de lugares, y sin categorías sugeridas: solo tendencias de actualidad.
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { computed } from 'vue'
 import Icono from '../components/Icono.vue'
 import Nota from '../components/Nota.vue'
 import Buscador from '../components/Buscador.vue'
 import TarjetaOpinion from '../components/TarjetaOpinion.vue'
 import InstalarApp from '../components/InstalarApp.vue'
 import { TENDENCIAS } from '../data/tendencias.js'
-import { estado, resumen, abrirCalificar, negocioPorId } from '../store.js'
-
-// Titular que rota
-const ejemplos = ['el verano.', 'los lunes.', 'el ceviche.', 'tu serie favorita.', 'el tráfico.', 'todo.']
-const i = ref(0)
-let timer
-onMounted(() => { timer = setInterval(() => (i.value = (i.value + 1) % ejemplos.length), 2200) })
-onUnmounted(() => clearInterval(timer))
+import { resumen, abrirCalificar, negocioPorId } from '../store.js'
 
 const tendencias = computed(() => TENDENCIAS.map(t => ({ ...t, n: negocioPorId(t.id) })).filter(t => t.n))
 
@@ -24,7 +17,6 @@ const recientes = computed(() => tendencias.value
   .flatMap(({ n }) => n.resenas.slice(0, 2).map(o => ({ o, n })))
   .sort((a, b) => b.o.fecha.localeCompare(a.o.fecha)).slice(0, 8))
 
-const totalOpiniones = computed(() => estado.negocios.reduce((s, n) => s + resumen(n).total, 0).toLocaleString('es-PE'))
 </script>
 
 <template>
@@ -32,8 +24,7 @@ const totalOpiniones = computed(() => estado.negocios.reduce((s, n) => s + resum
     <section class="hero">
       <div class="contenedor hero__in aparecer">
         <span class="hero__pill">Tu opinión es importante</span>
-        <h1>Opina de <br class="solo-movil" /><Transition name="giro" mode="out-in"><span :key="i" class="hero__rota">{{ ejemplos[i] }}</span></Transition></h1>
-        <p class="hero__sub">Tu opinión ayuda a otros a decidir mejor. {{ totalOpiniones }} opiniones y contando.</p>
+        <h1>Opina de <span class="hero__rota">todo.</span></h1>
         <button class="btn btn-primario hero__cta" @click="abrirCalificar()"><Icono nombre="estrella" :tam="20" /> Calificar</button>
         <div class="hero__buscar"><Buscador placeholder="O busca lo que otros opinan…" /></div>
       </div>
@@ -43,7 +34,6 @@ const totalOpiniones = computed(() => estado.negocios.reduce((s, n) => s + resum
       <div class="contenedor">
         <div class="cab">
           <h2><Icono nombre="tendencia" :tam="22" /> Tendencias</h2>
-          <p>De lo que todos hablan hoy</p>
         </div>
         <ol class="tend">
           <li v-for="(t, k) in tendencias" :key="t.id" class="tend__item">
@@ -78,15 +68,11 @@ const totalOpiniones = computed(() => estado.negocios.reduce((s, n) => s + resum
 </template>
 
 <style scoped>
-.hero { padding: 64px 0 34px; text-align: center; }
+.hero { padding: 64px 0 40px; text-align: center; }
 .hero__in { display: grid; justify-items: center; }
 .hero__pill { display: inline-block; padding: 6px 14px; border-radius: 99px; background: var(--primario-50); color: var(--primario-700); font-size: 14px; font-weight: 600; margin-bottom: 18px; }
 .hero h1 { font-size: clamp(38px, 6.4vw, 68px); font-weight: 800; letter-spacing: -.035em; line-height: 1.05; }
 .hero__rota { display: inline-block; color: var(--primario); }
-.giro-enter-active, .giro-leave-active { transition: opacity .25s ease, transform .25s ease; }
-.giro-enter-from { opacity: 0; transform: translateY(16px); }
-.giro-leave-to { opacity: 0; transform: translateY(-16px); }
-.hero__sub { font-size: 18px; color: var(--suave); margin: 16px 0 24px; max-width: 46ch; }
 .hero__cta { height: 56px; padding: 0 40px; border-radius: 16px; font-size: 18px; box-shadow: 0 14px 30px -12px rgba(97, 20, 240, .55); }
 .hero__buscar { width: 100%; max-width: 520px; margin-top: 18px; text-align: left; }
 
@@ -111,8 +97,7 @@ const totalOpiniones = computed(() => estado.negocios.reduce((s, n) => s + resum
 .carrusel { grid-auto-columns: minmax(290px, 1fr); }
 
 @media (max-width: 640px) {
-  .hero { padding: 32px 0 20px; }
-  .hero__sub { font-size: 16px; margin: 12px 0 20px; }
+  .hero { padding: 32px 0 24px; }
   .hero__cta { width: 100%; }
 }
 </style>
