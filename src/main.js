@@ -1,6 +1,20 @@
 import { createApp } from 'vue'
+import { registerSW } from 'virtual:pwa-register'
 import App from './App.vue'
 import router from './router.js'
 import './assets/estilos.css'
 
 createApp(App).use(router).mount('#app')
+
+// La app instalada en el celular guarda una copia para funcionar sin internet.
+// Para que vea los cambios apenas se publican, buscamos una versión nueva cada vez que se abre
+// (o vuelve del segundo plano) y cada hora; si hay una, se instala y la página se recarga sola.
+registerSW({
+  immediate: true,
+  onRegisteredSW(_url, registro) {
+    if (!registro) return
+    const revisar = () => { if (navigator.onLine) registro.update().catch(() => {}) }
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') revisar() })
+    setInterval(revisar, 60 * 60 * 1000)
+  }
+})
