@@ -53,7 +53,8 @@
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
-body { margin: 0; min-height: 100dvh; background: var(--fondo); }
+/* Nada puede hacer que la página se mueva a los lados (el cajón de filtros va fuera de pantalla) */
+body { margin: 0; min-height: 100dvh; background: var(--fondo); overflow-x: clip; }
 img { max-width: 100%; display: block; }
 a { color: inherit; text-decoration: none; }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -132,7 +133,7 @@ select.input { cursor: pointer; }
 @keyframes aparecer { from { opacity: 0; transform: translateY(10px); } }
 
 /* Modal: ventana centrada (zoom 95 %→100 %, 200ms); en celular, hoja que sube desde abajo */
-.velo { position: fixed; inset: 0; z-index: 100; background: rgba(8, 8, 17, .5); display: grid; place-items: center; padding: 20px; }
+.velo { position: fixed; inset: 0; z-index: 100; background: rgba(8, 8, 17, .5); display: grid; place-items: center; padding: 20px; grid-template-columns: minmax(0, 1fr); }
 .hoja { width: 100%; max-width: 420px; background: #fff; border-radius: 16px; padding: 24px; box-shadow: var(--sombra-lg); }
 .velo-enter-active, .velo-leave-active { transition: opacity .2s ease; }
 .velo-enter-active .hoja, .velo-leave-active .hoja { transition: transform .2s ease, opacity .2s ease; }

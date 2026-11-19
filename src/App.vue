@@ -110,6 +110,9 @@ const nav = [
 .ubic svg { color: var(--primario); flex: none; }
 .ubic span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ubic:hover { border-color: var(--primario); }
+/* Entre 860 y 1100 px la cabecera aprieta: la ciudad queda solo como ícono */
+@media (max-width: 1100px) and (min-width: 861px) { .ubic span { display: none; } .ubic { padding: 0 10px; } }
+.cab__buscar { min-width: 0; }
 
 .principal { min-height: calc(100dvh - 68px); }
 @media (max-width: 860px) { .barra { display: grid !important; } .principal { padding-bottom: calc(var(--barra-inferior) + env(safe-area-inset-bottom)); } .cab__fila { height: 60px; } }

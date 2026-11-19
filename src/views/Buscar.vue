@@ -241,6 +241,8 @@ const ciudadesVisibles = computed(() => CIUDADES.filter(c => base.value.lista.so
 .res { min-width: 0; }
 .filtros { position: fixed; z-index: 110; top: 0; right: 0; bottom: 0; width: min(380px, 100%); background: #fff; padding: 20px; display: grid; align-content: start; gap: 18px; overflow-y: auto; box-shadow: var(--sombra-lg); transform: translateX(105%); visibility: hidden; transition: transform .25s cubic-bezier(.2,.8,.2,1), visibility 0s .25s; }
 .filtros.abierto { transform: none; visibility: visible; transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+/* En pantallas de escritorio el cajón cerrado no ocupa lugar (si no, la página se mueve a los lados) */
+@media (min-width: 861px) { .filtros:not(.abierto) { display: none; } }
 .velo { z-index: 105; }
 .filtro__t small { text-transform: none; letter-spacing: 0; font-weight: 500; }
 .filtros__cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; }

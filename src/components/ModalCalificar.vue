@@ -209,8 +209,13 @@ function atras() { paso.value === 3 ? (paso.value = 2) : idInicial ? cerrarCalif
 .fila > :last-child { flex: 1; }
 .foto { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 92px; height: 44px; border: 1.5px dashed var(--linea); border-radius: 10px; cursor: pointer; color: var(--suave); font-weight: 600; font-size: 14px; overflow: hidden; }
 .foto img { width: 100%; height: 100%; object-fit: cover; }
+/* En celular también es un popup centrado (no una hoja desde abajo) */
 @media (max-width: 640px) {
-  .cal { max-height: 92dvh; padding: 16px 18px calc(20px + env(safe-area-inset-bottom)); }
+  .velo { place-items: center; padding: 16px; grid-template-columns: minmax(0, 1fr); }
+  .cal { width: 100%; max-width: 420px; border-radius: 18px; max-height: min(88dvh, 680px); padding: 20px 20px 22px; }
+  .cal::before { content: none; display: none; }
+  .velo-enter-from .cal, .velo-leave-to .cal { transform: scale(.95); opacity: 0; }
+  .cal { max-height: 88dvh; padding: 20px; }
   .estrellas-xl button { width: 50px; height: 50px; }
 }
 </style>
