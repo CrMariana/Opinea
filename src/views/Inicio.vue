@@ -1,7 +1,6 @@
 <script setup>
-// Inicio (pedido del CEO): el botón de calificar arriba, hablar del concepto ("Tu opinión ayuda a otros")
-// y no de lugares, y sin categorías sugeridas: solo tendencias de actualidad.
-// Más limpio: tendencias en una sola lista, sin tarjetas sueltas ni banners extra.
+// Inicio (propuesta A): título "Opina de todo.", botón Calificar y buscador.
+// La propuesta B (logo + un solo botón «Opina Ahora») está en /propuesta para comparar.
 import { computed } from 'vue'
 import Icono from '../components/Icono.vue'
 import Nota from '../components/Nota.vue'
@@ -22,7 +21,6 @@ const recientes = computed(() => tendencias.value
   <div>
     <section class="hero">
       <div class="contenedor hero__in">
-        <span class="hero__pill">Tu opinión es importante</span>
         <h1>Opina de <span class="hero__rota">todo.</span></h1>
         <p class="hero__sub">Tu opinión ayuda a otros</p>
         <button class="btn btn-primario hero__cta" @click="abrirCalificar()"><Icono nombre="estrella" :tam="20" /> Calificar</button>
@@ -62,24 +60,20 @@ const recientes = computed(() => tendencias.value
 <style scoped>
 .hero { padding: 64px 0 36px; text-align: center; }
 .hero__in { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; }
-.hero__pill { display: inline-block; padding: 6px 14px; border-radius: 99px; background: var(--primario-50); color: var(--primario-700); font-size: 14px; font-weight: 600; margin-bottom: 18px; }
 .hero h1 { font-size: clamp(38px, 6.4vw, 68px); font-weight: 800; letter-spacing: -.035em; line-height: 1.05; margin-bottom: 14px; }
 .hero__sub { font-size: 18px; color: var(--suave); margin-bottom: 26px; }
 .hero__rota { color: var(--primario); }
+.hero__cta { height: 56px; padding: 0 40px; border-radius: 16px; font-size: 18px; box-shadow: 0 10px 24px -14px rgba(97, 20, 240, .6); }
+.hero__buscar { width: 100%; max-width: 520px; margin-top: 18px; text-align: left; }
 
 /* Entrada animada: cada bloque sube y aparece en secuencia */
 @keyframes subir { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 .hero__in > * { animation: subir .7s cubic-bezier(.2, .8, .2, 1) both; }
-.hero__pill { animation-delay: .05s; }
-.hero h1 { animation-delay: .15s; }
-.hero__sub { animation-delay: .27s; }
-.hero__cta { animation-delay: .38s; }
-.hero__buscar { animation-delay: .5s; }
-.hero__rota { display: inline-block; animation: latido 2.6s ease-in-out 1.2s infinite; }
-@keyframes latido { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
-@media (prefers-reduced-motion: reduce) { .hero__in > *, .hero__rota { animation: none; } }
-.hero__cta { height: 56px; padding: 0 40px; border-radius: 16px; font-size: 18px; box-shadow: 0 10px 24px -14px rgba(97, 20, 240, .6); }
-.hero__buscar { width: 100%; max-width: 520px; margin-top: 18px; text-align: left; }
+.hero h1 { animation-delay: .05s; }
+.hero__sub { animation-delay: .15s; }
+.hero__cta { animation-delay: .27s; }
+.hero__buscar { animation-delay: .38s; }
+@media (prefers-reduced-motion: reduce) { .hero__in > * { animation: none; } }
 
 .titulo { display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 800; margin-bottom: 12px; }
 .titulo svg { color: var(--primario); }

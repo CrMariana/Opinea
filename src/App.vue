@@ -10,7 +10,7 @@ import { estado, aviso, ciudadActual, modalCalificar } from './store.js'
 
 const route = useRoute()
 const verUbicacion = ref(false)
-const enInicio = computed(() => route.name === 'inicio')
+const enInicio = computed(() => route.name === 'inicio' || route.name === 'propuesta')
 
 // Barra inferior tipo Facebook: se oculta al bajar y reaparece al subir
 const barraOculta = ref(false)
