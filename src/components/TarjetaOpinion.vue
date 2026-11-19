@@ -1,9 +1,12 @@
 <script setup>
-// Opinión en formato minimalista: autor, fecha, nota y tres acciones (útil, comentarios, guardar en lista)
+// Opinión en formato minimalista: autor, fecha, nota y acciones (útil, comentarios, guardar, compartir como imagen).
+// Texto largo (pedido del CEO): hasta CORTE_VER_MAS se ve completo; hasta CORTE_POPUP se abre con «Ver más»;
+// si es más largo, «Leer opinión completa» abre un popup. Nunca es infinito: el máximo es MAX_OPINION.
 import { ref, computed, watch, nextTick, onUnmounted } from 'vue'
 import Icono from './Icono.vue'
 import Nota from './Nota.vue'
-import { estado, alternarMeGusta, alternarLista, comentar, avisar } from '../store.js'
+import TarjetaCompartir from './TarjetaCompartir.vue'
+import { estado, alternarMeGusta, alternarLista, comentar, avisar, CORTE_VER_MAS, CORTE_POPUP } from '../store.js'
 
 const props = defineProps({ opinion: { type: Object, required: true }, sobre: { type: Object, default: null } })
 const o = computed(() => props.opinion)
@@ -12,6 +15,24 @@ const nuevo = ref('')
 const util = computed(() => estado.meGusta.includes(o.value.id))
 const enLista = computed(() => estado.listas.includes(o.value.id))
 const comentarios = computed(() => o.value.comentarios || [])
+
+// Texto largo
+const largo = computed(() => o.value.texto.length <= CORTE_VER_MAS ? 'corto' : o.value.texto.length <= CORTE_POPUP ? 'medio' : 'largo')
+const expandido = ref(false)
+const verCompleta = ref(false)
+const resumido = computed(() => {
+  const t = o.value.texto.slice(0, CORTE_VER_MAS - 40)
+  return t.slice(0, t.lastIndexOf(' ')).replace(/[.,;:]$/, '') + '…'
+})
+const escLarga = e => { if (e.key === 'Escape') verCompleta.value = false }
+watch(verCompleta, v => {
+  document.documentElement.style.overflow = v ? 'hidden' : ''
+  v ? window.addEventListener('keydown', escLarga) : window.removeEventListener('keydown', escLarga)
+})
+
+// Compartir como imagen (tarjeta para redes)
+const verTarjeta = ref(false)
+const negocio = computed(() => props.sobre || estado.negocios.find(n => n.resenas.includes(o.value) || n.resenas.some(r => r.id === o.value.id)))
 
 const iniciales = n => n.split(' ').filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase()
 const fecha = iso => {
@@ -30,7 +51,7 @@ watch(verComentarios, async v => {
   // En celular no enfocamos el campo para que el teclado no tape los comentarios
   if (v && matchMedia('(pointer: fine)').matches) { await nextTick(); inputEl.value?.focus({ preventScroll: true }) }
 })
-onUnmounted(() => { window.removeEventListener('keydown', alTeclear); document.documentElement.style.overflow = '' })
+onUnmounted(() => { window.removeEventListener('keydown', alTeclear); window.removeEventListener('keydown', escLarga); document.documentElement.style.overflow = '' })
 
 async function enviar() {
   if (!nuevo.value.trim()) return
@@ -55,7 +76,12 @@ function guardar() {
     </div>
 
     <RouterLink v-if="sobre" :to="`/negocio/${sobre.id}`" class="op__sobre">sobre <b>{{ sobre.nombre }}</b></RouterLink>
-    <p class="op__txt">{{ o.texto }}</p>
+    <p class="op__txt">
+      <template v-if="largo === 'corto' || expandido">{{ o.texto }}</template>
+      <template v-else>{{ resumido }}</template>
+      <button v-if="largo === 'medio'" class="op__mas" :aria-expanded="expandido" @click="expandido = !expandido">{{ expandido ? 'Ver menos' : 'Ver más' }}</button>
+      <button v-else-if="largo === 'largo'" class="op__mas" @click="verCompleta = true">Leer opinión completa</button>
+    </p>
     <img v-if="o.foto" :src="o.foto" class="op__foto" alt="Foto de la opinión" />
 
     <div class="op__acc">
@@ -73,7 +99,26 @@ function guardar() {
         </button>
       </template>
       <button v-else class="op__guardar" aria-label="Guardar en mi lista" @click="guardar"><Icono nombre="lista" :tam="19" /></button>
+      <button v-if="negocio" class="op__img" :class="{ solo: !(o.guardados || enLista) }" aria-label="Compartir como imagen" title="Compartir como imagen" @click="verTarjeta = true"><Icono nombre="imagen" :tam="19" /></button>
     </div>
+
+    <TarjetaCompartir v-if="verTarjeta" :opinion="o" :negocio="negocio" @cerrar="verTarjeta = false" />
+
+    <!-- Opinión muy larga: se lee completa en un popup -->
+    <Teleport to="body">
+      <Transition name="velo">
+        <div v-if="verCompleta" class="velo" @click.self="verCompleta = false">
+          <div class="hoja larga" role="dialog" aria-modal="true" aria-labelledby="largaTit">
+            <div class="com__cab">
+              <h2 id="largaTit">{{ o.autor }} <Nota :valor="o.estrellas" tam="sm" /></h2>
+              <button class="com__x" aria-label="Cerrar" @click="verCompleta = false"><Icono nombre="cerrar" :tam="18" /></button>
+            </div>
+            <p v-if="negocio" class="op__sobre">sobre <b>{{ negocio.nombre }}</b> · {{ fecha(o.fecha) }}</p>
+            <div class="larga__txt">{{ o.texto }}</div>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
 
     <!-- Comentarios en ventana emergente -->
     <Teleport to="body">
@@ -124,6 +169,13 @@ function guardar() {
 .op__acc button.on { color: var(--primario); }
 .op__sep { width: 1px; height: 20px; background: var(--linea); margin: 0 10px 0 6px; }
 .op__guardar { margin-left: auto !important; color: var(--tenue) !important; }
+.op__img { color: var(--tenue) !important; margin-left: auto !important; }
+.op__img.solo { margin-left: 0 !important; }
+.op__mas { display: inline; border: 0; background: none; padding: 0 0 0 4px; font: inherit; font-weight: 600; color: var(--primario); cursor: pointer; }
+.op__mas:hover { text-decoration: underline; }
+.larga { display: grid; gap: 10px; max-width: 560px; max-height: min(82dvh, 680px); grid-template-rows: auto auto 1fr; }
+.larga h2 { display: flex; align-items: center; gap: 10px; font-size: 18px; }
+.larga__txt { overflow-y: auto; white-space: pre-line; font-size: 16px; line-height: 1.6; color: var(--tinta); padding-right: 4px; }
 .com { display: grid; gap: 14px; max-width: 480px; max-height: min(80dvh, 640px); grid-template-rows: auto auto 1fr auto; }
 .com__cab { display: flex; align-items: center; justify-content: space-between; }
 .com__cab h2 { font-size: 18px; }

@@ -21,3 +21,9 @@ npm run dev
 
 ## Datos
 Los negocios son **ficticios** (demo). Las fotos vienen de Unsplash.
+
+## Cambios pedidos por el CEO (nov. 2026)
+- **Inicio:** botón **Calificar** en la portada, mensaje del concepto ("Tu opinión ayuda a otros") y, en vez de categorías sugeridas, solo **Tendencias** del momento (`src/data/tendencias.js`).
+- **Calificar** igual de simple que Califika: "¿Qué quieres calificar?" → buscar; si no existe, **Crear «…»** lo crea por defecto (rubro y ciudad se deducen de lo escrito). Sin barra de pasos.
+- **Opiniones largas:** hasta 280 caracteres se ven completas, hasta 600 con **Ver más** y las más largas en un **popup**. Máximo 1000 caracteres (`src/store.js`).
+- **Tarjetas para compartir** (botón de imagen en cada opinión) y página interna **`/anuncios`** con 6 tarjetas de 1080 × 1080 para el carrusel de Meta (`src/lib/tarjeta.js`).

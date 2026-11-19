@@ -6,7 +6,12 @@ import { negociosIniciales } from './data/negocios.js'
 import { categoriaPorId, CIUDADES } from './data/categorias.js'
 
 const CLAVE = 'opinea_v2'
-const VERSION_DATOS = 2 // v2: temas (opinar de todo), comentarios y listas
+const VERSION_DATOS = 3 // v3: tendencias del momento y opiniones largas de ejemplo
+
+// Opiniones largas: hasta 280 caracteres se ven completas, hasta 600 con «Ver más» y más largas en un popup.
+export const MAX_OPINION = 1000
+export const CORTE_VER_MAS = 280
+export const CORTE_POPUP = 600
 
 // Coordenadas aproximadas de cada ciudad (centro)
 export const COORDS = {

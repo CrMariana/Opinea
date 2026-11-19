@@ -77,5 +77,27 @@ export const TEMAS_INICIALES = [
     [4, 'Impresionante, pero reserva con mucha anticipación.']]],
   ['t21', 'Las playas del norte', 'destinos', 'peru', 'Sol todo el año y mar cálido.', 4.6, 1190, [
     [5, 'Agua tibia y atardeceres increíbles.'],
-    [4, 'Lindas, aunque el viaje es largo.']]]
+    [4, 'Lindas, aunque el viaje es largo.']]],
+
+  // ---------- Tendencias del momento (se muestran en el inicio) ----------
+  ['t22', 'El Black Friday 2026', 'ideas', 'debates', '¿Ofertas de verdad o precios inflados?', 2.7, 1460, [
+    [2, 'Compré una licuadora "con 50 % de descuento" y la semana pasada costaba lo mismo. Revisé el historial de precios de la tienda y subieron el precio dos semanas antes para luego "bajarlo". Lo de siempre: si no comparas, te la meten. Igual encontré buenas ofertas en zapatillas, pero hay que ir con lista y con calma, no comprar por impulso porque un contador dice que quedan 3 horas.'],
+    [4, 'Aproveché para comprar la laptop que necesitaba. Hay que comparar, pero sí hay descuentos reales.'],
+    [1, 'Páginas caídas, carritos que se vacían solos y delivery para dentro de tres semanas.'],
+    [3, 'Ni tan bueno ni tan malo. Lo mejor fue en tecnología; en ropa casi no vi diferencia.']]],
+  ['t23', 'El nuevo aeropuerto Jorge Chávez', 'destinos', 'peru', 'La nueva terminal de Lima.', 3.2, 2040, [
+    [4, 'Por dentro es moderno, amplio y bien señalizado. Por fin un aeropuerto a la altura de la ciudad.'],
+    [2, 'Llegar es una aventura. Salí de Miraflores con dos horas y media de anticipación y casi pierdo el vuelo: el tráfico en la Costa Verde y luego en la Faucett estaba imposible, y desde el nuevo acceso todavía hay tramos sin terminar. Ya dentro todo bien, migraciones rápido y los baños limpios. Pero falta transporte público que llegue directo, un tren o al menos un bus exclusivo con horario fijo. Mientras eso no exista, el aeropuerto puede ser precioso pero el viaje hasta él sigue siendo el peor momento del viaje. Ojalá lo resuelvan antes del verano, porque con el flujo de turistas va a ser peor. Y ojo con los taxis informales en la salida: hay que pedir el taxi por app o usar los oficiales.'],
+    [3, 'Bonito, pero los precios de la comida adentro son de otro planeta.']]],
+  ['t24', 'Los adornos navideños en noviembre', 'vida', 'dias', 'Todavía no es diciembre y ya suena Mariah Carey.', 3.4, 870, [
+    [5, 'Que pongan el árbol desde el 1 de noviembre, la Navidad hay que vivirla.'],
+    [2, 'Ni hemos terminado el año y ya me quieren vender panetón.'],
+    [3, 'Me da igual, mientras el panetón esté en oferta.']]],
+  ['t25', 'El verano 2027 que se viene', 'vida', 'clima', 'Pronostican un verano más caluroso.', 4.3, 640, [
+    [5, 'Ya tengo listo el bloqueador y las ganas de playa.'],
+    [3, 'Si es como el anterior, voy a vivir pegado al ventilador. Me encanta el verano, pero el calor en el transporte público a las seis de la tarde es otra cosa: sales de trabajar y parece que te metieron a un horno. Ojalá que esta vez haya más buses con aire acondicionado y más árboles en los paraderos.']]],
+  ['t26', 'Las apps de delivery', 'tecnologia', 'digital', 'Comida en la puerta en 30 minutos… o en 90.', 3.3, 1280, [
+    [4, 'Salvan cualquier noche sin ganas de cocinar.'],
+    [2, 'La comisión y el "costo de servicio" ya cuestan más que el plato.'],
+    [3, 'Funcionan bien, pero los repartidores merecen mejores condiciones.']]]
 ]
