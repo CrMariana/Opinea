@@ -79,7 +79,7 @@ const nav = [
   </footer>
 
   <!-- Barra inferior tipo app (celular) -->
-  <nav class="barra solo-movil" :class="{ 'barra--oculta': barraOculta }" aria-label="Navegación">
+  <nav class="barra solo-movil" :class="{ 'barra--oculta': barraOculta || enInicio }" aria-label="Navegación">
     <RouterLink v-for="n in nav" :key="n.to" :to="n.to" class="barra__item" :class="{ 'barra__item--fab': n.destacado }" exact-active-class="activo">
       <span class="barra__ic"><Icono :nombre="n.icono" :tam="n.destacado ? 24 : 22" /></span>
       <span class="barra__txt">{{ n.nombre }}</span>

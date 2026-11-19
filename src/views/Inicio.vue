@@ -21,9 +21,10 @@ const recientes = computed(() => tendencias.value
 <template>
   <div>
     <section class="hero">
-      <div class="contenedor hero__in aparecer">
+      <div class="contenedor hero__in">
         <span class="hero__pill">Tu opinión es importante</span>
         <h1>Opina de <span class="hero__rota">todo.</span></h1>
+        <p class="hero__sub">Tu opinión ayuda a otros</p>
         <button class="btn btn-primario hero__cta" @click="abrirCalificar()"><Icono nombre="estrella" :tam="20" /> Calificar</button>
         <div class="hero__buscar"><Buscador placeholder="O busca lo que otros opinan…" /></div>
       </div>
@@ -38,7 +39,7 @@ const recientes = computed(() => tendencias.value
               <span class="tend__n">{{ k + 1 }}</span>
               <span class="tend__t">
                 <strong>{{ t.n.nombre }}</strong>
-                <small>{{ t.motivo }} · <b>+{{ t.hoy }} hoy</b></small>
+                <small><b>{{ resumen(t.n).total.toLocaleString('es-PE') }}</b> opiniones</small>
               </span>
               <Nota :valor="resumen(t.n).promedio" :decimales="1" tam="sm" />
             </RouterLink>
@@ -63,8 +64,21 @@ const recientes = computed(() => tendencias.value
 .hero { padding: 64px 0 36px; text-align: center; }
 .hero__in { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; }
 .hero__pill { display: inline-block; padding: 6px 14px; border-radius: 99px; background: var(--primario-50); color: var(--primario-700); font-size: 14px; font-weight: 600; margin-bottom: 18px; }
-.hero h1 { font-size: clamp(38px, 6.4vw, 68px); font-weight: 800; letter-spacing: -.035em; line-height: 1.05; }
+.hero h1 { font-size: clamp(38px, 6.4vw, 68px); font-weight: 800; letter-spacing: -.035em; line-height: 1.05; margin-bottom: 14px; }
+.hero__sub { font-size: 18px; color: var(--suave); margin-bottom: 26px; }
 .hero__rota { color: var(--primario); }
+
+/* Entrada animada: cada bloque sube y aparece en secuencia */
+@keyframes subir { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+.hero__in > * { animation: subir .7s cubic-bezier(.2, .8, .2, 1) both; }
+.hero__pill { animation-delay: .05s; }
+.hero h1 { animation-delay: .15s; }
+.hero__sub { animation-delay: .27s; }
+.hero__cta { animation-delay: .38s; }
+.hero__buscar { animation-delay: .5s; }
+.hero__rota { display: inline-block; animation: latido 2.6s ease-in-out 1.2s infinite; }
+@keyframes latido { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+@media (prefers-reduced-motion: reduce) { .hero__in > *, .hero__rota { animation: none; } }
 .hero__cta { height: 56px; padding: 0 40px; border-radius: 16px; font-size: 18px; box-shadow: 0 10px 24px -14px rgba(97, 20, 240, .6); }
 .hero__buscar { width: 100%; max-width: 520px; margin-top: 18px; text-align: left; }
 
@@ -89,6 +103,8 @@ const recientes = computed(() => tendencias.value
 
 @media (max-width: 640px) {
   .hero { padding: 32px 0 24px; }
+  .hero h1 { margin-bottom: 10px; }
+  .hero__sub { font-size: 16px; margin-bottom: 20px; }
   .hero__cta { width: 100%; }
 }
 </style>
