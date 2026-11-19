@@ -43,7 +43,6 @@ const recientes = computed(() => tendencias.value
               </span>
               <Nota :valor="resumen(t.n).promedio" :decimales="1" tam="sm" />
             </RouterLink>
-            <button class="tend__op" :aria-label="`Calificar ${t.n.nombre}`" @click="abrirCalificar(t.id)"><Icono nombre="estrella" :tam="15" /><span>Opinar</span></button>
           </li>
         </ol>
       </div>
@@ -87,17 +86,15 @@ const recientes = computed(() => tendencias.value
 
 /* Tendencias: una sola lista blanca, con separadores finos */
 .tend { list-style: none; margin: 0; padding: 4px 0; background: #fff; border-radius: 18px; box-shadow: var(--sombra-sm); }
-.tend__item { display: flex; align-items: center; padding-right: 12px; }
+.tend__item { display: flex; align-items: center; }
 .tend__item + .tend__item { border-top: 1px solid var(--linea-suave); }
-.tend__link { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 14px 10px 14px 18px; }
+.tend__link { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 14px 18px; }
 .tend__link:hover strong { color: var(--primario-700); }
 .tend__n { flex: none; width: 22px; font-size: 15px; font-weight: 700; color: var(--tenue); text-align: center; }
 .tend__t { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .tend__t strong { font-size: 15.5px; color: var(--tinta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tend__t small { font-size: 13px; color: var(--suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tend__t b { font-weight: 600; color: var(--primario-700); }
-.tend__op { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border: 0; border-radius: 99px; background: var(--primario-50); color: var(--primario-700); font-weight: 600; font-size: 13.5px; cursor: pointer; }
-.tend__op:hover { background: var(--primario-100); }
 
 .carrusel { grid-auto-columns: minmax(290px, 1fr); }
 
