@@ -43,7 +43,11 @@ const fecha = iso => new Date(iso).toLocaleDateString('es-PE', { day: 'numeric',
       <div v-if="estado.usuario && !configurando" class="quien">
         <h1>Hola, {{ estado.usuario.nombre }}</h1>
         <p v-if="estado.usuario.bio" class="bio">{{ estado.usuario.bio }}</p>
-        <p>{{ publicas.length }} públicas · {{ privadas.length }} ocultas · {{ seguidos.length }} guardados</p>
+        <div class="stats">
+          <span><b>{{ publicas.length }}</b> públicas</span>
+          <span><b>{{ privadas.length }}</b> ocultas</span>
+          <span><b>{{ seguidos.length }}</b> guardados</span>
+        </div>
       </div>
       <form v-else-if="!estado.usuario" class="nombre" @submit.prevent="guardar">
         <h1>Crea tu perfil</h1>
@@ -107,8 +111,11 @@ const fecha = iso => new Date(iso).toLocaleDateString('es-PE', { day: 'numeric',
 
 <style scoped>
 .perfil { padding-top: 26px; padding-bottom: 40px; max-width: 900px; }
-.cab { display: flex; align-items: center; gap: 16px; margin-bottom: 22px; position: relative; }
-.av { width: 72px; height: 72px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 30px; font-weight: 800; color: #fff; background: var(--degradado); }
+.cab { display: flex; align-items: center; gap: 18px; margin-bottom: 22px; position: relative; background: #fff; border-radius: 20px; border: 1px solid var(--linea-suave); box-shadow: var(--sombra-md); padding: 22px 24px; }
+.av { width: 76px; height: 76px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 30px; font-weight: 800; color: #fff; background: var(--degradado); box-shadow: 0 0 0 5px var(--primario-50), 0 10px 24px -10px rgba(97, 20, 240, .6); }
+.stats { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.stats span { padding: 6px 12px; border-radius: 99px; background: var(--fondo); color: var(--suave); font-size: 13.5px; }
+.stats b { color: var(--tinta); font-weight: 800; margin-right: 2px; }
 .quien { flex: 1; min-width: 0; }
 .cab h1 { font-size: 26px; font-weight: 800; }
 .cab p { color: var(--suave); }

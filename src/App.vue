@@ -51,7 +51,7 @@ const nav = [
   <header class="cab" :class="{ 'cab--inicio': enInicio }">
     <div class="contenedor cab__fila">
       <RouterLink to="/" class="logo" aria-label="Opinea, inicio">
-        <img src="/logo.svg" alt="Opinea" class="logo__img" width="124" height="28" />
+        <img src="/logo-icono.svg" alt="Opinea" class="logo__img logo__icono" width="34" height="34" />
       </RouterLink>
 
       <div v-if="!enInicio" class="cab__buscar solo-escritorio"><Buscador :inicial="(route.query.q || '')" /></div>
@@ -125,6 +125,7 @@ const nav = [
 .cab__fila { height: 68px; display: flex; align-items: center; gap: 20px; }
 .logo { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 21px; color: var(--tinta); letter-spacing: -.02em; flex: none; }
 .logo__img { height: 28px; width: auto; }
+.logo__icono { height: 36px; width: 36px; }
 .cab__buscar { flex: 1; max-width: 460px; }
 .cab__nav { display: flex; gap: 6px; }
 .cab__link { padding: 8px 12px; border-radius: 10px; font-weight: 600; color: var(--texto); }

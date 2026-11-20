@@ -21,7 +21,7 @@ const recientes = computed(() => tendencias.value
   <div>
     <section class="hero">
       <div class="contenedor hero__in">
-        <h1>Opina de <span class="hero__rota">todo.</span></h1>
+        <img src="/logo.svg" alt="Opinea" class="hero__logo" width="260" height="58" />
         <p class="hero__sub">Tu opinión ayuda a otros</p>
         <button class="btn btn-primario hero__cta" @click="abrirCalificar()"><Icono nombre="estrella" :tam="20" /> Calificar</button>
         <div class="hero__buscar"><Buscador placeholder="O busca lo que otros opinan…" /></div>
@@ -62,6 +62,7 @@ const recientes = computed(() => tendencias.value
 .hero__in { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; }
 .hero h1 { font-size: clamp(38px, 6.4vw, 68px); font-weight: 800; letter-spacing: -.035em; line-height: 1.05; margin-bottom: 14px; }
 .hero__sub { font-size: 18px; color: var(--suave); margin-bottom: 26px; }
+.hero__logo { height: clamp(44px, 6vw, 60px); width: auto; margin-bottom: 14px; }
 .hero__rota { color: var(--primario); }
 .hero__cta { height: 56px; padding: 0 40px; border-radius: 16px; font-size: 18px; box-shadow: 0 10px 24px -14px rgba(97, 20, 240, .6); }
 .hero__buscar { width: 100%; max-width: 520px; margin-top: 18px; text-align: left; }

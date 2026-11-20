@@ -54,8 +54,8 @@ async function compartir() {
 <style scoped>
 .tc { position: relative; max-width: 440px; display: grid; gap: 14px; padding: 16px; }
 .tc__x { position: absolute; top: 24px; right: 24px; z-index: 2; width: 32px; height: 32px; border: 0; border-radius: 50%; background: rgba(255,255,255,.9); display: grid; place-items: center; cursor: pointer; box-shadow: var(--sombra-sm); }
-.tc__img { aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: var(--primario-50); display: grid; place-items: center; }
-.tc__img img { width: 100%; height: 100%; }
+.tc__img { min-height: 240px; border-radius: 12px; overflow: hidden; background: var(--primario-50); display: grid; place-items: center; }
+.tc__img img { display: block; width: 100%; height: auto; }
 .tc__cargando { color: var(--primario-700); font-weight: 600; }
 .tc__acc { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .tc__acc .btn:first-child { grid-column: 1 / -1; }

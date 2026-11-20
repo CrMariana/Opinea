@@ -61,7 +61,115 @@ export function datosTarjeta(opinion, negocio) {
   }
 }
 
-export async function dibujarTarjeta(canvas, d) {
+// Opiniones largas: en vez de cortar el texto, la tarjeta crece en alto y muestra todo (pedido del CEO)
+const LARGA_DESDE = 200
+
+export function dibujarTarjeta(canvas, d) {
+  return d.cita.trim().length > LARGA_DESDE ? dibujarLarga(canvas, d) : dibujarCuadrada(canvas, d)
+}
+
+async function dibujarLarga(canvas, d) {
+  await Promise.all([document.fonts?.load(`700 60px ${FUENTE}`), document.fonts?.load(`600 40px ${FUENTE}`), document.fonts?.load(`400 30px ${FUENTE}`)].filter(Boolean)).catch(() => {})
+  const img = await cargarLogo()
+  const X = 100, Y = 120, CW = 880, P = X + 64, LH = 60, ANCHO_TEXTO = CW - 128
+  const ICON = 112, BODY_TOP = 300
+
+  // Medimos el texto para saber cuánto alto necesita la tarjeta
+  canvas.width = L; canvas.height = 1000
+  const medir = canvas.getContext('2d')
+  medir.font = `400 40px ${FUENTE}`
+  const parrafos = d.cita.trim().split(/\n+/)
+  const lineasTexto = []
+  parrafos.forEach((p, i) => {
+    lineasTexto.push(...lineas(medir, p, ANCHO_TEXTO, Infinity))
+    if (i < parrafos.length - 1) lineasTexto.push('')
+  })
+  // Se ven hasta 5 líneas; si hay más, va «Ver más» (el texto completo está en la opinión)
+  const MAX_LINEAS = 5
+  const truncado = lineasTexto.length > MAX_LINEAS
+  const visibles = truncado ? lineasTexto.slice(0, MAX_LINEAS) : lineasTexto
+  const ultimaBase = Y + BODY_TOP + 30 + (visibles.length - 1) * LH
+  const verMasBase = ultimaBase + LH
+  const finCuerpo = truncado ? verMasBase + 20 : ultimaBase + 20
+  const finTarjeta = finCuerpo + 40
+  const altoTotal = finTarjeta + 170
+
+  canvas.height = altoTotal
+  const ctx = canvas.getContext('2d')
+
+  // Fondo lila con luces
+  const fondo = ctx.createLinearGradient(0, 0, L, altoTotal)
+  fondo.addColorStop(0, '#f7f3ff'); fondo.addColorStop(1, '#e6dafd')
+  ctx.fillStyle = fondo; ctx.fillRect(0, 0, L, altoTotal)
+  for (const [x, y, r, a] of [[160, 140, 420, .22], [960, altoTotal - 60, 520, .28]]) {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r)
+    g.addColorStop(0, `rgba(118,37,244,${a})`); g.addColorStop(1, 'rgba(118,37,244,0)')
+    ctx.fillStyle = g; ctx.fillRect(0, 0, L, altoTotal)
+  }
+
+  // Tarjeta blanca
+  const altoTarjeta = finTarjeta - Y
+  ctx.save(); ctx.shadowColor = 'rgba(75,0,232,.22)'; ctx.shadowBlur = 90; ctx.shadowOffsetY = 30
+  redondeado(ctx, X, Y, CW, altoTarjeta, 56); ctx.fillStyle = '#fff'; ctx.fill(); ctx.restore()
+
+  // Cabecera: ícono, nombre, tipo y ubicación
+  redondeado(ctx, P, Y + 60, ICON, ICON, 30); ctx.fillStyle = C.lila; ctx.fill()
+  icono(ctx, d.icono, P + 28, Y + 88, 56, C.violeta)
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'
+  const anchoNombre = X + CW - 64 - (P + 140)
+  ctx.fillStyle = C.tinta; ctx.font = `700 46px ${FUENTE}`
+  ctx.fillText(recortar(ctx, d.nombre, anchoNombre), P + 140, Y + 108)
+  ctx.font = `400 30px ${FUENTE}`; ctx.fillStyle = C.suave
+  let tx = P + 140
+  ctx.fillText(d.tipo, tx, Y + 152)
+  if (d.ubicacion) {
+    tx += ctx.measureText(d.tipo).width + 26
+    icono(ctx, 'ubicacion', tx, Y + 124, 28, C.violeta)
+    ctx.fillText(recortar(ctx, d.ubicacion, X + CW - 64 - tx - 36), tx + 36, Y + 152)
+  }
+
+  // Nota: número grande y estrella, en su propia fila
+  const nota = Number(d.nota).toFixed(1)
+  ctx.textAlign = 'left'; ctx.font = `700 58px ${FUENTE}`; ctx.fillStyle = C.tinta
+  ctx.fillText(nota, P, Y + 238)
+  const wNota = ctx.measureText(nota).width
+  ctx.font = `500 32px ${FUENTE}`; ctx.fillStyle = C.suave
+  ctx.fillText('/ 5', P + wNota + 10, Y + 236)
+  icono(ctx, 'estrella', P + wNota + 84, Y + 200, 40, C.estrella, true)
+
+  // Separador y texto (sin degradados ni ola: solo texto limpio)
+  ctx.fillStyle = C.linea; ctx.fillRect(P, Y + 268, CW - 128, 3)
+  ctx.font = `400 40px ${FUENTE}`; ctx.fillStyle = C.tinta; ctx.textAlign = 'left'
+  visibles.forEach((l, i) => ctx.fillText(l, P, Y + BODY_TOP + 30 + i * LH))
+
+  // «Ver más» con su chevron, si el texto se corta
+  if (truncado) {
+    ctx.font = `600 34px ${FUENTE}`; ctx.fillStyle = C.violeta
+    ctx.fillText('Ver más', P, verMasBase)
+    const fin = P + ctx.measureText('Ver más').width + 12
+    ctx.save(); ctx.strokeStyle = C.violeta; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round'
+    ctx.beginPath(); ctx.moveTo(fin, verMasBase - 12); ctx.lineTo(fin + 9, verMasBase - 3); ctx.lineTo(fin + 18, verMasBase - 12); ctx.stroke(); ctx.restore()
+  }
+
+  // Logo de Opinea con la pastilla ".app" debajo de la tarjeta
+  const yLogo = finTarjeta + 46, altoLogo = 60
+  ctx.font = `600 34px ${FUENTE}`
+  const anchoApp = ctx.measureText('.app').width + 40
+  let wLogo = 0
+  if (img) wLogo = img.width / img.height * altoLogo
+  const total = wLogo + 16 + anchoApp
+  const xLogo = L / 2 - total / 2
+  if (img) ctx.drawImage(img, xLogo, yLogo, wLogo, altoLogo)
+  const xApp = xLogo + wLogo + 16
+  redondeado(ctx, xApp, yLogo + 4, anchoApp, altoLogo - 8, (altoLogo - 8) / 2)
+  ctx.fillStyle = '#fff'; ctx.fill()
+  ctx.fillStyle = C.tinta; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+  ctx.fillText('.app', xApp + anchoApp / 2, yLogo + altoLogo / 2 + 1)
+  ctx.textBaseline = 'alphabetic'
+  return canvas
+}
+
+async function dibujarCuadrada(canvas, d) {
   await Promise.all([document.fonts?.load(`700 60px ${FUENTE}`), document.fonts?.load(`600 40px ${FUENTE}`), document.fonts?.load(`400 30px ${FUENTE}`)].filter(Boolean)).catch(() => {})
   const img = await cargarLogo()
   canvas.width = L; canvas.height = L
