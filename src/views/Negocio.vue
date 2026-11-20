@@ -6,7 +6,7 @@ import Icono from '../components/Icono.vue'
 import Nota from '../components/Nota.vue'
 import TarjetaOpinion from '../components/TarjetaOpinion.vue'
 import Paginacion from '../components/Paginacion.vue'
-import { negocioPorId, resumen, estado, alternarSeguir, avisar, abrirCalificar } from '../store.js'
+import { negocioPorId, resumen, avisar, abrirCalificar } from '../store.js'
 import { categoriaPorId, subcategoria } from '../data/categorias.js'
 
 const props = defineProps({ id: String })
@@ -15,7 +15,8 @@ const n = computed(() => negocioPorId(props.id))
 const cat = computed(() => n.value && categoriaPorId[n.value.categoria])
 const sub = computed(() => n.value && subcategoria(n.value.categoria, n.value.sub))
 const r = computed(() => n.value ? resumen(n.value) : null)
-const sigo = computed(() => estado.siguiendo.includes(props.id))
+// ¿Ya opiné en este lugar o tema? Cambia el texto del botón Calificar
+const yaOpine = computed(() => !!n.value?.resenas.some(x => x.propia))
 const esLugar = computed(() => n.value?.tipo === 'lugar')
 
 // Orden de opiniones (botón ↑↓)
@@ -44,7 +45,6 @@ onMounted(() => document.addEventListener('click', cerrarMenus))
 onUnmounted(() => document.removeEventListener('click', cerrarMenus))
 
 function volver() { window.history.length > 1 ? router.back() : router.push('/') }
-function seguir() { alternarSeguir(props.id); avisar(sigo.value ? 'Te avisaremos de nuevas opiniones' : 'Ya no recibirás avisos') }
 async function compartir() {
   verMenu.value = false
   const datos = { title: n.value.nombre, text: `${n.value.nombre} en Opinea`, url: location.href }
@@ -61,9 +61,6 @@ async function compartir() {
     <div class="det__barra">
       <button class="det__volver" @click="volver"><Icono nombre="izq" :tam="22" /> Volver</button>
       <div class="det__iconos">
-        <button class="det__ic" :class="{ on: sigo }" :aria-pressed="sigo" :aria-label="sigo ? 'Dejar de recibir avisos' : 'Recibir avisos de nuevas opiniones'" @click="seguir">
-          <Icono nombre="campana" :tam="22" :relleno="sigo" />
-        </button>
         <div class="menu-wrap">
           <button class="det__ic" aria-label="Más opciones" @click="verMenu = !verMenu"><Icono nombre="puntos" :tam="22" /></button>
           <div v-if="verMenu" class="menu" role="menu">
@@ -87,8 +84,12 @@ async function compartir() {
       <div class="det__nota"><Nota :valor="r.promedio" tam="lg" :decimales="1" /></div>
     </header>
 
-    <button class="btn btn-primario btn-lg btn-bloque det__calificar" @click="abrirCalificar(n.id)">
-      <Icono nombre="estrella" :tam="20" /> Calificar
+    <!-- Primera vez: «Opinar ahora» (morado). Si ya opinaste: «Volver a opinar» (gris, con nube) -->
+    <button v-if="!yaOpine" class="btn btn-primario btn-lg btn-bloque det__calificar" @click="abrirCalificar(n.id)">
+      <Icono nombre="estrella" :tam="20" /> Opinar ahora
+    </button>
+    <button v-else class="btn btn-claro btn-lg btn-bloque det__calificar det__volver-opinar" @click="abrirCalificar(n.id)">
+      <Icono nombre="nube" :tam="20" /> Volver a opinar
     </button>
 
     <!-- Opiniones -->

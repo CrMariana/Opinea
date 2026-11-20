@@ -6,6 +6,7 @@ import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import Icono from './Icono.vue'
 import Interruptor from './Interruptor.vue'
+import TarjetaCompartir from './TarjetaCompartir.vue'
 import { estado, negocioPorId, agregarResena, crearNegocio, avisar, ciudadActual, modalCalificar, cerrarCalificar, resumen, MAX_OPINION } from '../store.js'
 import { categoriaPorId } from '../data/categorias.js'
 import { normalizar, analizar } from '../lib/buscar.js'
@@ -82,20 +83,28 @@ function cargarFoto(e) {
   img.src = URL.createObjectURL(archivo)
 }
 
+// Al publicar mostramos el popup para compartir; al cerrarlo, vamos al negocio
+const publicado = ref(null)
 function publicar() {
   const r = agregarResena(negocio.value.id, {
     estrellas: estrellas.value,
     texto: texto.value.trim().slice(0, MAX_OPINION) || etiquetas.value[estrellas.value],
     aspectos: null, foto: fotoData.value, enPerfil: enPerfil.value
   })
-  if (r) { avisar('¡Gracias! Tu opinión ayuda a otros'); cerrarCalificar(); router.push(`/negocio/${negocio.value.id}`) }
+  if (r) { avisar('¡Gracias! Tu opinión ayuda a otros'); publicado.value = { r, n: negocio.value } }
+}
+function terminar() {
+  const id = publicado.value.n.id
+  publicado.value = null
+  cerrarCalificar()
+  router.push(`/negocio/${id}`)
 }
 function atras() { paso.value === 3 ? (paso.value = 2) : idInicial ? cerrarCalificar() : (paso.value = 1) }
 </script>
 
 <template>
   <div class="velo" @click.self="cerrarCalificar">
-    <div class="hoja cal" role="dialog" aria-modal="true" aria-labelledby="calTitulo">
+    <div v-if="!publicado" class="hoja cal" role="dialog" aria-modal="true" aria-labelledby="calTitulo">
       <!-- PASO 1: buscar o crear -->
       <template v-if="paso === 1">
         <div class="cal__cab">
@@ -165,6 +174,8 @@ function atras() { paso.value === 3 ? (paso.value = 2) : idInicial ? cerrarCalif
         </div>
       </template>
     </div>
+    <!-- Tras publicar: popup para compartir la opinión -->
+    <TarjetaCompartir v-if="publicado" :opinion="publicado.r" :negocio="publicado.n" @cerrar="terminar" />
   </div>
 </template>
 

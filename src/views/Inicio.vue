@@ -30,7 +30,7 @@ const recientes = computed(() => tendencias.value
 
     <section class="seccion" style="padding-top:12px">
       <div class="contenedor">
-        <h2 class="titulo"><Icono nombre="tendencia" :tam="20" /> Tendencias</h2>
+        <h2 class="titulo"><Icono nombre="tendencia" :tam="20" /> TENDENCIAS</h2>
         <ol class="tend">
           <li v-for="(t, k) in tendencias" :key="t.id" class="tend__item">
             <RouterLink :to="`/negocio/${t.id}`" class="tend__link">

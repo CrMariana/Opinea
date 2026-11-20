@@ -16,6 +16,23 @@ const util = computed(() => estado.meGusta.includes(o.value.id))
 const enLista = computed(() => estado.listas.includes(o.value.id))
 const comentarios = computed(() => o.value.comentarios || [])
 
+// Comentarios agrupados por persona: una fila por autor (con su último comentario)
+const agrupados = computed(() => {
+  const m = new Map()
+  comentarios.value.forEach(c => m.set(c.autor, [...(m.get(c.autor) || []), c]))
+  return [...m.values()].map(lista => ({ autor: lista[0].autor, n: lista.length, ultimo: lista[lista.length - 1] }))
+})
+// Todos los comentarios de una persona en toda la app, del más antiguo al más reciente
+const verDeAutor = ref('')
+const deAutor = computed(() => {
+  if (!verDeAutor.value) return []
+  const out = []
+  estado.negocios.forEach(n => n.resenas.forEach(r => (r.comentarios || []).forEach(c => {
+    if (c.autor === verDeAutor.value) out.push({ ...c, sobre: n.nombre })
+  })))
+  return out.sort((a, b) => (a.fecha || '').localeCompare(b.fecha || ''))
+})
+
 // Texto largo
 const largo = computed(() => o.value.texto.length <= CORTE_VER_MAS ? 'corto' : o.value.texto.length <= CORTE_POPUP ? 'medio' : 'largo')
 const expandido = ref(false)
@@ -133,6 +150,27 @@ function guardar() {
       </Transition>
     </Teleport>
 
+    <!-- Todos los comentarios de una persona, en orden cronológico; el último lleva su avatar -->
+    <Teleport to="body">
+      <Transition name="velo">
+        <div v-if="verDeAutor" class="velo" @click.self="verDeAutor = ''">
+          <div class="hoja com" role="dialog" aria-modal="true" aria-label="Comentarios de la persona">
+            <div class="com__cab">
+              <h2>Comentarios de {{ verDeAutor }} · <span>{{ deAutor.length }}</span></h2>
+              <button class="com__x" aria-label="Cerrar" @click="verDeAutor = ''"><Icono nombre="cerrar" :tam="18" /></button>
+            </div>
+            <div class="com__lista">
+              <div v-for="(c, k) in deAutor" :key="c.id + k" class="com__item com__item--persona">
+                <span v-if="k === deAutor.length - 1" class="com__av">{{ iniciales(c.autor) }}</span>
+                <span v-else class="com__av com__av--vacio"></span>
+                <div><small class="com__sobre">sobre {{ c.sobre }}</small><p>{{ c.texto }}</p></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
+
     <!-- Comentarios en ventana emergente -->
     <Teleport to="body">
       <Transition name="velo">
@@ -147,9 +185,13 @@ function guardar() {
               <p>{{ o.texto }}</p>
             </div>
             <div ref="listaEl" class="com__lista">
-              <div v-for="c in comentarios" :key="c.id" class="com__item">
-                <span class="com__av">{{ iniciales(c.autor) }}</span>
-                <div><strong>{{ c.autor }}</strong><p>{{ c.texto }}</p></div>
+              <div v-for="g in agrupados" :key="g.autor" class="com__item">
+                <span class="com__av">{{ iniciales(g.autor) }}</span>
+                <div class="com__cuerpo">
+                  <strong>{{ g.autor }}</strong>
+                  <p>{{ g.ultimo.texto }}</p>
+                  <button v-if="g.n > 1" class="com__ver" @click="verDeAutor = g.autor">Ver sus {{ g.n }} comentarios</button>
+                </div>
               </div>
               <p v-if="!comentarios.length" class="com__vacio">Aún no hay comentarios. ¡Sé el primero!</p>
             </div>
@@ -208,4 +250,9 @@ function guardar() {
 .com__av { width: 34px; height: 34px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--linea-suave); color: var(--suave); font-size: 12.5px; font-weight: 600; }
 .com__vacio { color: var(--suave); text-align: center; padding: 16px 0; }
 .com__form { display: flex; gap: 8px; }
+.com__cuerpo { display: grid; gap: 2px; min-width: 0; }
+.com__ver { justify-self: start; border: 0; background: none; padding: 2px 0; color: var(--primario); font-weight: 600; font-size: 13.5px; cursor: pointer; }
+.com__ver:hover { text-decoration: underline; }
+.com__av--vacio { background: transparent; }
+.com__sobre { color: var(--suave); font-size: 12.5px; }
 </style>

@@ -41,7 +41,6 @@ function buscar(texto = q.value) {
 }
 function cerrar() { abierto.value = false; activo.value = -1 }
 function tecla(e) {
-  if (!abierto.value) abierto.value = true
   if (e.key === 'ArrowDown') { e.preventDefault(); activo.value = Math.min(items.value.length - 1, activo.value + 1) }
   else if (e.key === 'ArrowUp') { e.preventDefault(); activo.value = Math.max(-1, activo.value - 1) }
   else if (e.key === 'Enter') { e.preventDefault(); activo.value >= 0 ? items.value[activo.value].ir() : buscar() }
@@ -55,7 +54,7 @@ const ciudadTxt = computed(() => ciudadActual.value)
     <form class="bus__caja" role="search" @submit.prevent="buscar()">
       <Icono nombre="buscar" :tam="grande ? 22 : 19" class="bus__lupa" />
       <input v-model="q" class="bus__input" type="search" :placeholder="placeholder" aria-label="Buscar negocios"
-        autocomplete="off" @focus="abierto = true" @input="abierto = true; activo = -1" @keydown="tecla" />
+        autocomplete="off" @input="abierto = true; activo = -1" @keydown="tecla" />
       <button v-if="grande" class="btn btn-primario bus__btn" type="submit">Buscar</button>
     </form>
 

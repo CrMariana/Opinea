@@ -1,6 +1,6 @@
 <script setup>
 import { ref, onMounted, onUnmounted, computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import Icono from './components/Icono.vue'
 import Buscador from './components/Buscador.vue'
 import PopupUbicacion from './components/PopupUbicacion.vue'
@@ -9,6 +9,14 @@ import ModalCalificar from './components/ModalCalificar.vue'
 import { estado, aviso, ciudadActual, modalCalificar } from './store.js'
 
 const route = useRoute()
+const router = useRouter()
+// Botón de perfil: tarjeta con mis datos y acceso a la configuración
+const verPerfil = ref(false)
+const inicialPerfil = computed(() => (estado.usuario?.nombre || '?')[0].toUpperCase())
+function irConfig() {
+  verPerfil.value = false
+  router.push({ path: '/perfil', query: { config: '1' } })
+}
 const verUbicacion = ref(false)
 const enInicio = computed(() => route.name === 'inicio' || route.name === 'propuesta')
 
@@ -59,7 +67,23 @@ const nav = [
           <span>{{ ciudadActual || 'Ubicación' }}</span>
         </button>
         <RouterLink to="/calificar" class="btn btn-primario btn-sm solo-escritorio"><Icono nombre="estrella" :tam="16" /> Calificar</RouterLink>
-        <RouterLink to="/perfil" class="icono-btn solo-escritorio" aria-label="Mi perfil"><Icono nombre="usuario" /></RouterLink>
+        <div class="perfil-wrap">
+          <button class="icono-btn perfil-btn" aria-label="Mi perfil" :aria-expanded="verPerfil" @click="verPerfil = !verPerfil"><Icono nombre="usuario" /></button>
+          <template v-if="verPerfil">
+            <div class="perfil-fondo" @click="verPerfil = false"></div>
+            <div class="perfil-card" role="dialog" aria-label="Mis datos">
+              <div class="pc__cab">
+                <span class="pc__av">{{ inicialPerfil }}</span>
+                <div class="pc__datos">
+                  <strong>{{ estado.usuario?.nombre || 'Sin nombre' }}</strong>
+                  <small>{{ estado.usuario?.bio || 'Agrega una descripción corta en configuración' }}</small>
+                </div>
+                <button class="pc__cfg" aria-label="Configurar perfil" title="Configurar perfil" @click="irConfig"><Icono nombre="tuerca" :tam="18" /></button>
+              </div>
+              <RouterLink to="/perfil" class="pc__ver" @click="verPerfil = false">Ver mi perfil</RouterLink>
+            </div>
+          </template>
+        </div>
       </div>
     </div>
   </header>
@@ -129,6 +153,18 @@ const nav = [
 .barra__item.activo { color: var(--primario); }
 .barra__item--fab .barra__ic { width: 52px; height: 52px; margin-top: -26px; border-radius: 12px; display: grid; place-items: center; background: var(--degradado); color: #fff; box-shadow: 0 12px 24px -10px rgba(97,20,240,.5); border: 4px solid #fff; }
 .barra__item--fab { color: var(--primario-700); }
+
+.perfil-wrap { position: relative; }
+.perfil-fondo { position: fixed; inset: 0; z-index: 70; }
+.perfil-card { position: absolute; top: calc(100% + 10px); right: 0; z-index: 80; width: min(300px, 86vw); background: #fff; border-radius: 16px; box-shadow: var(--sombra-lg); padding: 16px; display: grid; gap: 12px; }
+.pc__cab { display: flex; align-items: center; gap: 12px; }
+.pc__av { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--degradado); color: #fff; font-weight: 800; font-size: 18px; }
+.pc__datos { flex: 1; min-width: 0; display: grid; }
+.pc__datos strong { color: var(--tinta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc__datos small { color: var(--suave); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc__cfg { flex: none; width: 36px; height: 36px; border: 0; border-radius: 10px; background: var(--linea-suave); color: var(--texto); display: grid; place-items: center; cursor: pointer; }
+.pc__cfg:hover { background: var(--linea); }
+.pc__ver { text-align: center; padding: 10px; border-radius: 10px; background: var(--primario-50); color: var(--primario-700); font-weight: 600; }
 
 .toast { position: fixed; z-index: 120; left: 50%; top: calc(80px + env(safe-area-inset-top)); transform: translateX(-50%); background: var(--tinta); color: #fff; padding: 12px 18px; border-radius: 12px; font-weight: 600; font-size: 14px; box-shadow: var(--sombra-lg); max-width: calc(100% - 32px); text-align: center; }
 </style>

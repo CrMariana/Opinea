@@ -22,13 +22,13 @@ const recientes = computed(() => tendencias.value
       <div class="contenedor hero__in">
         <img src="/logo.svg" alt="Opinea" class="hero__logo" width="260" height="58" />
         <!-- Un solo botón: abre el buscador de «¿Qué quieres calificar?» (buscar o crear) -->
-        <button class="btn btn-primario hero__cta" @click="abrirCalificar()"><Icono nombre="estrella" :tam="20" /> Opina Ahora</button>
+        <button class="btn btn-primario hero__cta" @click="abrirCalificar()"><img src="/logo-icono.svg" alt="" class="hero__icono" width="22" height="22" /> Opina ahora</button>
       </div>
     </section>
 
     <section class="seccion" style="padding-top:12px">
       <div class="contenedor">
-        <h2 class="titulo"><Icono nombre="tendencia" :tam="20" /> Tendencias</h2>
+        <h2 class="titulo"><Icono nombre="tendencia" :tam="20" /> TENDENCIAS</h2>
         <ol class="tend">
           <li v-for="(t, k) in tendencias" :key="t.id" class="tend__item">
             <RouterLink :to="`/negocio/${t.id}`" class="tend__link">
@@ -59,6 +59,7 @@ const recientes = computed(() => tendencias.value
 .hero { padding: 64px 0 36px; text-align: center; }
 .hero__in { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; }
 .hero__logo { height: clamp(44px, 6vw, 60px); width: auto; margin-bottom: 26px; }
+.hero__icono { filter: brightness(0) invert(1); }
 
 /* Entrada animada: cada bloque sube y aparece en secuencia */
 @keyframes subir { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
