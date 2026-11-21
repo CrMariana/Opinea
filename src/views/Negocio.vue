@@ -27,7 +27,10 @@ const verMenu = ref(false)
 const pagina = ref(1)
 const POR = 6
 const opiniones = computed(() => {
-  const l = [...(n.value?.resenas || [])]
+  // Mis opiniones sobre este lugar se agrupan en una sola tarjeta: la más reciente (su botón de historial muestra todas)
+  const todas = n.value?.resenas || []
+  const ultima = todas.filter(r => r.propia).sort((a, b) => b.fecha.localeCompare(a.fecha))[0]
+  const l = todas.filter(r => !r.propia || r === ultima)
   if (orden.value === 'mejores') l.sort((a, b) => b.estrellas - a.estrellas || b.fecha.localeCompare(a.fecha))
   else if (orden.value === 'peores') l.sort((a, b) => a.estrellas - b.estrellas || b.fecha.localeCompare(a.fecha))
   else if (orden.value === 'utiles') l.sort((a, b) => b.likes - a.likes)
