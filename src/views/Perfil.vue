@@ -190,3 +190,6 @@ const fecha = iso => new Date(iso).toLocaleDateString('es-PE', { day: 'numeric',
 .nota { display: flex; gap: 8px; align-items: flex-start; color: var(--suave); font-size: 14px; }
 .nota svg { color: var(--primario); flex: none; margin-top: 2px; }
 </style>
+
+/* En Mi perfil solo se ve el menú de tres puntos; se ocultan las acciones (útil, comentarios, historial, compartir) */
+.lista :deep(.op__acc > :not(.op__menu)) { display: none; }

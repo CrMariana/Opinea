@@ -33,7 +33,7 @@ function pedirUbicacion() { window.dispatchEvent(new Event('abrir-ubicacion')) }
       <div class="contenedor">
         <div class="titulo-fila">
           <h2 class="titulo"><Icono nombre="tendencia" :tam="20" /> Tendencias<span class="coma">,</span></h2>
-          <button class="ubi-link" @click="pedirUbicacion">{{ etiquetaUbicacion || 'Elegir ubicación' }}</button>
+          <button class="ubi-link" title="Cambiar ubicación" @click="pedirUbicacion"><Icono nombre="ubicacion" :tam="14" /> {{ etiquetaUbicacion || 'Elegir ubicación' }} <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 9l6 6 6-6" /></svg></button>
         </div>
         <ol class="tend">
           <li v-for="(t, k) in mostrar" :key="t.id" class="tend__item">
@@ -76,7 +76,7 @@ function pedirUbicacion() { window.dispatchEvent(new Event('abrir-ubicacion')) }
 .ubi { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--linea); background: #fff; color: var(--tinta); font-weight: 700; font-size: 13.5px; cursor: pointer; max-width: 200px; }
 .ubi svg { flex: none; color: var(--primario); }
 /* Ubicación como texto subrayado: se ve que se puede tocar para cambiarla */
-.ubi-link { border: 0; background: none; padding: 0; color: var(--primario-700); font-weight: 800; font-size: 20px; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 5px; cursor: pointer; }
+.ubi-link { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; padding: 0; color: var(--primario-700); font-weight: 600; font-size: 15px; cursor: pointer; }
 .ubi.on { background: var(--primario-50); border-color: var(--primario-200); color: var(--primario-700); }
 .sub-tend { color: var(--suave); font-size: 13.5px; margin: -4px 0 10px; }
 

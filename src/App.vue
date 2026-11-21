@@ -124,6 +124,8 @@ const nav = [
 /* Cabecera: sin bordes y todos los íconos y textos en un mismo gris */
 .ubic, .politicas-btn, .perfil-btn { border: 0 !important; background: none !important; box-shadow: none !important; color: var(--suave) !important; }
 .ubic svg, .politicas-btn svg, .perfil-btn svg { color: var(--suave) !important; }
+/* Sin animaciones ni transiciones en los botones de la cabecera (web y celular) */
+.politicas-btn, .perfil-btn, .ubic, .politicas-btn *, .perfil-btn *, .ubic * { animation: none !important; transition: none !important; }
 /* Logo pequeño dentro de las páginas (no aparece en el inicio) */
 .cab__buscar { flex: 1; max-width: 460px; }
 .cab__nav { display: flex; gap: 6px; }

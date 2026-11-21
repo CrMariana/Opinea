@@ -81,6 +81,7 @@ async function compartir() {
       <span class="det__icono"><Icono :nombre="cat.icono" :tam="30" /></span>
       <div class="det__info">
         <h1>{{ n.nombre }} <Icono v-if="n.verificado" nombre="verificado" :tam="22" class="det__ok" /></h1>
+        <p class="det__op">Opiniones · <span>{{ r.total.toLocaleString('es-PE') }}</span></p>
         <p class="det__meta">{{ sub?.nombre || cat.nombre }}</p>
         <p v-if="esLugar" class="det__meta"><Icono nombre="ubicacion" :tam="16" /> {{ n.distrito ? n.distrito + ', ' : '' }}{{ n.ciudad }}, Perú</p>
       </div>

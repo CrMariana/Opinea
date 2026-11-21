@@ -41,9 +41,6 @@ function reabrir() { cerrado.value = false; try { sessionStorage.removeItem('opi
     <button class="ins__x" aria-label="Cerrar" @click="cerrar"><Icono nombre="cerrar" :tam="18" /></button>
   </div>
 
-  <button v-else-if="variante === 'banner' && cerrado && !instalada && (eventoInstalar || esIos)" class="ins-reabrir" @click="reabrir">
-    <Icono nombre="descargar" :tam="15" /> Instalar la app
-  </button>
   <div v-else-if="variante === 'tarjeta' && !instalada" class="ins-t">
     <div>
       <span class="antetitulo" style="color:#d9c8ff">App gratuita</span>
