@@ -59,6 +59,7 @@ const ciudadesFiltradas = computed(() => CIUDADES.filter(c => normalizar(c).incl
 function abrir(cual) { filtro.value = ''; abierto.value = abierto.value === cual ? null : cual }
 function elegirCategoria(id) { cambiarCategoria(id); abierto.value = null }
 function elegirCiudad(c) { negocio.value.ciudad = c; abierto.value = null }
+function toggleOnline() { negocio.value.online = !negocio.value.online; abierto.value = null }
 function cambiarCategoria(id) {
   const c = categoriaPorId[id]
   negocio.value.categoria = c.id
@@ -160,6 +161,12 @@ function terminar() {
           </div>
         </div>
         <div v-if="esLugar" class="campo">
+          <span class="etiq">Atención</span>
+          <button class="sel__btn online-btn" :class="{ on: negocio.online }" :disabled="!puedeEditar" @click="toggleOnline">
+            <Icono nombre="globo" :tam="16" /> <span>{{ negocio.online ? 'Online' : 'Local físico' }}</span>
+          </button>
+        </div>
+        <div v-if="esLugar && !negocio.online" class="campo campo--ancho">
           <span class="etiq">Ciudad</span>
           <div class="sel">
             <button class="sel__btn" :disabled="!puedeEditar" @click="abrir('ciudad')">
@@ -219,6 +226,8 @@ function terminar() {
 .etiq small { font-weight: 500; color: var(--suave); }
 .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .dos--solo { grid-template-columns: 1fr; }
+.campo--ancho { grid-column: 1 / -1; }
+.online-btn.on { background: var(--primario-50); border-color: var(--primario-200); color: var(--primario-700); }
 .estrellas-bloque { justify-items: center; text-align: center; padding: 14px 12px; border-radius: 16px; background: var(--fondo); border: 1px solid var(--linea-suave); }
 .estrellas-bloque .estrellas-xl { justify-content: center; }
 /* Selector propio: 5 opciones visibles (44 px cada una) y el resto se desplaza */
