@@ -5,14 +5,18 @@ import Icono from './components/Icono.vue'
 import Buscador from './components/Buscador.vue'
 import PopupUbicacion from './components/PopupUbicacion.vue'
 import SelectorUbicacion from './components/SelectorUbicacion.vue'
+import Politicas from './components/Politicas.vue'
 import InstalarApp from './components/InstalarApp.vue'
 import ModalCalificar from './components/ModalCalificar.vue'
-import { estado, aviso, ciudadActual, modalCalificar } from './store.js'
+import { estado, aviso, ciudadActual, modalCalificar, politicasAceptadas } from './store.js'
 
 const route = useRoute()
 const router = useRouter()
 // Botón de perfil: tarjeta con mis datos y acceso a la configuración
 const verPerfil = ref(false)
+// Políticas: el ícono tintinea si ya tienes perfil y aún no las aceptas
+const verPoliticas = ref(false)
+const tintinea = computed(() => !!estado.usuario && !politicasAceptadas.value)
 const inicialPerfil = computed(() => (estado.usuario?.nombre || '?')[0].toUpperCase())
 function irConfig() {
   verPerfil.value = false
@@ -76,6 +80,7 @@ const nav = [
           <span>{{ ciudadActual || 'Ubicación' }}</span>
         </button>
         <RouterLink to="/calificar" class="btn btn-primario btn-sm solo-escritorio"><Icono nombre="estrella" :tam="16" /> Calificar</RouterLink>
+        <button class="icono-btn politicas-btn" :class="{ tintinea }" aria-label="Políticas y acuerdos" title="Políticas y acuerdos" @click="verPoliticas = true"><Icono nombre="escudo" /></button>
         <div class="perfil-wrap">
           <button class="icono-btn perfil-btn" aria-label="Mi perfil" :aria-expanded="verPerfil" @click="verPerfil = !verPerfil"><Icono nombre="usuario" /></button>
           <template v-if="verPerfil">
@@ -127,6 +132,8 @@ const nav = [
 
   <Transition name="velo"><SelectorUbicacion v-if="verSelector" @cerrar="verSelector = false" /></Transition>
 
+  <Transition name="velo"><Politicas v-if="verPoliticas" @cerrar="verPoliticas = false" /></Transition>
+
   <Transition name="pagina"><div v-if="aviso.visible" class="toast" role="status">{{ aviso.texto }}</div></Transition>
 </template>
 
@@ -166,6 +173,9 @@ const nav = [
 .barra__item--fab .barra__ic { width: 52px; height: 52px; margin-top: -26px; border-radius: 12px; display: grid; place-items: center; background: var(--degradado); color: #fff; box-shadow: 0 12px 24px -10px rgba(97,20,240,.5); border: 4px solid #fff; }
 .barra__item--fab { color: var(--primario-700); }
 
+.politicas-btn.tintinea { color: var(--primario); animation: tintinea 1.6s ease-in-out infinite; }
+@keyframes tintinea { 0%, 60%, 100% { transform: scale(1); } 15% { transform: scale(1.18) rotate(-8deg); } 30% { transform: scale(1.18) rotate(8deg); } 45% { transform: scale(1.1) rotate(-4deg); } }
+@media (prefers-reduced-motion: reduce) { .politicas-btn.tintinea { animation: none; } }
 .perfil-wrap { position: relative; }
 .perfil-fondo { position: fixed; inset: 0; z-index: 70; }
 .perfil-card { position: absolute; top: calc(100% + 10px); right: 0; z-index: 80; width: min(300px, 86vw); background: #fff; border-radius: 16px; box-shadow: var(--sombra-lg); padding: 16px; display: grid; gap: 12px; }

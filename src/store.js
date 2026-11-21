@@ -203,6 +203,14 @@ export function alternarEnPerfil(resena) {
   resena.enPerfil = resena.enPerfil === false
 }
 
+// ---------- Políticas y acuerdos ----------
+// Subir POLITICAS_VERSION obliga a volver a aceptar (el ícono vuelve a tintinear).
+export const POLITICAS_VERSION = '1'
+export const politicasAceptadas = computed(() => estado.usuario?.politicas?.version === POLITICAS_VERSION)
+export function aceptarPoliticas() {
+  estado.usuario = { ...estado.usuario, politicas: { version: POLITICAS_VERSION, fecha: new Date().toISOString() } }
+}
+
 // Límites de mi opinión: cerrar comentarios y/o reacciones (ya no se pueden agregar)
 export function alternarComentarios(resena) {
   resena.comentariosCerrados = !resena.comentariosCerrados
