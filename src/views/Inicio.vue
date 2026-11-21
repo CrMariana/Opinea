@@ -32,8 +32,8 @@ function pedirUbicacion() { window.dispatchEvent(new Event('abrir-ubicacion')) }
     <section class="seccion" style="padding-top:12px">
       <div class="contenedor">
         <div class="titulo-fila">
-          <h2 class="titulo"><Icono nombre="tendencia" :tam="20" /> TENDENCIAS</h2>
-          <button class="ubi" :class="{ on: etiquetaUbicacion }" @click="pedirUbicacion"><Icono nombre="ubicacion" :tam="15" /> {{ etiquetaUbicacion || 'Ubicación' }}</button>
+          <h2 class="titulo"><Icono nombre="tendencia" :tam="20" /> TENDENCIAS<span class="coma">,</span></h2>
+          <button class="ubi-link" @click="pedirUbicacion">{{ etiquetaUbicacion || 'Elegir ubicación' }}</button>
         </div>
         <p v-if="ciudadActual" class="sub-tend">Lo más opinado en {{ etiquetaUbicacion }}</p>
         <ol class="tend">
@@ -71,10 +71,13 @@ function pedirUbicacion() { window.dispatchEvent(new Event('abrir-ubicacion')) }
 
 .titulo { display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 800; margin-bottom: 12px; }
 .titulo svg { color: var(--primario); }
-.titulo-fila { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.titulo-fila { display: flex; align-items: baseline; justify-content: flex-start; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.coma { margin-left: -4px; }
 .titulo-fila .titulo { margin-bottom: 0; }
 .ubi { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--linea); background: #fff; color: var(--tinta); font-weight: 700; font-size: 13.5px; cursor: pointer; max-width: 200px; }
 .ubi svg { flex: none; color: var(--primario); }
+/* Ubicación como texto subrayado: se ve que se puede tocar para cambiarla */
+.ubi-link { border: 0; background: none; padding: 0; color: var(--suave); font-weight: 600; font-size: 20px; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 .ubi.on { background: var(--primario-50); border-color: var(--primario-200); color: var(--primario-700); }
 .sub-tend { color: var(--suave); font-size: 13.5px; margin: -4px 0 10px; }
 

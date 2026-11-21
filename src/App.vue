@@ -8,7 +8,7 @@ import SelectorUbicacion from './components/SelectorUbicacion.vue'
 import Politicas from './components/Politicas.vue'
 import InstalarApp from './components/InstalarApp.vue'
 import ModalCalificar from './components/ModalCalificar.vue'
-import { estado, aviso, ciudadActual, modalCalificar, politicasAceptadas } from './store.js'
+import { estado, aviso, ciudadActual, etiquetaUbicacion, modalCalificar, politicasAceptadas } from './store.js'
 
 const route = useRoute()
 const router = useRouter()
@@ -76,9 +76,9 @@ const nav = [
       </nav>
 
       <div class="cab__acciones">
-        <button class="ubic" :title="ciudadActual ? 'Cambiar ubicación' : 'Activar ubicación'" @click="verUbicacion = true">
+        <button class="ubic" :title="etiquetaUbicacion ? 'Cambiar ubicación' : 'Elegir ubicación'" @click="verSelector = true">
           <Icono nombre="ubicacion" :tam="17" />
-          <span>{{ ciudadActual || 'Ubicación' }}</span>
+          <span>{{ etiquetaUbicacion || 'Ubicación' }}</span>
         </button>
         <button class="icono-btn politicas-btn" :class="{ tintinea }" aria-label="Políticas y acuerdos" title="Políticas y acuerdos" @click="verPoliticas = true"><Icono nombre="escudo" /></button>
         <div class="perfil-wrap">
