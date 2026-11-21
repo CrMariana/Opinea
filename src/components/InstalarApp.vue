@@ -29,6 +29,8 @@ async function instalar() {
   } else verIos.value = true
 }
 function cerrar() { cerrado.value = true; try { sessionStorage.setItem('opinea_instalar_cerrado', '1') } catch {} }
+// Después de cerrar el aviso, un botón pequeño permite volver a verlo
+function reabrir() { cerrado.value = false; try { sessionStorage.removeItem('opinea_instalar_cerrado') } catch {} }
 </script>
 
 <template>
@@ -39,6 +41,9 @@ function cerrar() { cerrado.value = true; try { sessionStorage.setItem('opinea_i
     <button class="ins__x" aria-label="Cerrar" @click="cerrar"><Icono nombre="cerrar" :tam="18" /></button>
   </div>
 
+  <button v-else-if="variante === 'banner' && cerrado && !instalada && (eventoInstalar || esIos)" class="ins-reabrir" @click="reabrir">
+    <Icono nombre="descargar" :tam="15" /> Instalar la app
+  </button>
   <div v-else-if="variante === 'tarjeta' && !instalada" class="ins-t">
     <div>
       <span class="antetitulo" style="color:#d9c8ff">App gratuita</span>
@@ -73,6 +78,10 @@ function cerrar() { cerrado.value = true; try { sessionStorage.setItem('opinea_i
 </template>
 
 <style scoped>
+/* Botón para volver a ver el aviso de instalar (aparece después de cerrarlo) */
+.ins-reabrir { position: fixed; z-index: 60; right: 16px; bottom: 16px; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border: 1px solid var(--primario-100); border-radius: 99px; background: #fff; color: var(--primario-700); font-weight: 700; font-size: 13.5px; box-shadow: var(--sombra-sm); cursor: pointer; }
+.ins-reabrir:hover { background: var(--primario-50); }
+@media (max-width: 860px) { .ins-reabrir { right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); } }
 .ins { position: fixed; z-index: 70; left: 50%; transform: translateX(-50%); bottom: 24px; width: min(560px, calc(100% - 24px)); display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 14px; border-radius: 12px; background: var(--tinta); color: #fff; box-shadow: var(--sombra-lg); animation: aparecer .5s ease both; }
 .ins img { border-radius: 11px; }
 .ins__txt { flex: 1; display: grid; font-size: 13.5px; line-height: 1.35; }

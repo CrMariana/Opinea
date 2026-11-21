@@ -227,7 +227,8 @@ function terminar() {
 .sel__lista button { width: 100%; height: 44px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--tinta); font-size: 15px; text-align: left; cursor: pointer; }
 .sel__lista button:hover { background: var(--primario-50); }
 .sel__lista button.on { background: var(--primario-50); color: var(--primario-700); font-weight: 700; }
-.cal__res { display: grid; gap: 8px; }
+/* Resultados: altura fija con desplazamiento, para que se vean arriba del teclado en celular */
+.cal__res { display: grid; gap: 8px; max-height: 190px; overflow-y: auto; padding: 2px; }
 .crear { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--primario-100); background: var(--primario-50); color: var(--primario-700); font-weight: 600; font-size: 15px; cursor: pointer; text-align: left; }
 .crear span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .item { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--linea); background: #fff; text-align: left; cursor: pointer; }
