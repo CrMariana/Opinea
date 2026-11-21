@@ -191,15 +191,6 @@ async function dibujarCuadrada(canvas, d) {
   ctx.save(); ctx.shadowColor = 'rgba(75,0,232,.22)'; ctx.shadowBlur = 90; ctx.shadowOffsetY = 30
   redondeado(ctx, X, Y, W, H, R); ctx.fillStyle = '#fff'; ctx.fill(); ctx.restore()
 
-  // Ola violeta al pie de la tarjeta
-  ctx.save(); redondeado(ctx, X, Y, W, H, R); ctx.clip()
-  const ola = ctx.createLinearGradient(X, 0, X + W, 0)
-  // Ola sutil: lila claro (antes era morada y muy marcada)
-  ola.addColorStop(0, '#efe9ff'); ola.addColorStop(1, '#d9c9fb')
-  ctx.beginPath(); ctx.moveTo(X, Y + H - 44)
-  ctx.bezierCurveTo(X + 260, Y + H - 100, X + 540, Y + H + 24, X + W, Y + H - 84)
-  ctx.lineTo(X + W, Y + H); ctx.lineTo(X, Y + H); ctx.closePath()
-  ctx.globalAlpha = .9; ctx.fillStyle = ola; ctx.fill(); ctx.restore()
 
   // Cabecera: ícono, nombre, tipo y ubicación
   const P = X + 64
@@ -254,8 +245,6 @@ async function dibujarCuadrada(canvas, d) {
     }
   })
 
-  // Pie: logo y llamado
-  if (img) { const h = 52, w = img.width / img.height * h; ctx.drawImage(img, L / 2 - w / 2, Y + H + 62, w, h) }
   return canvas
 }
 

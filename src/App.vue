@@ -80,24 +80,8 @@ const nav = [
           <Icono nombre="ubicacion" :tam="17" />
           <span>{{ etiquetaUbicacion || 'Ubicación' }}</span>
         </button>
-        <button class="icono-btn politicas-btn" :class="{ tintinea }" aria-label="Políticas y acuerdos" title="Políticas y acuerdos" @click="verPoliticas = true"><Icono nombre="escudo" /></button>
-        <div class="perfil-wrap">
-          <button class="icono-btn perfil-btn" aria-label="Mi perfil" :aria-expanded="verPerfil" @click="verPerfil = !verPerfil"><Icono nombre="usuario" /></button>
-          <template v-if="verPerfil">
-            <div class="perfil-fondo" @click="verPerfil = false"></div>
-            <div class="perfil-card" role="dialog" aria-label="Mis datos">
-              <div class="pc__cab">
-                <span class="pc__av"><img v-if="estado.usuario?.foto" :src="estado.usuario.foto" alt="" /><template v-else>{{ inicialPerfil }}</template></span>
-                <div class="pc__datos">
-                  <strong>{{ estado.usuario?.nombre || 'Sin nombre' }}</strong>
-                  <small>{{ estado.usuario?.bio || 'Agrega una descripción corta en configuración' }}</small>
-                </div>
-                <button class="pc__cfg" aria-label="Configurar perfil" title="Configurar perfil" @click="irConfig"><Icono nombre="tuerca" :tam="18" /></button>
-              </div>
-              <RouterLink to="/perfil" class="pc__ver" @click="verPerfil = false">Ver mi perfil</RouterLink>
-            </div>
-          </template>
-        </div>
+        <button class="icono-btn politicas-btn" aria-label="Políticas y acuerdos" title="Políticas y acuerdos" @click="verPoliticas = true"><Icono nombre="escudo" /></button>
+        <RouterLink to="/perfil" class="icono-btn perfil-btn" aria-label="Mi perfil" title="Mi perfil"><Icono nombre="usuario" /></RouterLink>
       </div>
     </div>
   </header>
@@ -137,6 +121,9 @@ const nav = [
 .logo { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 21px; color: var(--tinta); letter-spacing: -.02em; flex: none; }
 .logo__img { height: 28px; width: auto; }
 .logo__icono { height: 22px; width: auto; }
+/* Cabecera: sin bordes y todos los íconos y textos en un mismo gris */
+.ubic, .politicas-btn, .perfil-btn { border: 0 !important; background: none !important; box-shadow: none !important; color: var(--suave) !important; }
+.ubic svg, .politicas-btn svg, .perfil-btn svg { color: var(--suave) !important; }
 /* Logo pequeño dentro de las páginas (no aparece en el inicio) */
 .cab__buscar { flex: 1; max-width: 460px; }
 .cab__nav { display: flex; gap: 6px; }
@@ -167,9 +154,6 @@ const nav = [
 .barra__item--fab .barra__ic { width: 52px; height: 52px; margin-top: -26px; border-radius: 12px; display: grid; place-items: center; background: var(--degradado); color: #fff; box-shadow: 0 12px 24px -10px rgba(97,20,240,.5); border: 4px solid #fff; }
 .barra__item--fab { color: var(--primario-700); }
 
-.politicas-btn.tintinea { color: var(--primario); animation: tintinea 1.6s ease-in-out infinite; }
-@keyframes tintinea { 0%, 60%, 100% { transform: scale(1); } 15% { transform: scale(1.18) rotate(-8deg); } 30% { transform: scale(1.18) rotate(8deg); } 45% { transform: scale(1.1) rotate(-4deg); } }
-@media (prefers-reduced-motion: reduce) { .politicas-btn.tintinea { animation: none; } }
 .perfil-wrap { position: relative; }
 .perfil-fondo { position: fixed; inset: 0; z-index: 70; }
 .perfil-card { position: absolute; top: calc(100% + 10px); right: 0; z-index: 80; width: min(300px, 86vw); background: #fff; border-radius: 16px; box-shadow: var(--sombra-lg); padding: 16px; display: grid; gap: 12px; }

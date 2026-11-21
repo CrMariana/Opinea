@@ -78,7 +78,8 @@ function cerrar() { cerrado.value = true; try { sessionStorage.setItem('opinea_i
 .ins__txt { flex: 1; display: grid; font-size: 13.5px; line-height: 1.35; }
 .ins__txt span { color: rgba(255,255,255,.72); }
 .ins__x { border: 0; background: none; color: rgba(255,255,255,.7); cursor: pointer; padding: 6px; }
-@media (max-width: 860px) { .ins { bottom: calc(var(--barra-inferior) + 12px + env(safe-area-inset-bottom)); } }
+/* Celular: pegado al borde inferior, a todo el ancho (ya no hay barra inferior) */
+@media (max-width: 860px) { .ins { left: 0; right: 0; bottom: 0; width: 100%; transform: none; border-radius: 16px 16px 0 0; padding-bottom: calc(12px + env(safe-area-inset-bottom)); } }
 
 .ins-t { display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px; align-items: center; padding: 36px; border-radius: 12px; color: #fff; overflow: hidden; background: var(--degradado); }
 .ins-t h3 { color: #fff; font-size: clamp(24px, 3vw, 34px); font-weight: 800; margin: 8px 0 10px; }

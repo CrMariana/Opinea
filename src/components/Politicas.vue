@@ -8,6 +8,18 @@ const emit = defineEmits(['cerrar'])
 const leido = ref(false)
 const fechaAceptada = computed(() => new Date(estado.usuario?.politicas?.fecha || 0).toLocaleDateString('es-PE', { day: 'numeric', month: 'long', year: 'numeric' }))
 
+// Cada regla es una tarjeta numerada. «alerta» resalta la que tiene sanción
+const REGLAS = [
+  { titulo: 'Opina desde tu experiencia', texto: 'Comparte lo que viviste, con críticas constructivas y honestas, aunque sean bajas.' },
+  { titulo: 'Respeta a las personas', texto: 'Nada de insultos, amenazas, acoso ni burlas. No comentes el cuerpo ni la apariencia de nadie.' },
+  { titulo: 'No compartas datos de terceros', texto: 'Sin teléfonos, direcciones ni fotos de otras personas sin su permiso.' },
+  { titulo: 'Nada de publicidad', texto: 'Sin spam, promociones ni enlaces para vender. Tampoco opiniones pagadas por el propio negocio.' },
+  { titulo: 'Discriminación: prohibida', texto: 'Está totalmente prohibida por origen, raza, género, orientación sexual, religión o discapacidad. Su incumplimiento puede implicar el bloqueo de la cuenta.', alerta: true },
+  { titulo: 'Reportes y moderación', texto: 'Puedes reportar cualquier contenido desde los tres puntos. Podemos ocultar o eliminar lo que incumpla estas reglas.' },
+  { titulo: 'Tu privacidad', texto: 'Tu nombre, foto y descripción son públicos. Tu ubicación se usa solo en tu dispositivo y nunca se publica.' },
+  { titulo: 'Tu responsabilidad', texto: 'Eres responsable de lo que publicas. Al aceptar, confirmas que tus opiniones son tuyas y veraces.' }
+]
+
 function aceptar() {
   aceptarPoliticas()
   avisar('Gracias. Ya aceptaste las políticas de Opinea')
@@ -23,42 +35,18 @@ onUnmounted(() => { window.removeEventListener('keydown', alTeclear); document.d
   <div class="velo" @click.self="emit('cerrar')">
     <div class="hoja pol" role="dialog" aria-modal="true" aria-labelledby="polTitulo">
       <div class="pol__cab">
-        <span class="pol__ic"><Icono nombre="escudo" :tam="22" /></span>
         <div>
           <h2 id="polTitulo">Políticas de Opinea</h2>
-          <small>Versión {{ POLITICAS_VERSION }}</small>
+          <p>Queremos opiniones útiles, honestas y respetuosas. Versión {{ POLITICAS_VERSION }}.</p>
         </div>
         <button class="pol__x" aria-label="Cerrar" @click="emit('cerrar')"><Icono nombre="cerrar" :tam="16" /></button>
       </div>
 
-      <div class="pol__texto">
-        <p>Opinea es un espacio para compartir experiencias reales sobre lugares y temas. Como todo espacio social, lo que se publica afecta a otras personas: por eso pedimos que opines con respeto y responsabilidad.</p>
-
-        <h3>Lo que sí se puede publicar</h3>
-        <ul>
-          <li>Opiniones basadas en tu experiencia real, con críticas constructivas.</li>
-          <li>Calificaciones honestas, aunque sean bajas.</li>
-        </ul>
-
-        <h3>Lo que no se permite</h3>
-        <ul>
-          <li>Insultos, amenazas, acoso o burlas.</li>
-          <li>Discriminación por origen, raza, género, orientación sexual, religión o discapacidad.</li>
-          <li>Comentarios sobre el cuerpo o la apariencia de una persona.</li>
-          <li>Datos personales de terceros (teléfonos, direcciones, fotos sin permiso).</li>
-          <li>Spam, publicidad, promociones o enlaces para vender algo.</li>
-          <li>Contenido sexual, violento o ilegal.</li>
-          <li>Información falsa a sabiendas, o opiniones pagadas por el propio negocio.</li>
-        </ul>
-
-        <h3>Reportes y moderación</h3>
-        <p>Puedes reportar cualquier contenido desde el menú de tres puntos. Podemos ocultar o eliminar opiniones y comentarios que incumplan estas reglas, y suspender cuentas que lo hagan de forma repetida.</p>
-
-        <h3>Tu perfil y tu privacidad</h3>
-        <p>Tu nombre, foto y descripción son públicos. Tu ubicación se usa solo en tu dispositivo y nunca se publica. Puedes ocultar opiniones de tu perfil o cerrar comentarios y reacciones en cada una.</p>
-
-        <h3>Tu responsabilidad</h3>
-        <p>Eres responsable de lo que publicas. Al aceptar, confirmas que tus opiniones son tuyas, que son veraces y que respetas estas reglas.</p>
+      <div class="pol__lista">
+        <article v-for="(r, i) in REGLAS" :key="r.titulo" class="pol__regla" :class="{ 'pol__regla--alerta': r.alerta }">
+          <h3>{{ i + 1 }}. {{ r.titulo }}</h3>
+          <p>{{ r.texto }}</p>
+        </article>
       </div>
 
       <!-- Sin perfil: primero hay que registrarse -->
@@ -87,15 +75,17 @@ onUnmounted(() => { window.removeEventListener('keydown', alTeclear); document.d
 
 <style scoped>
 .pol { max-width: 520px; display: grid; gap: 14px; grid-template-rows: auto 1fr auto; max-height: min(88dvh, 720px); }
-.pol__cab { display: flex; align-items: center; gap: 12px; }
-.pol__cab h2 { font-size: 19px; font-weight: 800; }
-.pol__cab small { color: var(--suave); font-size: 12.5px; }
-.pol__ic { width: 44px; height: 44px; flex: none; border-radius: 12px; display: grid; place-items: center; background: var(--primario-50); color: var(--primario); }
-.pol__x { margin-left: auto; width: 34px; height: 34px; flex: none; border: 0; border-radius: 50%; background: var(--linea-suave); display: grid; place-items: center; cursor: pointer; }
-.pol__texto { overflow-y: auto; min-height: 0; padding-right: 6px; font-size: 14.5px; color: var(--texto); line-height: 1.5; display: grid; gap: 8px; align-content: start; }
-.pol__texto h3 { font-size: 15px; font-weight: 800; color: var(--tinta); margin-top: 8px; }
-.pol__texto ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
-.pol__texto p { margin: 0; }
+.pol__cab { display: flex; align-items: flex-start; gap: 12px; }
+.pol__cab > div { flex: 1; min-width: 0; }
+.pol__cab h2 { font-size: 22px; font-weight: 800; color: var(--tinta); }
+.pol__cab p { color: var(--suave); font-size: 14px; margin-top: 4px; line-height: 1.4; }
+.pol__x { flex: none; width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--linea-suave); display: grid; place-items: center; cursor: pointer; }
+.pol__lista { overflow-y: auto; min-height: 0; display: grid; gap: 10px; align-content: start; padding-right: 4px; }
+.pol__regla { padding: 14px 16px; border: 1px solid var(--linea); border-radius: 14px; background: var(--fondo); }
+.pol__regla h3 { font-size: 15.5px; font-weight: 700; color: var(--tinta); }
+.pol__regla p { margin-top: 4px; color: var(--suave); font-size: 14px; line-height: 1.45; }
+.pol__regla--alerta { background: #fff6f6; border-color: #f3c7c7; }
+.pol__regla--alerta h3 { color: #b42318; }
 .pol__aviso { background: var(--primario-50); color: var(--primario-700); padding: 12px 14px; border-radius: 12px; font-size: 14px; font-weight: 600; }
 .pol__ok { display: flex; align-items: center; gap: 8px; color: var(--tinta); font-weight: 600; }
 .pol__ok svg { color: var(--primario); }
