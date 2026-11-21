@@ -53,7 +53,10 @@ const catSel = computed(() => categoriaPorId[negocio.value?.categoria] || catego
 const puedeEditar = computed(() => !!negocio.value?.creadoPorMi)
 // Listas desplegables propias (5 opciones visibles, el resto se desplaza)
 const abierto = ref(null)
-function abrir(cual) { abierto.value = abierto.value === cual ? null : cual }
+const filtro = ref('')
+const categoriasFiltradas = computed(() => CATEGORIAS.filter(c => normalizar(c.nombre).includes(normalizar(filtro.value))))
+const ciudadesFiltradas = computed(() => CIUDADES.filter(c => normalizar(c).includes(normalizar(filtro.value))))
+function abrir(cual) { filtro.value = ''; abierto.value = abierto.value === cual ? null : cual }
 function elegirCategoria(id) { cambiarCategoria(id); abierto.value = null }
 function elegirCiudad(c) { negocio.value.ciudad = c; abierto.value = null }
 function cambiarCategoria(id) {
@@ -120,9 +123,8 @@ function terminar() {
 
       <!-- Lugar o tema: se busca, o se escribe para crearlo -->
       <div class="campo">
-        <span class="etiq">Lugar o tema</span>
         <template v-if="!negocio">
-          <input ref="campoQ" v-model="q" class="input" placeholder="Busca o escribe un lugar o tema…" aria-label="Lugar o tema" @keydown.enter="encontrados[0] ? elegir(encontrados[0]) : consulta.length >= 2 && crear()" />
+          <input ref="campoQ" v-model="q" class="input" placeholder="Tu opinión ayuda a otros" aria-label="Lugar o tema" @keydown.enter="encontrados[0] ? elegir(encontrados[0]) : consulta.length >= 2 && crear()" />
           <div v-if="consulta.length >= 2" class="cal__res">
             <button v-if="!existeIgual" class="crear" @click="crear">
               <Icono nombre="mas" :tam="17" /> <span>Crear “<b>{{ consulta }}</b>”</span>
@@ -152,7 +154,8 @@ function terminar() {
               <svg v-if="puedeEditar" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6" /></svg>
             </button>
             <ul v-if="abierto === 'cat'" class="sel__lista">
-              <li v-for="c in CATEGORIAS" :key="c.id"><button :class="{ on: c.id === negocio.categoria }" @click="elegirCategoria(c.id)">{{ c.nombre }}</button></li>
+              <li class="sel__filtro"><input v-model="filtro" placeholder="Buscar categoría" aria-label="Buscar categoría" /></li>
+              <li v-for="c in categoriasFiltradas" :key="c.id"><button :class="{ on: c.id === negocio.categoria }" @click="elegirCategoria(c.id)">{{ c.nombre }}</button></li>
             </ul>
           </div>
         </div>
@@ -164,7 +167,8 @@ function terminar() {
               <svg v-if="puedeEditar" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6" /></svg>
             </button>
             <ul v-if="abierto === 'ciudad'" class="sel__lista">
-              <li v-for="c in CIUDADES" :key="c"><button :class="{ on: c === negocio.ciudad }" @click="elegirCiudad(c)">{{ c }}</button></li>
+              <li class="sel__filtro"><input v-model="filtro" placeholder="Buscar ciudad…" aria-label="Buscar ciudad" /></li>
+              <li v-for="c in ciudadesFiltradas" :key="c"><button :class="{ on: c === negocio.ciudad }" @click="elegirCiudad(c)">{{ c }}</button></li>
             </ul>
           </div>
         </div>
@@ -227,6 +231,8 @@ function terminar() {
 .sel__lista { position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 5; margin: 0; padding: 6px; list-style: none; max-height: 220px; overflow-y: auto; background: #fff; border: 1px solid var(--linea); border-radius: 12px; box-shadow: var(--sombra-md); }
 .sel__lista button { width: 100%; height: 44px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--tinta); font-size: 15px; text-align: left; cursor: pointer; }
 .sel__lista button:hover { background: var(--primario-50); }
+.sel__filtro { position: sticky; top: 0; background: #fff; padding-bottom: 6px; list-style: none; }
+.sel__filtro input { width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--linea); border-radius: 10px; font: inherit; font-size: 14.5px; color: var(--tinta); }
 .sel__lista button.on { background: var(--primario-50); color: var(--primario-700); font-weight: 700; }
 /* Resultados: altura fija con desplazamiento, para que se vean arriba del teclado en celular */
 .cal__res { display: grid; gap: 8px; max-height: 190px; overflow-y: auto; padding: 2px; }
