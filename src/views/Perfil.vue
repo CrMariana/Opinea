@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import Icono from '../components/Icono.vue'
 import Estrellas from '../components/Estrellas.vue'
 import TarjetaNegocio from '../components/TarjetaNegocio.vue'
+import TarjetaOpinion from '../components/TarjetaOpinion.vue'
 import Interruptor from '../components/Interruptor.vue'
 import { categoriaPorId } from '../data/categorias.js'
 import { estado, misResenas, negocioPorId, alternarEnPerfil, avisar } from '../store.js'
@@ -102,22 +103,8 @@ const fecha = iso => new Date(iso).toLocaleDateString('es-PE', { day: 'numeric',
 
     <div v-if="pestana === 'opiniones'">
       <div v-if="mias.length" class="lista">
-        <!-- Sin encabezado: las opiniones van directo. Ícono de ojo: visible (abierto) u oculta (tachado) -->
-        <article v-for="{ resena: o, negocio: n } in mias" :key="o.id" class="op tarjeta" :class="{ oculta: o.enPerfil === false }">
-          <RouterLink :to="`/negocio/${n.id}`" class="op__cab">
-            <span class="op__cosa">
-              <span class="op__cat" :style="{ color: categoriaPorId[n.categoria]?.color }"><Icono :nombre="categoriaPorId[n.categoria]?.icono || 'estrella'" :tam="17" /></span>
-              <span><strong>{{ n.nombre }}</strong><small>{{ categoriaPorId[n.categoria]?.nombre }}</small></span>
-            </span>
-            <span class="op__nota">{{ o.estrellas }} <Icono nombre="estrella" :tam="15" :relleno="true" /></span>
-          </RouterLink>
-          <p>{{ o.texto }}</p>
-          <div class="op__pie">
-            <small>{{ fecha(o.fecha) }} · {{ n.ciudad }}</small>
-            <button v-if="o.enPerfil !== false" class="ojo on" aria-label="Ocultar esta opinión de mi perfil" title="Visible en mi perfil. Tocar para ocultar" @click="cambiarVisibilidad(o)"><Icono nombre="ojo" :tam="18" /></button>
-            <button v-else class="ojo" aria-label="Mostrar esta opinión en mi perfil" title="Oculta. Tocar para mostrar" @click="cambiarVisibilidad(o)"><Icono nombre="ojoOff" :tam="18" /></button>
-          </div>
-        </article>
+        <!-- Mismas tarjetas que en el resto de la app: menú de puntos, Ver más y ocultar de mi perfil -->
+        <TarjetaOpinion v-for="{ resena: o, negocio: n } in mias" :key="o.id" :opinion="o" :sobre="n" />
       </div>
       <div v-else class="vacio">
         <Icono nombre="estrella" :tam="36" />
