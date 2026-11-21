@@ -102,9 +102,6 @@ const fecha = iso => new Date(iso).toLocaleDateString('es-PE', { day: 'numeric',
 
     <div class="chips tabs">
       <button class="tab-texto" :class="{ activo: pestana === 'opiniones' }" @click="pestana = 'opiniones'">Mis opiniones ({{ mias.length }})</button>
-      <button class="chip" :class="{ activo: pestana === 'guardados' }" @click="pestana = 'guardados'">Guardados ({{ seguidos.length }})</button>
-      <button class="chip" :class="{ activo: pestana === 'privacidad' }" @click="pestana = 'privacidad'">Privacidad</button>
-      <p v-if="pestana === 'opiniones'" class="conteo"><b>{{ publicas.length }}</b> públicas · <b>{{ privadas.length }}</b> ocultas</p>
     </div>
 
     <div v-if="pestana === 'opiniones'">
@@ -164,7 +161,7 @@ const fecha = iso => new Date(iso).toLocaleDateString('es-PE', { day: 'numeric',
 .ayuda { color: var(--suave); font-size: 12.5px; justify-self: end; }
 .fila { display: flex; gap: 8px; margin-top: 4px; justify-content: flex-end; }
 .fila .input { flex: 1; }
-.tabs { margin-bottom: 16px; }
+.tabs { margin-bottom: 16px; flex-wrap: wrap; align-items: center; row-gap: 8px; }
 .lista { display: grid; gap: 10px; }
 .op { padding: 16px; display: grid; gap: 8px; transition: opacity .2s ease; }
 .op.oculta { opacity: .65; }
@@ -180,9 +177,11 @@ const fecha = iso => new Date(iso).toLocaleDateString('es-PE', { day: 'numeric',
 .op__cosa small { display: block; color: var(--suave); font-size: 12.5px; }
 .op__nota { display: inline-flex; align-items: center; gap: 4px; flex: none; color: var(--estrella); font-weight: 800; font-size: 16px; }
 .op__nota svg { color: var(--estrella); }
-.tab-texto { border: 0; background: none; padding: 6px 2px; color: var(--suave); font-weight: 600; text-decoration: underline; text-underline-offset: 5px; text-decoration-color: var(--linea); cursor: pointer; }
+.tab-texto { flex: none; white-space: nowrap; border: 0; background: none; padding: 6px 2px; color: var(--suave); font-weight: 600; text-decoration: underline; text-underline-offset: 5px; text-decoration-color: var(--linea); cursor: pointer; }
 .tab-texto.activo { color: var(--tinta); text-decoration-color: var(--tinta); }
 .conteo { color: var(--suave); font-size: 14px; margin: 0 0 0 auto; align-self: center; white-space: nowrap; }
+/* Pestañas adaptables: en celular el contador baja a su propia línea */
+@media (max-width: 640px) { .conteo { width: 100%; margin: 0; white-space: normal; } }
 .conteo b { color: var(--tinta); }
 .ojo:hover { filter: brightness(.96); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
