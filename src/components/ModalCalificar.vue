@@ -48,6 +48,7 @@ function cambiarLugar() {
   nextTick(() => campoQ.value?.focus())
 }
 const esLugar = computed(() => negocio.value?.tipo === 'lugar')
+const catSel = computed(() => categoriaPorId[negocio.value?.categoria] || categoriaPorId.vida)
 // Solo se pueden cambiar categoría y ciudad de los lugares que creaste tú
 const puedeEditar = computed(() => !!negocio.value?.creadoPorMi)
 // Listas desplegables propias (5 opciones visibles, el resto se desplaza)
