@@ -78,13 +78,19 @@ const fecha = iso => new Date(iso).toLocaleDateString('es-PE', { day: 'numeric',
           <input type="file" accept="image/*" class="sr" @change="cambiarFoto" />
         </label>
         <div class="dos">
-          <input v-model="nombre" class="input" placeholder="Nombre" aria-label="Nombre" />
-          <input v-model="apellido" class="input" placeholder="Apellido" aria-label="Apellido" />
+          <label class="etq">Nombre
+            <input v-model="nombre" class="input" placeholder="Tu nombre" />
+          </label>
+          <label class="etq">Apellido
+            <input v-model="apellido" class="input" placeholder="Tu apellido" />
+          </label>
         </div>
         <label class="etq">Fecha de nacimiento
           <input v-model="nacimiento" type="date" class="input" :max="new Date().toISOString().slice(0, 10)" />
         </label>
-        <textarea v-model="bio" class="input" :maxlength="MAX_BIO" rows="2" placeholder="Describe quién eres en pocas palabras" aria-label="Descripción breve"></textarea>
+        <label class="etq">Descripción breve
+          <textarea v-model="bio" class="input" :maxlength="MAX_BIO" rows="2" placeholder="Describe quién eres en pocas palabras"></textarea>
+        </label>
         <small class="ayuda">{{ MAX_BIO - bio.length }} caracteres · sin enlaces</small>
         <div class="fila">
           <button v-if="estado.usuario" class="btn btn-claro" type="button" @click="configurando = false">Cancelar</button>
@@ -145,10 +151,11 @@ const fecha = iso => new Date(iso).toLocaleDateString('es-PE', { day: 'numeric',
 .config { position: absolute; top: 16px; right: 16px; width: 40px; height: 40px; border: 0; border-radius: 12px; background: var(--linea-suave); color: var(--texto); display: grid; place-items: center; cursor: pointer; }
 .config:hover { background: var(--linea); }
 .cab--form { display: block; }
-.nombre { flex: 1; display: grid; gap: 10px; padding-right: 44px; }
+.nombre { flex: 1; display: grid; gap: 16px; padding-right: 44px; }
+.cab--form .nombre { padding-right: 0; }
 .av img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
-.dos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.etq { display: grid; gap: 4px; font-size: 13.5px; color: var(--suave); font-weight: 600; }
+.dos { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.etq { display: grid; gap: 6px; font-size: 13.5px; color: var(--suave); font-weight: 600; }
 .foto-cambiar { display: flex; align-items: center; gap: 14px; cursor: pointer; color: var(--primario-700); font-weight: 700; }
 .foto-cambiar__av { width: 84px; height: 84px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: var(--degradado); color: #fff; font-weight: 800; font-size: 30px; flex: none; box-shadow: 0 0 0 5px var(--primario-50); }
 .foto-cambiar__av img { width: 100%; height: 100%; object-fit: cover; }

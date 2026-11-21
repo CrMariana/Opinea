@@ -10,14 +10,10 @@ const fechaAceptada = computed(() => new Date(estado.usuario?.politicas?.fecha |
 
 // Cada regla es una tarjeta numerada. «alerta» resalta la que tiene sanción
 const REGLAS = [
-  { titulo: 'Opina desde tu experiencia', texto: 'Comparte lo que viviste, con críticas constructivas y honestas, aunque sean bajas.' },
-  { titulo: 'Respeta a las personas', texto: 'Nada de insultos, amenazas, acoso ni burlas. No comentes el cuerpo ni la apariencia de nadie.' },
-  { titulo: 'No compartas datos de terceros', texto: 'Sin teléfonos, direcciones ni fotos de otras personas sin su permiso.' },
-  { titulo: 'Nada de publicidad', texto: 'Sin spam, promociones ni enlaces para vender. Tampoco opiniones pagadas por el propio negocio.' },
-  { titulo: 'Discriminación: prohibida', texto: 'Está totalmente prohibida por origen, raza, género, orientación sexual, religión o discapacidad. Su incumplimiento puede implicar el bloqueo de la cuenta.', alerta: true },
-  { titulo: 'Reportes y moderación', texto: 'Puedes reportar cualquier contenido desde los tres puntos. Podemos ocultar o eliminar lo que incumpla estas reglas.' },
-  { titulo: 'Tu privacidad', texto: 'Tu nombre, foto y descripción son públicos. Tu ubicación se usa solo en tu dispositivo y nunca se publica.' },
-  { titulo: 'Tu responsabilidad', texto: 'Eres responsable de lo que publicas. Al aceptar, confirmas que tus opiniones son tuyas y veraces.' }
+  { titulo: 'Opina desde tu experiencia', texto: 'Comparte lo que viviste, con críticas honestas y respetuosas.' },
+  { titulo: 'Respeta a las personas', texto: 'Sin insultos, amenazas ni acoso. Nada sobre el cuerpo de nadie.' },
+  { titulo: 'Discriminación: prohibida', texto: 'Por origen, género, orientación, religión o discapacidad. Puede implicar el bloqueo de tu cuenta.', alerta: true },
+  { titulo: 'Privacidad y publicidad', texto: 'Sin datos de terceros, spam ni enlaces de venta. Tu ubicación nunca se publica.' }
 ]
 
 function aceptar() {
@@ -37,7 +33,7 @@ onUnmounted(() => { window.removeEventListener('keydown', alTeclear); document.d
       <div class="pol__cab">
         <div>
           <h2 id="polTitulo">Políticas de Opinea</h2>
-          <p>Queremos opiniones útiles, honestas y respetuosas. Versión {{ POLITICAS_VERSION }}.</p>
+          <p>Queremos opiniones útiles, honestas y respetuosas.</p>
         </div>
         <button class="pol__x" aria-label="Cerrar" @click="emit('cerrar')"><Icono nombre="cerrar" :tam="16" /></button>
       </div>

@@ -50,6 +50,11 @@ function cambiarLugar() {
 const esLugar = computed(() => negocio.value?.tipo === 'lugar')
 // Solo se pueden cambiar categoría y ciudad de los lugares que creaste tú
 const puedeEditar = computed(() => !!negocio.value?.creadoPorMi)
+// Listas desplegables propias (5 opciones visibles, el resto se desplaza)
+const abierto = ref(null)
+function abrir(cual) { abierto.value = abierto.value === cual ? null : cual }
+function elegirCategoria(id) { cambiarCategoria(id); abierto.value = null }
+function elegirCiudad(c) { negocio.value.ciudad = c; abierto.value = null }
 function cambiarCategoria(id) {
   const c = categoriaPorId[id]
   negocio.value.categoria = c.id
@@ -121,7 +126,7 @@ function terminar() {
             <button v-if="!existeIgual" class="crear" @click="crear">
               <Icono nombre="mas" :tam="17" /> <span>Crear “<b>{{ consulta }}</b>”</span>
             </button>
-            <button v-for="n in encontrados" :key="n.id" class="item" @click="elegir(n)">
+            <button v-for="n in encontrados" :key="n.id" class="item" @mousedown.prevent @click="elegir(n)">
               <span class="item__t">
                 <strong>{{ n.nombre }}</strong>
                 <small>{{ tipo(n) }} · {{ meta(n) }}</small>
@@ -137,23 +142,35 @@ function terminar() {
       </div>
 
       <!-- Categoría y ciudad (aparecen al elegir el lugar) -->
-      <div v-if="negocio" class="dos">
+      <div v-if="negocio" class="dos" :class="{ 'dos--solo': !esLugar }">
         <div class="campo">
-          <label class="etiq" for="calCat">Categoría</label>
-          <select id="calCat" class="input" :value="negocio.categoria" :disabled="!puedeEditar" @change="cambiarCategoria($event.target.value)">
-            <option v-for="c in CATEGORIAS" :key="c.id" :value="c.id">{{ c.nombre }}</option>
-          </select>
+          <span class="etiq">Categoría</span>
+          <div class="sel">
+            <button class="sel__btn" :disabled="!puedeEditar" @click="abrir('cat')">
+              <Icono :nombre="catSel.icono" :tam="16" /> <span>{{ catSel.nombre }}</span>
+              <svg v-if="puedeEditar" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+            <ul v-if="abierto === 'cat'" class="sel__lista">
+              <li v-for="c in CATEGORIAS" :key="c.id"><button :class="{ on: c.id === negocio.categoria }" @click="elegirCategoria(c.id)">{{ c.nombre }}</button></li>
+            </ul>
+          </div>
         </div>
         <div v-if="esLugar" class="campo">
-          <label class="etiq" for="calCiudad">Ciudad</label>
-          <select id="calCiudad" class="input" :value="negocio.ciudad" :disabled="!puedeEditar" @change="negocio.ciudad = $event.target.value">
-            <option v-for="c in CIUDADES" :key="c" :value="c">{{ c }}</option>
-          </select>
+          <span class="etiq">Ciudad</span>
+          <div class="sel">
+            <button class="sel__btn" :disabled="!puedeEditar" @click="abrir('ciudad')">
+              <span>{{ negocio.ciudad }}</span>
+              <svg v-if="puedeEditar" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+            <ul v-if="abierto === 'ciudad'" class="sel__lista">
+              <li v-for="c in CIUDADES" :key="c"><button :class="{ on: c === negocio.ciudad }" @click="elegirCiudad(c)">{{ c }}</button></li>
+            </ul>
+          </div>
         </div>
       </div>
 
-      <!-- Calificación -->
-      <div v-if="negocio" class="campo">
+      <!-- Calificación: bloque central, protagonista -->
+      <div v-if="negocio" class="campo estrellas-bloque">
         <span class="etiq">Calificación</span>
         <div class="estrellas-xl" @mouseleave="hover = 0">
           <button v-for="i in 5" :key="i" :aria-label="`${i} estrellas`" :class="{ on: i <= (hover || estrellas) }" @mouseenter="hover = i" @click="estrellas = i">
@@ -195,8 +212,21 @@ function terminar() {
 .campo { display: grid; gap: 6px; }
 .etiq { font-size: 14px; font-weight: 700; color: var(--tinta); }
 .etiq small { font-weight: 500; color: var(--suave); }
-.dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-select.input { appearance: auto; }
+.dos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.dos--solo { grid-template-columns: 1fr; }
+.estrellas-bloque { justify-items: center; text-align: center; padding: 14px 12px; border-radius: 16px; background: var(--fondo); border: 1px solid var(--linea-suave); }
+.estrellas-bloque .estrellas-xl { justify-content: center; }
+/* Selector propio: 5 opciones visibles (44 px cada una) y el resto se desplaza */
+.sel { position: relative; }
+.sel__btn { width: 100%; display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 14px; border: 1px solid var(--linea); border-radius: 12px; background: #fff; color: var(--tinta); font-weight: 600; font-size: 15px; cursor: pointer; text-align: left; }
+.sel__btn span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sel__btn svg { flex: none; color: var(--suave); }
+.sel__btn:disabled { background: var(--fondo); cursor: default; }
+.sel__btn:disabled svg { display: none; }
+.sel__lista { position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 5; margin: 0; padding: 6px; list-style: none; max-height: 220px; overflow-y: auto; background: #fff; border: 1px solid var(--linea); border-radius: 12px; box-shadow: var(--sombra-md); }
+.sel__lista button { width: 100%; height: 44px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--tinta); font-size: 15px; text-align: left; cursor: pointer; }
+.sel__lista button:hover { background: var(--primario-50); }
+.sel__lista button.on { background: var(--primario-50); color: var(--primario-700); font-weight: 700; }
 .cal__res { display: grid; gap: 8px; }
 .crear { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--primario-100); background: var(--primario-50); color: var(--primario-700); font-weight: 600; font-size: 15px; cursor: pointer; text-align: left; }
 .crear span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
