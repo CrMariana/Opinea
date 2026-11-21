@@ -89,7 +89,7 @@ async function compartir() {
       <Icono nombre="estrella" :tam="20" /> Opinar ahora
     </button>
     <button v-else class="btn btn-claro btn-lg btn-bloque det__calificar det__volver-opinar" @click="abrirCalificar(n.id)">
-      <Icono nombre="nube" :tam="20" /> Volver a opinar
+      <img src="/logo-icono.svg" alt="" width="20" height="20" class="ic-logo" /> Volver a opinar
     </button>
 
     <!-- Opiniones -->
@@ -143,6 +143,7 @@ async function compartir() {
 .det__meta svg { color: var(--suave); }
 .det__nota { flex: none; padding-left: 18px; border-left: 1px solid var(--linea); }
 .det__calificar { border-radius: 16px; font-size: 17px; margin-bottom: 22px; }
+.det__volver-opinar .ic-logo { display: inline-block; vertical-align: middle; margin-right: 6px; }
 
 .det__lista-cab { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
 .det__lista-cab h2 { font-size: 18px; font-weight: 700; }

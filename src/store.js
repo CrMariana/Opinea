@@ -81,7 +81,7 @@ export function resumen(n) {
 }
 
 export function distanciaKm(n) {
-  if (!estado.ubicacion || !n.coords) return null
+  if (!estado.ubicacion || !n.coords || estado.ubicacion.lat == null) return null
   const [la1, lo1] = [estado.ubicacion.lat, estado.ubicacion.lng]
   const [la2, lo2] = n.coords
   const R = 6371, rad = x => x * Math.PI / 180
@@ -123,6 +123,14 @@ export function elegirCiudad(ciudad) {
   const [lat, lng] = COORDS[ciudad] || COORDS.Lima
   estado.ubicacion = { lat, lng, ciudad, precisa: false }
 }
+
+// Elegida en el selector (país → departamento → distrito). `ciudad` filtra; `etiqueta` es lo que se muestra
+export function elegirUbicacion({ ciudad = '', etiqueta = '' }) {
+  estado.ciudadPreferida = ciudad
+  const coords = COORDS[ciudad] || null
+  estado.ubicacion = { lat: coords ? coords[0] : null, lng: coords ? coords[1] : null, ciudad, etiqueta: etiqueta || ciudad, precisa: false }
+}
+export const etiquetaUbicacion = computed(() => estado.ubicacion?.etiqueta || ciudadActual.value)
 
 // ---------- Acciones ----------
 export const negocioPorId = id => estado.negocios.find(n => n.id === id)
@@ -193,6 +201,14 @@ export function misResenas() {
 
 export function alternarEnPerfil(resena) {
   resena.enPerfil = resena.enPerfil === false
+}
+
+// Límites de mi opinión: cerrar comentarios y/o reacciones (ya no se pueden agregar)
+export function alternarComentarios(resena) {
+  resena.comentariosCerrados = !resena.comentariosCerrados
+}
+export function alternarReacciones(resena) {
+  resena.reaccionesCerradas = !resena.reaccionesCerradas
 }
 
 // ---------- Popup "Calificar" ----------

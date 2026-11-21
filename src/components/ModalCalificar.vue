@@ -5,10 +5,9 @@
 import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import Icono from './Icono.vue'
-import Interruptor from './Interruptor.vue'
 import TarjetaCompartir from './TarjetaCompartir.vue'
 import { estado, negocioPorId, agregarResena, crearNegocio, avisar, ciudadActual, modalCalificar, cerrarCalificar, resumen, MAX_OPINION } from '../store.js'
-import { categoriaPorId } from '../data/categorias.js'
+import { categoriaPorId, CATEGORIAS } from '../data/categorias.js'
 import { normalizar, analizar } from '../lib/buscar.js'
 
 const router = useRouter()
@@ -63,7 +62,15 @@ function ponerEstrellas(n) {
   setTimeout(async () => { paso.value = 3; await nextTick(); if (matchMedia('(pointer: fine)').matches) campoTexto.value?.focus() }, 300)
 }
 
-// Paso 3: comentario (opcional) y foto
+// Paso 3: categoría (con su ícono), comentario (opcional) y foto
+const catSel = computed(() => categoriaPorId[negocio.value?.categoria] || categoriaPorId.vida)
+const mostrarCats = ref(false)
+function cambiarCategoria(c) {
+  negocio.value.categoria = c.id
+  negocio.value.tipo = c.tipo
+  negocio.value.sub = c.subcategorias[0].id
+  mostrarCats.value = false
+}
 const texto = ref('')
 const fotoData = ref('')
 const enPerfil = ref(estado.mostrarEnPerfilPorDefecto)
@@ -157,6 +164,15 @@ function atras() { paso.value === 3 ? (paso.value = 2) : idInicial ? cerrarCalif
           <button class="cal__x" aria-label="Cerrar" @click="cerrarCalificar"><Icono nombre="cerrar" :tam="16" /></button>
         </div>
         <div class="paso3 aparecer">
+          <!-- Categoría con su ícono: la sugiere la app y se puede cambiar (si el lugar lo creaste tú) -->
+          <div class="cat-fila">
+            <span class="cat-ic" :style="{ background: catSel.color + '18', color: catSel.color }"><Icono :nombre="catSel.icono" :tam="22" /></span>
+            <div class="cat-txt"><small>Categoría</small><strong>{{ catSel.nombre }}</strong></div>
+            <button v-if="negocio.creadoPorMi" class="cat-cambiar" @click="mostrarCats = !mostrarCats">{{ mostrarCats ? 'Listo' : 'Cambiar' }}</button>
+          </div>
+          <div v-if="mostrarCats" class="cat-lista">
+            <button v-for="c in CATEGORIAS" :key="c.id" class="chip" :class="{ activo: c.id === negocio.categoria }" @click="cambiarCategoria(c)"><Icono :nombre="c.icono" :tam="14" /> {{ c.nombre }}</button>
+          </div>
           <h2 id="calTitulo">Cuéntanos por qué <small>(opcional)</small></h2>
           <div class="campo">
             <textarea ref="campoTexto" v-model="texto" class="input" :maxlength="MAX_OPINION" rows="4" :placeholder="negocio.tipo === 'lugar' ? '¿Qué te gustó? ¿Qué mejorarías?' : 'Cuéntalo como quieras.'"></textarea>
@@ -168,7 +184,7 @@ function atras() { paso.value === 3 ? (paso.value = 2) : idInicial ? cerrarCalif
               <img v-if="fotoData" :src="fotoData" alt="Vista previa de la foto" />
               <template v-else><Icono nombre="camara" :tam="18" /> Foto</template>
             </label>
-            <Interruptor v-model="enPerfil" etiqueta="Mostrar en mi perfil" />
+            <p class="nota-pub">Después puedes ocultarla o cerrar comentarios desde los tres puntos de tu opinión.</p>
           </div>
           <button class="btn btn-primario btn-lg btn-bloque" @click="publicar">Publicar opinión</button>
         </div>
@@ -218,6 +234,14 @@ function atras() { paso.value === 3 ? (paso.value = 2) : idInicial ? cerrarCalif
 .cont.poco { color: var(--error); }
 .fila { display: flex; align-items: center; gap: 12px; }
 .fila > :last-child { flex: 1; }
+.cat-fila { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--linea); border-radius: 14px; }
+.cat-ic { width: 44px; height: 44px; flex: none; border-radius: 12px; display: grid; place-items: center; }
+.cat-txt { flex: 1; min-width: 0; display: grid; }
+.cat-txt small { color: var(--suave); font-size: 12.5px; }
+.cat-txt strong { color: var(--tinta); font-size: 15px; }
+.cat-cambiar { border: 0; background: none; color: var(--primario); font-weight: 700; font-size: 14px; cursor: pointer; padding: 6px; }
+.cat-lista { display: flex; flex-wrap: wrap; gap: 6px; max-height: 150px; overflow-y: auto; }
+.nota-pub { color: var(--suave); font-size: 13px; line-height: 1.4; }
 .foto { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 92px; height: 44px; border: 1.5px dashed var(--linea); border-radius: 10px; cursor: pointer; color: var(--suave); font-weight: 600; font-size: 14px; overflow: hidden; }
 .foto img { width: 100%; height: 100%; object-fit: cover; }
 /* En celular también es un popup centrado (no una hoja desde abajo) */

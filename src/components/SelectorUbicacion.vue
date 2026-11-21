@@ -1,0 +1,88 @@
+<script setup>
+// Selector de ubicación: país → departamento → distrito (pedido de Mariana).
+// Al elegir, la sección de Tendencias muestra lo más opinado en ese lugar.
+import { ref, computed, onMounted, onUnmounted } from 'vue'
+import Icono from './Icono.vue'
+import { PAISES } from '../data/ubicaciones.js'
+import { elegirUbicacion, avisar } from '../store.js'
+
+const emit = defineEmits(['cerrar'])
+const paso = ref('pais') // pais | departamento | distrito
+const pais = ref(null)
+const depto = ref(null)
+
+const departamentos = computed(() => pais.value?.departamentos || [])
+
+function elegirPais(p) { pais.value = p; paso.value = 'departamento' }
+function elegirDepto(d) {
+  depto.value = d
+  // Sin distritos cargados: el departamento completo es la elección
+  if (!d.distritos.length) return confirmar({ ciudad: d.ciudad, etiqueta: d.nombre })
+  paso.value = 'distrito'
+}
+function elegirDistrito(distrito) {
+  confirmar({ ciudad: depto.value.ciudad, etiqueta: `${distrito}, ${depto.value.nombre}` })
+}
+function confirmar(opciones) {
+  elegirUbicacion(opciones)
+  avisar(`Mostrando lo más opinado en ${opciones.etiqueta}`)
+  emit('cerrar')
+}
+function atras() {
+  if (paso.value === 'distrito') paso.value = 'departamento'
+  else if (paso.value === 'departamento') paso.value = 'pais'
+}
+
+const titulo = computed(() => ({ pais: 'Elige tu país', departamento: 'Elige tu departamento', distrito: 'Elige tu distrito' })[paso.value])
+
+const alTeclear = e => { if (e.key === 'Escape') emit('cerrar') }
+onMounted(() => { window.addEventListener('keydown', alTeclear); document.documentElement.style.overflow = 'hidden' })
+onUnmounted(() => { window.removeEventListener('keydown', alTeclear); document.documentElement.style.overflow = '' })
+</script>
+
+<template>
+  <div class="velo" @click.self="emit('cerrar')">
+    <div class="hoja sel" role="dialog" aria-modal="true" aria-labelledby="selTitulo">
+      <div class="sel__cab">
+        <button v-if="paso !== 'pais'" class="sel__atras" aria-label="Atrás" @click="atras"><Icono nombre="izq" :tam="18" /></button>
+        <h2 id="selTitulo">{{ titulo }}</h2>
+        <button class="sel__x" aria-label="Cerrar" @click="emit('cerrar')"><Icono nombre="cerrar" :tam="16" /></button>
+      </div>
+
+      <!-- País -->
+      <ul v-if="paso === 'pais'" class="sel__lista">
+        <li v-for="p in PAISES" :key="p.id"><button class="sel__op" @click="elegirPais(p)"><span>{{ p.nombre }}</span><Icono nombre="der" :tam="16" /></button></li>
+      </ul>
+
+      <!-- Departamento -->
+      <ul v-else-if="paso === 'departamento'" class="sel__lista">
+        <li><button class="sel__op sel__op--todo" @click="confirmar({ ciudad: '', etiqueta: pais.nombre })"><span>Todo {{ pais.nombre }}</span><Icono nombre="ubicacion" :tam="16" /></button></li>
+        <li v-for="d in departamentos" :key="d.nombre">
+          <button class="sel__op" @click="elegirDepto(d)"><span>{{ d.nombre }}</span><Icono nombre="der" :tam="16" /></button>
+        </li>
+      </ul>
+
+      <!-- Distrito -->
+      <ul v-else class="sel__lista">
+        <li><button class="sel__op sel__op--todo" @click="confirmar({ ciudad: depto.ciudad, etiqueta: depto.nombre })"><span>Todo {{ depto.nombre }}</span><Icono nombre="ubicacion" :tam="16" /></button></li>
+        <li v-for="d in depto.distritos" :key="d">
+          <button class="sel__op" @click="elegirDistrito(d)"><span>{{ d }}</span></button>
+        </li>
+      </ul>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.sel { max-width: 440px; display: grid; gap: 12px; grid-template-rows: auto 1fr; max-height: min(80dvh, 620px); }
+.sel__cab { display: flex; align-items: center; gap: 10px; }
+.sel__cab h2 { flex: 1; font-size: 19px; font-weight: 800; }
+.sel__atras, .sel__x { flex: none; width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--linea-suave); color: var(--texto); display: grid; place-items: center; cursor: pointer; }
+.sel__atras:hover, .sel__x:hover { background: var(--linea); }
+.sel__lista { list-style: none; margin: 0; padding: 0; overflow-y: auto; display: grid; gap: 6px; }
+.sel__op { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border: 1px solid var(--linea); border-radius: 12px; background: #fff; color: var(--tinta); font-weight: 600; font-size: 15px; text-align: left; cursor: pointer; }
+.sel__op:hover { border-color: var(--primario-200); background: var(--primario-50); }
+.sel__op svg { color: var(--suave); flex: none; }
+.sel__op--todo { color: var(--primario-700); }
+.sel__op--todo svg { color: var(--primario); }
+</style>

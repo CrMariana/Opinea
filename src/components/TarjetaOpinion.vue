@@ -6,9 +6,11 @@ import { ref, computed, watch, nextTick, onUnmounted } from 'vue'
 import Icono from './Icono.vue'
 import Nota from './Nota.vue'
 import TarjetaCompartir from './TarjetaCompartir.vue'
-import { estado, alternarMeGusta, alternarLista, comentar, avisar, CORTE_VER_MAS, CORTE_POPUP } from '../store.js'
+import CompartirOpinion from './CompartirOpinion.vue'
+import { estado, alternarMeGusta, alternarLista, comentar, avisar, alternarEnPerfil, alternarComentarios, alternarReacciones, CORTE_VER_MAS, CORTE_POPUP } from '../store.js'
 
-const props = defineProps({ opinion: { type: Object, required: true }, sobre: { type: Object, default: null } })
+// compacta: en el carrusel todas las tarjetas miden lo mismo (4 líneas); lo demás se abre con «Ver más»
+const props = defineProps({ opinion: { type: Object, required: true }, sobre: { type: Object, default: null }, compacta: Boolean })
 const o = computed(() => props.opinion)
 const verComentarios = ref(false)
 const nuevo = ref('')
@@ -52,6 +54,13 @@ watch([verCompleta, verFoto], ([a, b]) => {
 // Compartir como imagen (tarjeta para redes)
 const verTarjeta = ref(false)
 const negocio = computed(() => props.sobre || estado.negocios.find(n => n.resenas.includes(o.value) || n.resenas.some(r => r.id === o.value.id)))
+// Mi historial en este lugar o tema: todas mis opiniones sobre lo mismo, de la más reciente a la más antigua
+const misDelLugar = computed(() => (negocio.value?.resenas || []).filter(r => r.propia).sort((a, b) => b.fecha.localeCompare(a.fecha)))
+// Perfil de la persona: cuántas opiniones ha hecho en toda la app
+const verAutor = ref(false)
+const opinionesDeAutor = computed(() => estado.negocios.reduce((s, n) => s + n.resenas.filter(r => r.autor === o.value.autor).length, 0))
+const verCompartir = ref(false)
+const verHistorial = ref(false)
 
 const iniciales = n => n.split(' ').filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase()
 const fecha = iso => {
@@ -77,6 +86,16 @@ async function enviar() {
   comentar(o.value, nuevo.value); nuevo.value = ''
   await nextTick(); listaEl.value?.scrollTo({ top: listaEl.value.scrollHeight, behavior: 'smooth' })
 }
+// Menú de mi opinión (⋯): ocultar de mi perfil, cerrar comentarios y reacciones
+const menuAbierto = ref(false)
+const reaccionesCerradas = computed(() => !!o.value.reaccionesCerradas)
+const comentariosCerrados = computed(() => !!o.value.comentariosCerrados)
+function alternarMenuPropio(accion) {
+  accion(o.value)
+  menuAbierto.value = false
+}
+function intentarReaccion() { if (reaccionesCerradas.value) avisar('El autor cerró las reacciones en esta opinión') }
+function intentarComentar() { if (comentariosCerrados.value) avisar('El autor cerró los comentarios en esta opinión'); else verComentarios.value = true }
 function guardar() {
   alternarLista(o.value)
   avisar(enLista.value ? 'Guardada en tu lista' : 'Quitada de tu lista')
@@ -88,14 +107,18 @@ function guardar() {
     <div class="op__cab">
       <span class="op__av">{{ iniciales(o.autor) }}</span>
       <div class="op__quien">
-        <strong>{{ o.autor }}<span v-if="o.propia" class="op__tu">Tú</span></strong>
+        <strong><button class="op__autor" :aria-label="`Ver perfil de ${o.autor}`" @click="verAutor = true">{{ o.autor }}</button><span v-if="o.propia" class="op__tu">Tú</span></strong>
         <small>{{ fecha(o.fecha) }}</small>
       </div>
       <Nota :valor="o.estrellas" tam="md" />
     </div>
 
     <RouterLink v-if="sobre" :to="`/negocio/${sobre.id}`" class="op__sobre">sobre <b>{{ sobre.nombre }}</b></RouterLink>
-    <p class="op__txt">
+    <template v-if="compacta">
+      <p class="op__txt clamp">{{ o.texto }}</p>
+      <div class="op__masw"><button v-if="o.texto.length > 150" class="op__mas" @click="verCompleta = true">Ver más</button></div>
+    </template>
+    <p v-else class="op__txt">
       <template v-if="largo === 'corto' || expandido">{{ o.texto }}</template>
       <template v-else>{{ resumido }}</template>
       <button v-if="largo === 'medio'" class="op__mas" :aria-expanded="expandido" @click="expandido = !expandido">{{ expandido ? 'Ver menos' : 'Ver más' }}</button>
@@ -104,24 +127,81 @@ function guardar() {
     <button v-if="o.foto" class="op__verfoto" @click="verFoto = true"><Icono nombre="imagen" :tam="16" /> Ver foto</button>
 
     <div class="op__acc">
-      <button :class="{ on: util }" :aria-pressed="util" aria-label="Marcar como útil" @click="alternarMeGusta(o)">
+      <button :class="{ on: util, apagado: reaccionesCerradas }" :aria-pressed="util" aria-label="Marcar como útil" @click="reaccionesCerradas ? intentarReaccion() : alternarMeGusta(o)">
         <Icono nombre="estrella" :tam="19" :relleno="util" /> {{ o.likes }}
       </button>
       <span class="op__sep"></span>
-      <button aria-label="Ver comentarios" @click="verComentarios = true">
+      <button :class="{ apagado: comentariosCerrados }" aria-label="Ver comentarios" @click="intentarComentar">
         <Icono nombre="chat" :tam="19" /> {{ comentarios.length }}
       </button>
+      <template v-if="misDelLugar.length">
+        <span class="op__sep"></span>
+        <button class="op__hist" aria-label="Mi historial en este lugar" title="Mi historial aquí" @click="verHistorial = true"><Icono nombre="reloj" :tam="19" /> {{ misDelLugar.length }}</button>
+      </template>
       <template v-if="o.guardados || enLista">
         <span class="op__sep"></span>
-        <button :class="{ on: enLista }" :aria-pressed="enLista" aria-label="Guardar en mi lista" @click="guardar">
-          <Icono nombre="lista" :tam="19" /> {{ o.guardados }}
+        <button :class="{ on: enLista }" :aria-pressed="enLista" aria-label="Guardar" title="Guardar" @click="guardar">
+          <Icono nombre="marcador" :tam="19" :relleno="enLista" /> {{ o.guardados }}
         </button>
       </template>
-      <button v-else class="op__guardar" aria-label="Guardar en mi lista" @click="guardar"><Icono nombre="lista" :tam="19" /></button>
-      <button v-if="negocio" class="op__img" :class="{ solo: !(o.guardados || enLista) }" aria-label="Compartir como imagen" title="Compartir como imagen" @click="verTarjeta = true"><Icono nombre="imagen" :tam="19" /></button>
+      <button v-else class="op__guardar" aria-label="Guardar" title="Guardar" @click="guardar"><Icono nombre="marcador" :tam="19" /></button>
+      <button v-if="negocio" class="op__img" :class="{ solo: !(o.guardados || enLista) }" aria-label="Compartir" title="Compartir" @click="verCompartir = true"><Icono nombre="compartirRedes" :tam="19" /></button>
+      <div v-if="o.propia" class="op__menu">
+        <button class="op__puntos" aria-label="Opciones de mi opinión" :aria-expanded="menuAbierto" @click="menuAbierto = !menuAbierto"><Icono nombre="puntos" :tam="19" /></button>
+        <template v-if="menuAbierto">
+          <div class="op__fondo" @click="menuAbierto = false"></div>
+          <div class="op__menu-lista" role="menu">
+            <button role="menuitem" @click="alternarMenuPropio(alternarEnPerfil)">
+              <Icono :nombre="o.enPerfil === false ? 'ojo' : 'ojoOff'" :tam="16" /> {{ o.enPerfil === false ? 'Mostrar en mi perfil' : 'Ocultar de mi perfil' }}
+            </button>
+            <button role="menuitem" @click="alternarMenuPropio(alternarComentarios)">
+              <Icono nombre="chat" :tam="16" /> {{ comentariosCerrados ? 'Abrir comentarios' : 'Cerrar comentarios' }}
+            </button>
+            <button role="menuitem" @click="alternarMenuPropio(alternarReacciones)">
+              <Icono nombre="estrella" :tam="16" /> {{ reaccionesCerradas ? 'Abrir reacciones' : 'Cerrar reacciones' }}
+            </button>
+          </div>
+        </template>
+      </div>
     </div>
 
     <TarjetaCompartir v-if="verTarjeta" :opinion="o" :negocio="negocio" @cerrar="verTarjeta = false" />
+    <CompartirOpinion v-if="verCompartir && negocio" :opinion="o" :negocio="negocio" @cerrar="verCompartir = false" @imagen="verCompartir = false; verTarjeta = true" />
+
+    <!-- Perfil de la persona: solo cuántas opiniones ha realizado -->
+    <Teleport to="body">
+      <Transition name="velo">
+        <div v-if="verAutor" class="velo" @click.self="verAutor = false">
+          <div class="hoja autor" role="dialog" aria-modal="true" aria-label="Perfil">
+            <button class="com__x autor__x" aria-label="Cerrar" @click="verAutor = false"><Icono nombre="cerrar" :tam="18" /></button>
+            <span class="autor__av">{{ iniciales(o.autor) }}</span>
+            <h2>{{ o.autor }}</h2>
+            <p class="autor__n"><b>{{ opinionesDeAutor }}</b> {{ opinionesDeAutor === 1 ? 'opinión realizada' : 'opiniones realizadas' }}</p>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
+
+    <!-- Mi historial sobre este lugar o tema, de la más reciente a la más antigua -->
+    <Teleport to="body">
+      <Transition name="velo">
+        <div v-if="verHistorial" class="velo" @click.self="verHistorial = false">
+          <div class="hoja com" role="dialog" aria-modal="true" aria-label="Mi historial">
+            <div class="com__cab">
+              <h2>Mi historial · <span>{{ misDelLugar.length }}</span></h2>
+              <button class="com__x" aria-label="Cerrar" @click="verHistorial = false"><Icono nombre="cerrar" :tam="18" /></button>
+            </div>
+            <p class="com__sobre">{{ negocio?.nombre }}</p>
+            <div class="com__lista">
+              <div v-for="r in misDelLugar" :key="r.id" class="com__item">
+                <span class="com__av"><Icono nombre="reloj" :tam="16" /></span>
+                <div><small class="com__sobre">{{ fecha(r.fecha) }} · {{ r.estrellas }} ★</small><p>{{ r.texto }}</p></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
 
     <Teleport to="body">
       <Transition name="velo">
@@ -217,6 +297,9 @@ function guardar() {
 .op__sobre { font-size: 13px; color: var(--suave); }
 .op__sobre b { color: var(--tinta); font-weight: 600; }
 .op__txt { font-size: 15.5px; color: var(--tinta); line-height: 1.45; }
+/* Carrusel: texto de 4 líneas fijas para que todas las tarjetas midan lo mismo */
+.op__txt.clamp { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; min-height: calc(4 * 1.45em); margin: 0; }
+.op__masw { min-height: 26px; }
 .op__verfoto { justify-self: start; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--linea); background: #fff; color: var(--primario-700); font-weight: 600; font-size: 14px; cursor: pointer; }
 .op__verfoto:hover { border-color: var(--primario-200); background: var(--primario-50); }
 .foto-hoja { position: relative; max-width: 560px; padding: 12px; }
@@ -228,6 +311,23 @@ function guardar() {
 .op__acc button.on { color: var(--primario); }
 .op__sep { width: 1px; height: 20px; background: var(--linea); margin: 0 10px 0 6px; }
 .op__guardar { margin-left: auto !important; color: var(--tenue) !important; }
+.op__acc .apagado { opacity: .45; }
+.op__autor { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--tinta); cursor: pointer; text-align: left; }
+.op__autor:hover { text-decoration: underline; color: var(--primario-700); }
+.autor { max-width: 320px; text-align: center; display: grid; justify-items: center; gap: 10px; padding: 28px 24px; position: relative; }
+.autor__x { position: absolute; top: 14px; right: 14px; }
+.autor__av { width: 80px; height: 80px; border-radius: 50%; display: grid; place-items: center; background: var(--degradado); color: #fff; font-weight: 800; font-size: 28px; box-shadow: 0 0 0 5px var(--primario-50); }
+.autor h2 { font-size: 20px; font-weight: 800; }
+.autor__n { color: var(--suave); font-size: 15px; }
+.autor__n b { color: var(--tinta); font-size: 22px; font-weight: 800; }
+.op__menu { position: relative; margin-left: auto; }
+.op__puntos { border: 0; background: none; padding: 6px; border-radius: 8px; color: var(--suave); cursor: pointer; display: grid; place-items: center; }
+.op__puntos:hover { background: var(--linea-suave); }
+.op__fondo { position: fixed; inset: 0; z-index: 90; }
+.op__menu-lista { position: absolute; right: 0; top: calc(100% + 6px); z-index: 100; min-width: 230px; background: #fff; border-radius: 14px; box-shadow: var(--sombra-lg); padding: 6px; display: grid; }
+.op__menu-lista button { display: flex; align-items: center; gap: 10px; border: 0; background: none; padding: 10px 12px; border-radius: 10px; text-align: left; font-size: 14.5px; color: var(--tinta); cursor: pointer; }
+.op__menu-lista button:hover { background: var(--primario-50); }
+.op__menu-lista svg { color: var(--primario); flex: none; }
 .op__img { color: var(--tenue) !important; margin-left: auto !important; }
 .op__img.solo { margin-left: 0 !important; }
 .op__mas { display: inline; border: 0; background: none; padding: 0 0 0 4px; font: inherit; font-weight: 600; color: var(--primario); cursor: pointer; }

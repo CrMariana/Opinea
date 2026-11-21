@@ -14,18 +14,42 @@ const SIN_ENLACES = /(https?:\/\/|www\.|\S+\.(com|pe|org|net|io|app|co|me|info|b
 const limpiarBio = t => t.replace(SIN_ENLACES, '').slice(0, MAX_BIO)
 
 const pestana = ref('opiniones')
-// Llega con ?config=1 desde el botón de perfil: abrimos directo la configuración
-const configurando = ref(useRoute().query.config === '1')
+// Sin perfil creado, o con ?config=1 desde la tarjeta de perfil: abrimos directo la configuración
+const configurando = ref(!estado.usuario || useRoute().query.config === '1')
 const nombre = ref(estado.usuario?.nombre || '')
+const apellido = ref(estado.usuario?.apellido || '')
+const nacimiento = ref(estado.usuario?.nacimiento || '')
 const bio = ref(estado.usuario?.bio || '')
+const foto = ref(estado.usuario?.foto || '')
 const mias = computed(() => misResenas())
 const publicas = computed(() => mias.value.filter(x => x.resena.enPerfil !== false))
 const privadas = computed(() => mias.value.filter(x => x.resena.enPerfil === false))
 const seguidos = computed(() => estado.siguiendo.map(negocioPorId).filter(Boolean))
+const inicial = computed(() => (estado.usuario?.nombre || '?')[0].toUpperCase())
+
+// Foto de perfil: se reduce a 256 px para que pese poco
+function cambiarFoto(e) {
+  const archivo = e.target.files?.[0]
+  if (!archivo) return
+  const img = new Image()
+  img.onload = () => {
+    const lado = 256, k = Math.min(lado / img.width, lado / img.height)
+    const w = img.width * k, h = img.height * k
+    const c = document.createElement('canvas'); c.width = lado; c.height = lado
+    c.getContext('2d').drawImage(img, (lado - w) / 2, (lado - h) / 2, w, h)
+    foto.value = c.toDataURL('image/jpeg', 0.85)
+    URL.revokeObjectURL(img.src)
+  }
+  img.src = URL.createObjectURL(archivo)
+}
 
 function guardar() {
   if (!nombre.value.trim()) return avisar('Escribe tu nombre')
-  estado.usuario = { ...(estado.usuario || {}), nombre: nombre.value.trim(), bio: limpiarBio(bio.value.trim()) }
+  estado.usuario = {
+    ...(estado.usuario || {}),
+    nombre: nombre.value.trim(), apellido: apellido.value.trim(), nacimiento: nacimiento.value,
+    bio: limpiarBio(bio.value.trim()), foto: foto.value
+  }
   configurando.value = false
   avisar('Perfil guardado')
 }
@@ -38,10 +62,10 @@ const fecha = iso => new Date(iso).toLocaleDateString('es-PE', { day: 'numeric',
 
 <template>
   <div class="contenedor perfil">
-    <section class="cab">
-      <span class="av">{{ (estado.usuario?.nombre || '?')[0].toUpperCase() }}</span>
+    <section class="cab" :class="{ 'cab--form': configurando }">
+      <span v-if="!configurando" class="av"><img v-if="estado.usuario?.foto" :src="estado.usuario.foto" alt="Foto de perfil" /><template v-else>{{ inicial }}</template></span>
       <div v-if="estado.usuario && !configurando" class="quien">
-        <h1>Hola, {{ estado.usuario.nombre }}</h1>
+        <h1>Hola, {{ estado.usuario.nombre }}<template v-if="estado.usuario.apellido"> {{ estado.usuario.apellido }}</template></h1>
         <p v-if="estado.usuario.bio" class="bio">{{ estado.usuario.bio }}</p>
         <div class="stats">
           <span><b>{{ publicas.length }}</b> públicas</span>
@@ -49,19 +73,29 @@ const fecha = iso => new Date(iso).toLocaleDateString('es-PE', { day: 'numeric',
           <span><b>{{ seguidos.length }}</b> guardados</span>
         </div>
       </div>
-      <form v-else-if="!estado.usuario" class="nombre" @submit.prevent="guardar">
-        <h1>Crea tu perfil</h1>
-        <p>Así firmaremos tus opiniones.</p>
-        <div class="fila"><input id="nombrePerfil" v-model="nombre" class="input" placeholder="Tu nombre" aria-label="Tu nombre" /><button class="btn btn-primario">Guardar</button></div>
-      </form>
       <form v-else class="nombre" @submit.prevent="guardar">
-        <h1>Configurar perfil</h1>
-        <input v-model="nombre" class="input" placeholder="Tu nombre" aria-label="Tu nombre" />
-        <textarea v-model="bio" class="input" :maxlength="MAX_BIO" rows="2" placeholder="Describe quién eres en pocas palabras" aria-label="Descripción"></textarea>
+        <h1>{{ estado.usuario ? 'Configurar perfil' : 'Crea tu perfil' }}</h1>
+        <p v-if="!estado.usuario">Así firmaremos tus opiniones.</p>
+        <label class="foto-cambiar">
+          <span class="foto-cambiar__av"><img v-if="foto" :src="foto" alt="" /><template v-else>{{ (nombre || '?')[0].toUpperCase() }}</template></span>
+          <span>Cambiar foto</span>
+          <input type="file" accept="image/*" class="sr" @change="cambiarFoto" />
+        </label>
+        <div class="dos">
+          <input v-model="nombre" class="input" placeholder="Nombre" aria-label="Nombre" />
+          <input v-model="apellido" class="input" placeholder="Apellido" aria-label="Apellido" />
+        </div>
+        <label class="etq">Fecha de nacimiento
+          <input v-model="nacimiento" type="date" class="input" :max="new Date().toISOString().slice(0, 10)" />
+        </label>
+        <textarea v-model="bio" class="input" :maxlength="MAX_BIO" rows="2" placeholder="Describe quién eres en pocas palabras" aria-label="Descripción breve"></textarea>
         <small class="ayuda">{{ MAX_BIO - bio.length }} caracteres · sin enlaces</small>
-        <div class="fila"><button class="btn btn-claro" type="button" @click="configurando = false">Cancelar</button><button class="btn btn-primario">Guardar</button></div>
+        <div class="fila">
+          <button v-if="estado.usuario" class="btn btn-claro" type="button" @click="configurando = false">Cancelar</button>
+          <button class="btn btn-primario">Guardar</button>
+        </div>
       </form>
-      <button v-if="estado.usuario && !configurando" class="config" aria-label="Configurar perfil" title="Configurar perfil" @click="configurando = true"><Icono nombre="tuerca" :tam="20" /></button>
+      <button v-if="!configurando" class="config" aria-label="Configurar perfil" title="Configurar perfil" @click="configurando = true"><Icono nombre="tuerca" :tam="20" /></button>
     </section>
 
     <div class="chips tabs">
@@ -122,7 +156,15 @@ const fecha = iso => new Date(iso).toLocaleDateString('es-PE', { day: 'numeric',
 .bio { color: var(--texto) !important; margin: 2px 0 4px; }
 .config { position: absolute; top: 0; right: 0; width: 40px; height: 40px; border: 0; border-radius: 12px; background: var(--linea-suave); color: var(--texto); display: grid; place-items: center; cursor: pointer; }
 .config:hover { background: var(--linea); }
-.nombre { flex: 1; display: grid; gap: 6px; }
+.cab--form { display: block; }
+.nombre { flex: 1; display: grid; gap: 10px; padding-right: 44px; }
+.av img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.dos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.etq { display: grid; gap: 4px; font-size: 13.5px; color: var(--suave); font-weight: 600; }
+.foto-cambiar { display: flex; align-items: center; gap: 14px; cursor: pointer; color: var(--primario-700); font-weight: 700; }
+.foto-cambiar__av { width: 84px; height: 84px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: var(--degradado); color: #fff; font-weight: 800; font-size: 30px; flex: none; box-shadow: 0 0 0 5px var(--primario-50); }
+.foto-cambiar__av img { width: 100%; height: 100%; object-fit: cover; }
+.sr { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .nombre textarea { resize: none; }
 .ayuda { color: var(--suave); font-size: 12.5px; justify-self: end; }
 .fila { display: flex; gap: 8px; margin-top: 4px; justify-content: flex-end; }

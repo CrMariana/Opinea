@@ -6,9 +6,17 @@ import Icono from '../components/Icono.vue'
 import Nota from '../components/Nota.vue'
 import TarjetaOpinion from '../components/TarjetaOpinion.vue'
 import { TENDENCIAS } from '../data/tendencias.js'
-import { resumen, abrirCalificar, negocioPorId } from '../store.js'
+import { estado, resumen, abrirCalificar, negocioPorId, ciudadActual, etiquetaUbicacion } from '../store.js'
 
 const tendencias = computed(() => TENDENCIAS.map(t => ({ ...t, n: negocioPorId(t.id) })).filter(t => t.n))
+
+// Con una ubicación elegida, la sección muestra lo más opinado en ese lugar
+const mostrar = computed(() => ciudadActual.value
+  ? estado.negocios.filter(n => n.tipo === 'lugar' && n.ciudad === ciudadActual.value)
+    .sort((a, b) => resumen(b).total - resumen(a).total).slice(0, 6).map(n => ({ id: n.id, n }))
+  : tendencias.value)
+// Abre el selector de ubicación de la cabecera (Perú, departamento, ciudad)
+function pedirUbicacion() { window.dispatchEvent(new Event('abrir-ubicacion')) }
 
 // Lo último que opinó la gente sobre las tendencias
 const recientes = computed(() => tendencias.value
@@ -28,9 +36,13 @@ const recientes = computed(() => tendencias.value
 
     <section class="seccion" style="padding-top:12px">
       <div class="contenedor">
-        <h2 class="titulo"><Icono nombre="tendencia" :tam="20" /> TENDENCIAS</h2>
+        <div class="titulo-fila">
+          <h2 class="titulo"><Icono nombre="tendencia" :tam="20" /> TENDENCIAS</h2>
+          <button class="ubi" :class="{ on: etiquetaUbicacion }" @click="pedirUbicacion"><Icono nombre="ubicacion" :tam="15" /> {{ etiquetaUbicacion || 'Ubicación' }}</button>
+        </div>
+        <p v-if="ciudadActual" class="sub-tend">Lo más opinado en {{ etiquetaUbicacion }}</p>
         <ol class="tend">
-          <li v-for="(t, k) in tendencias" :key="t.id" class="tend__item">
+          <li v-for="(t, k) in mostrar" :key="t.id" class="tend__item">
             <RouterLink :to="`/negocio/${t.id}`" class="tend__link">
               <span class="tend__n">{{ k + 1 }}</span>
               <span class="tend__t">
@@ -48,7 +60,7 @@ const recientes = computed(() => tendencias.value
       <div class="contenedor">
         <h2 class="titulo">Lo que opina la gente</h2>
         <div class="carrusel">
-          <TarjetaOpinion v-for="{ o, n } in recientes" :key="o.id" :opinion="o" :sobre="n" />
+          <TarjetaOpinion v-for="{ o, n } in recientes" :key="o.id" :opinion="o" :sobre="n" compacta />
         </div>
       </div>
     </section>
@@ -72,6 +84,12 @@ const recientes = computed(() => tendencias.value
 
 .titulo { display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 800; margin-bottom: 12px; }
 .titulo svg { color: var(--primario); }
+.titulo-fila { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.titulo-fila .titulo { margin-bottom: 0; }
+.ubi { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--linea); background: #fff; color: var(--tinta); font-weight: 700; font-size: 13.5px; cursor: pointer; max-width: 200px; }
+.ubi svg { flex: none; color: var(--primario); }
+.ubi.on { background: var(--primario-50); border-color: var(--primario-200); color: var(--primario-700); }
+.sub-tend { color: var(--suave); font-size: 13.5px; margin: -4px 0 10px; }
 
 /* Tendencias: una sola lista blanca, con separadores finos */
 .tend { list-style: none; margin: 0; padding: 4px 0; background: #fff; border-radius: 18px; box-shadow: var(--sombra-sm); }

@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import Icono from './components/Icono.vue'
 import Buscador from './components/Buscador.vue'
 import PopupUbicacion from './components/PopupUbicacion.vue'
+import SelectorUbicacion from './components/SelectorUbicacion.vue'
 import InstalarApp from './components/InstalarApp.vue'
 import ModalCalificar from './components/ModalCalificar.vue'
 import { estado, aviso, ciudadActual, modalCalificar } from './store.js'
@@ -31,12 +32,20 @@ function alDesplazar() {
   ultimoY = y
 }
 
+// Otras pantallas (p. ej. Tendencias) piden abrir el selector de ubicación
+const verSelector = ref(false)
+const alAbrirUbicacion = () => (verSelector.value = true)
+
 onMounted(() => {
   // Primera visita: invitamos a activar la ubicación a los 1,2 s
   if (estado.permisoUbicacion === 'pendiente') setTimeout(() => (verUbicacion.value = true), 1200)
   window.addEventListener('scroll', alDesplazar, { passive: true })
+  window.addEventListener('abrir-ubicacion', alAbrirUbicacion)
 })
-onUnmounted(() => window.removeEventListener('scroll', alDesplazar))
+onUnmounted(() => {
+  window.removeEventListener('scroll', alDesplazar)
+  window.removeEventListener('abrir-ubicacion', alAbrirUbicacion)
+})
 
 const nav = [
   { to: '/', nombre: 'Inicio', icono: 'inicio' },
@@ -73,7 +82,7 @@ const nav = [
             <div class="perfil-fondo" @click="verPerfil = false"></div>
             <div class="perfil-card" role="dialog" aria-label="Mis datos">
               <div class="pc__cab">
-                <span class="pc__av">{{ inicialPerfil }}</span>
+                <span class="pc__av"><img v-if="estado.usuario?.foto" :src="estado.usuario.foto" alt="" /><template v-else>{{ inicialPerfil }}</template></span>
                 <div class="pc__datos">
                   <strong>{{ estado.usuario?.nombre || 'Sin nombre' }}</strong>
                   <small>{{ estado.usuario?.bio || 'Agrega una descripción corta en configuración' }}</small>
@@ -115,6 +124,8 @@ const nav = [
   <Transition name="velo"><ModalCalificar v-if="modalCalificar.abierto" /></Transition>
 
   <Transition name="velo"><PopupUbicacion v-if="verUbicacion" @cerrar="verUbicacion = false" /></Transition>
+
+  <Transition name="velo"><SelectorUbicacion v-if="verSelector" @cerrar="verSelector = false" /></Transition>
 
   <Transition name="pagina"><div v-if="aviso.visible" class="toast" role="status">{{ aviso.texto }}</div></Transition>
 </template>
@@ -159,7 +170,8 @@ const nav = [
 .perfil-fondo { position: fixed; inset: 0; z-index: 70; }
 .perfil-card { position: absolute; top: calc(100% + 10px); right: 0; z-index: 80; width: min(300px, 86vw); background: #fff; border-radius: 16px; box-shadow: var(--sombra-lg); padding: 16px; display: grid; gap: 12px; }
 .pc__cab { display: flex; align-items: center; gap: 12px; }
-.pc__av { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--degradado); color: #fff; font-weight: 800; font-size: 18px; }
+.pc__av { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--degradado); color: #fff; font-weight: 800; font-size: 18px; overflow: hidden; }
+.pc__av img { width: 100%; height: 100%; object-fit: cover; }
 .pc__datos { flex: 1; min-width: 0; display: grid; }
 .pc__datos strong { color: var(--tinta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pc__datos small { color: var(--suave); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
