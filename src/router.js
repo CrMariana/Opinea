@@ -8,7 +8,6 @@ const routes = [
   { path: '/negocio/:id', name: 'negocio', component: () => import('./views/Negocio.vue'), props: true },
   // /calificar no es una página: abre el popup (ver beforeEach)
   { path: '/calificar/:id?', name: 'calificar', component: () => import('./views/Inicio.vue') },
-  { path: '/propuesta', name: 'propuesta', component: () => import('./views/Propuesta.vue') },
   { path: '/perfil', name: 'perfil', component: () => import('./views/Perfil.vue') },
   // Interna: tarjetas 1080×1080 para anuncios en carrusel de Meta
   { path: '/anuncios', name: 'anuncios', component: () => import('./views/Anuncios.vue') },

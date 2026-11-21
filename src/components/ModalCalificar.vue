@@ -116,12 +116,12 @@ function atras() { paso.value === 3 ? (paso.value = 2) : idInicial ? cerrarCalif
       <template v-if="paso === 1">
         <div class="cal__cab">
           <div>
-            <h2 id="calTitulo">¿Qué quieres calificar?</h2>
+            <h2 id="calTitulo">¿Qué quieres opinar?</h2>
             <p>Tu opinión ayuda a otros</p>
           </div>
           <button class="cal__x" aria-label="Cerrar" @click="cerrarCalificar"><Icono nombre="cerrar" :tam="16" /></button>
         </div>
-        <input ref="campoQ" v-model="q" class="input cal__input" placeholder="Busca o escribe algo…" aria-label="Qué quieres calificar" @keydown.enter="encontrados[0] ? elegir(encontrados[0]) : consulta.length >= 2 && crear()" />
+        <input ref="campoQ" v-model="q" class="input cal__input" placeholder="Tu opinión ayuda a otros" aria-label="Qué quieres calificar" @keydown.enter="encontrados[0] ? elegir(encontrados[0]) : consulta.length >= 2 && crear()" />
 
         <div v-if="consulta.length >= 2" class="cal__res aparecer">
           <button v-if="!existeIgual" class="crear" @click="crear">

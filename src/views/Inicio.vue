@@ -1,11 +1,9 @@
 <script setup>
-// Inicio (propuesta A): título "Opina de todo.", botón Calificar y buscador.
-// La propuesta B (logo + un solo botón «Opina Ahora») está en /propuesta para comparar.
+// Inicio: logo de Opinea y un solo botón morado «Opina ahora», que abre «¿Qué quieres opinar?» (buscar o crear).
+// Sin buscador en la portada. La ubicación va junto a TENDENCIAS.
 import { computed } from 'vue'
 import Icono from '../components/Icono.vue'
 import Nota from '../components/Nota.vue'
-import Buscador from '../components/Buscador.vue'
-import TarjetaOpinion from '../components/TarjetaOpinion.vue'
 import { TENDENCIAS } from '../data/tendencias.js'
 import { estado, resumen, abrirCalificar, negocioPorId, ciudadActual, etiquetaUbicacion } from '../store.js'
 
@@ -19,10 +17,6 @@ const mostrar = computed(() => ciudadActual.value
 // Abre el selector de ubicación de la cabecera (Perú, departamento, ciudad)
 function pedirUbicacion() { window.dispatchEvent(new Event('abrir-ubicacion')) }
 
-// Lo último que opinó la gente sobre las tendencias
-const recientes = computed(() => tendencias.value
-  .flatMap(({ n }) => n.resenas.slice(0, 2).map(o => ({ o, n })))
-  .sort((a, b) => b.o.fecha.localeCompare(a.o.fecha)).slice(0, 8))
 </script>
 
 <template>
@@ -30,9 +24,8 @@ const recientes = computed(() => tendencias.value
     <section class="hero">
       <div class="contenedor hero__in">
         <img src="/logo.svg" alt="Opinea" class="hero__logo" width="260" height="58" />
-        <p class="hero__sub">Tu opinión ayuda a otros</p>
-        <button class="btn btn-primario hero__cta" @click="abrirCalificar()"><Icono nombre="estrella" :tam="20" /> Calificar</button>
-        <div class="hero__buscar"><Buscador placeholder="O busca lo que otros opinan…" /></div>
+        <!-- Un solo botón: abre el buscador de «¿Qué quieres calificar?» (buscar o crear) -->
+        <button class="btn btn-primario hero__cta" @click="abrirCalificar()"><img src="/logo-icono.svg" alt="" class="hero__icono" width="22" height="22" /> Opina ahora</button>
       </div>
     </section>
 
@@ -58,35 +51,23 @@ const recientes = computed(() => tendencias.value
       </div>
     </section>
 
-    <section class="seccion" style="padding-top:12px">
-      <div class="contenedor">
-        <h2 class="titulo">Lo que opina la gente</h2>
-        <div class="carrusel">
-          <TarjetaOpinion v-for="{ o, n } in recientes" :key="o.id" :opinion="o" :sobre="n" compacta />
-        </div>
-      </div>
-    </section>
   </div>
 </template>
 
 <style scoped>
 .hero { padding: 64px 0 36px; text-align: center; }
 .hero__in { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; }
-.hero h1 { font-size: clamp(38px, 6.4vw, 68px); font-weight: 800; letter-spacing: -.035em; line-height: 1.05; margin-bottom: 14px; }
-.hero__sub { font-size: 18px; color: var(--suave); margin-bottom: 26px; }
-.hero__logo { height: clamp(44px, 6vw, 60px); width: auto; margin-bottom: 14px; }
-.hero__rota { color: var(--primario); }
-.hero__cta { height: 56px; padding: 0 40px; border-radius: 16px; font-size: 18px; box-shadow: 0 10px 24px -14px rgba(97, 20, 240, .6); }
-.hero__buscar { width: 100%; max-width: 520px; margin-top: 18px; text-align: left; }
+.hero__logo { height: clamp(44px, 6vw, 60px); width: auto; margin-bottom: 26px; }
+.hero__icono { filter: brightness(0) invert(1); }
 
 /* Entrada animada: cada bloque sube y aparece en secuencia */
 @keyframes subir { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 .hero__in > * { animation: subir .7s cubic-bezier(.2, .8, .2, 1) both; }
-.hero h1 { animation-delay: .05s; }
-.hero__sub { animation-delay: .15s; }
-.hero__cta { animation-delay: .27s; }
-.hero__buscar { animation-delay: .38s; }
+.hero__logo { animation-delay: .05s; }
+.hero__cta { animation-delay: .2s; }
 @media (prefers-reduced-motion: reduce) { .hero__in > * { animation: none; } }
+.hero__cta { height: 56px; padding: 0 40px; border-radius: 16px; font-size: 18px; box-shadow: 0 10px 24px -14px rgba(97, 20, 240, .6); }
+.hero__buscar { width: 100%; max-width: 520px; margin-top: 18px; text-align: left; }
 
 .titulo { display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 800; margin-bottom: 12px; }
 .titulo svg { color: var(--primario); }
@@ -113,8 +94,6 @@ const recientes = computed(() => tendencias.value
 
 @media (max-width: 640px) {
   .hero { padding: 32px 0 24px; }
-  .hero h1 { margin-bottom: 10px; }
-  .hero__sub { font-size: 16px; margin-bottom: 20px; }
   .hero__cta { width: 100%; }
 }
 </style>

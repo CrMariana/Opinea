@@ -7,7 +7,7 @@ import Icono from './Icono.vue'
 import Nota from './Nota.vue'
 import TarjetaCompartir from './TarjetaCompartir.vue'
 import CompartirOpinion from './CompartirOpinion.vue'
-import { estado, alternarMeGusta, alternarLista, comentar, avisar, alternarEnPerfil, alternarComentarios, alternarReacciones, CORTE_VER_MAS, CORTE_POPUP } from '../store.js'
+import { estado, alternarMeGusta, alternarLista, comentar, avisar, alternarEnPerfil, alternarComentarios, CORTE_VER_MAS, CORTE_POPUP } from '../store.js'
 
 // compacta: en el carrusel todas las tarjetas miden lo mismo (4 líneas); lo demás se abre con «Ver más»
 const props = defineProps({ opinion: { type: Object, required: true }, sobre: { type: Object, default: null }, compacta: Boolean })
@@ -138,13 +138,6 @@ function guardar() {
         <span class="op__sep"></span>
         <button class="op__hist" aria-label="Mi historial en este lugar" title="Mi historial aquí" @click="verHistorial = true"><Icono nombre="reloj" :tam="19" /> {{ misDelLugar.length }}</button>
       </template>
-      <template v-if="o.guardados || enLista">
-        <span class="op__sep"></span>
-        <button :class="{ on: enLista }" :aria-pressed="enLista" aria-label="Guardar" title="Guardar" @click="guardar">
-          <Icono nombre="marcador" :tam="19" :relleno="enLista" /> {{ o.guardados }}
-        </button>
-      </template>
-      <button v-else class="op__guardar" aria-label="Guardar" title="Guardar" @click="guardar"><Icono nombre="marcador" :tam="19" /></button>
       <button v-if="negocio" class="op__img" :class="{ solo: !(o.guardados || enLista) }" aria-label="Compartir" title="Compartir" @click="verCompartir = true"><Icono nombre="compartirRedes" :tam="19" /></button>
       <div v-if="o.propia" class="op__menu">
         <button class="op__puntos" aria-label="Opciones de mi opinión" :aria-expanded="menuAbierto" @click="menuAbierto = !menuAbierto"><Icono nombre="puntos" :tam="19" /></button>
@@ -156,9 +149,6 @@ function guardar() {
             </button>
             <button role="menuitem" @click="alternarMenuPropio(alternarComentarios)">
               <Icono nombre="chat" :tam="16" /> {{ comentariosCerrados ? 'Abrir comentarios' : 'Cerrar comentarios' }}
-            </button>
-            <button role="menuitem" @click="alternarMenuPropio(alternarReacciones)">
-              <Icono nombre="estrella" :tam="16" /> {{ reaccionesCerradas ? 'Abrir reacciones' : 'Cerrar reacciones' }}
             </button>
           </div>
         </template>

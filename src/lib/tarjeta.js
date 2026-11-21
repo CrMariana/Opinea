@@ -230,10 +230,28 @@ async function dibujarCuadrada(canvas, d) {
   icono(ctx, 'estrella', x + 16, base - 76, 68, C.estrella, true)
 
   // La opinión entre comillas (máximo 4 líneas)
+  // Si el texto no cabe en 3 líneas, la última termina en «Ver más» (morado), como en la referencia
   ctx.font = `600 44px ${FUENTE}`; ctx.fillStyle = C.tinta; ctx.textAlign = 'center'
-  const ls = lineas(ctx, `“${d.cita.trim()}”`, W - 170, 3)
+  const citaTxt = `“${d.cita.trim()}”`
+  const completas = lineas(ctx, citaTxt, W - 170, Infinity)
+  const ls = lineas(ctx, citaTxt, W - 170, 3)
+  const hayMas = completas.length > 3
+  if (hayMas) ls[2] = ls[2].replace(/…$/, '')
   const alto = 58, y0 = Y + 490 + (3 - ls.length) * alto / 2
-  ls.forEach((l, i) => ctx.fillText(l, L / 2, y0 + i * alto))
+  ls.forEach((l, i) => {
+    const y = y0 + i * alto
+    if (hayMas && i === ls.length - 1) {
+      ctx.font = `600 44px ${FUENTE}`; const wL = ctx.measureText(l).width
+      ctx.font = `700 38px ${FUENTE}`; const wM = ctx.measureText(' Ver más').width
+      const x0 = L / 2 - (wL + wM) / 2
+      ctx.textAlign = 'left'
+      ctx.font = `600 44px ${FUENTE}`; ctx.fillStyle = C.tinta; ctx.fillText(l, x0, y)
+      ctx.font = `700 38px ${FUENTE}`; ctx.fillStyle = C.violeta; ctx.fillText(' Ver más', x0 + wL, y)
+      ctx.textAlign = 'center'
+    } else {
+      ctx.font = `600 44px ${FUENTE}`; ctx.fillStyle = C.tinta; ctx.fillText(l, L / 2, y)
+    }
+  })
 
   // Pie: logo y llamado
   if (img) { const h = 52, w = img.width / img.height * h; ctx.drawImage(img, L / 2 - w / 2, Y + H + 62, w, h) }

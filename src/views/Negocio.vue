@@ -20,8 +20,9 @@ const yaOpine = computed(() => !!n.value?.resenas.some(x => x.propia))
 const esLugar = computed(() => n.value?.tipo === 'lugar')
 
 // Orden de opiniones (botón ↑↓)
-const ORDENES = { recientes: 'Más recientes', mejores: 'Mejor calificadas', peores: 'Peor calificadas', utiles: 'Más útiles' }
-const orden = ref('recientes')
+// Solo dos órdenes: de mayor a menor y de menor a mayor (por estrellas)
+const ORDENES = { mejores: 'De mayor a menor', peores: 'De menor a mayor' }
+const orden = ref('mejores')
 const verOrden = ref(false)
 const verMenu = ref(false)
 const pagina = ref(1)
@@ -80,7 +81,6 @@ async function compartir() {
       <span class="det__icono"><Icono :nombre="cat.icono" :tam="30" /></span>
       <div class="det__info">
         <h1>{{ n.nombre }} <Icono v-if="n.verificado" nombre="verificado" :tam="22" class="det__ok" /></h1>
-        <p class="det__op">Opiniones · <span>{{ r.total.toLocaleString('es-PE') }}</span></p>
         <p class="det__meta">{{ sub?.nombre || cat.nombre }}</p>
         <p v-if="esLugar" class="det__meta"><Icono nombre="ubicacion" :tam="16" /> {{ n.distrito ? n.distrito + ', ' : '' }}{{ n.ciudad }}, Perú</p>
       </div>
@@ -97,7 +97,7 @@ async function compartir() {
 
     <!-- Opiniones -->
     <div class="det__lista-cab">
-      <h2>Opiniones · <span>{{ r.total.toLocaleString('es-PE') }}</span></h2>
+      <span class="det__espacio"></span>
       <div class="menu-wrap">
         <button class="det__ic" :aria-label="`Ordenar: ${ORDENES[orden]}`" @click="verOrden = !verOrden"><Icono nombre="ordenar" :tam="20" /></button>
         <div v-if="verOrden" class="menu" role="menu">
@@ -150,7 +150,7 @@ async function compartir() {
 
 .det__lista-cab { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
 .det__lista-cab h2 { font-size: 18px; font-weight: 700; }
-.det__lista-cab h2 span { font-weight: 400; color: var(--suave); }
+.det__espacio { flex: 1; }
 .det__lista-cab .det__ic { color: var(--suave); }
 .det__ops { display: grid; gap: 12px; }
 .det__vacio { color: var(--suave); text-align: center; padding: 30px 0; }

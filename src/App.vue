@@ -23,7 +23,7 @@ function irConfig() {
   router.push({ path: '/perfil', query: { config: '1' } })
 }
 const verUbicacion = ref(false)
-const enInicio = computed(() => route.name === 'inicio' || route.name === 'propuesta')
+const enInicio = computed(() => route.name === 'inicio')
 
 // Barra inferior tipo Facebook: se oculta al bajar y reaparece al subir
 const barraOculta = ref(false)
@@ -63,8 +63,9 @@ const nav = [
 <template>
   <header class="cab" :class="{ 'cab--inicio': enInicio }">
     <div class="contenedor cab__fila">
-      <RouterLink to="/" class="logo" aria-label="Opinea, inicio">
-        <img src="/logo-icono.svg" alt="Opinea" class="logo__img logo__icono" width="34" height="34" />
+      <!-- Celular, dentro de las páginas: logo completo pequeño (en el inicio no aparece) -->
+      <RouterLink v-if="!enInicio" to="/" class="logo logo--movil" aria-label="Opinea, inicio">
+        <img src="/logo.svg" alt="Opinea" class="logo__img logo__icono" width="124" height="28" />
       </RouterLink>
 
       <div v-if="!enInicio" class="cab__buscar solo-escritorio"><Buscador :inicial="(route.query.q || '')" /></div>
@@ -79,7 +80,6 @@ const nav = [
           <Icono nombre="ubicacion" :tam="17" />
           <span>{{ ciudadActual || 'Ubicación' }}</span>
         </button>
-        <RouterLink to="/calificar" class="btn btn-primario btn-sm solo-escritorio"><Icono nombre="estrella" :tam="16" /> Calificar</RouterLink>
         <button class="icono-btn politicas-btn" :class="{ tintinea }" aria-label="Políticas y acuerdos" title="Políticas y acuerdos" @click="verPoliticas = true"><Icono nombre="escudo" /></button>
         <div class="perfil-wrap">
           <button class="icono-btn perfil-btn" aria-label="Mi perfil" :aria-expanded="verPerfil" @click="verPerfil = !verPerfil"><Icono nombre="usuario" /></button>
@@ -116,13 +116,6 @@ const nav = [
     </div>
   </footer>
 
-  <!-- Barra inferior tipo app (celular) -->
-  <nav class="barra solo-movil" :class="{ 'barra--oculta': barraOculta || enInicio }" aria-label="Navegación">
-    <RouterLink v-for="n in nav" :key="n.to" :to="n.to" class="barra__item" :class="{ 'barra__item--fab': n.destacado }" exact-active-class="activo">
-      <span class="barra__ic"><Icono :nombre="n.icono" :tam="n.destacado ? 24 : 22" /></span>
-      <span class="barra__txt">{{ n.nombre }}</span>
-    </RouterLink>
-  </nav>
 
   <InstalarApp />
 
@@ -143,7 +136,8 @@ const nav = [
 .cab__fila { height: 68px; display: flex; align-items: center; gap: 20px; }
 .logo { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 21px; color: var(--tinta); letter-spacing: -.02em; flex: none; }
 .logo__img { height: 28px; width: auto; }
-.logo__icono { height: 36px; width: 36px; }
+.logo__icono { height: 22px; width: auto; }
+/* Logo pequeño dentro de las páginas (no aparece en el inicio) */
 .cab__buscar { flex: 1; max-width: 460px; }
 .cab__nav { display: flex; gap: 6px; }
 .cab__link { padding: 8px 12px; border-radius: 10px; font-weight: 600; color: var(--texto); }
