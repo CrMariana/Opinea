@@ -149,6 +149,8 @@ select.input { cursor: pointer; }
 /* Utilidades */
 .solo-movil { display: none !important; }
 @media (max-width: 860px) {
+  /* Ningún popup se sale de la pantalla del celular: si es muy alto, se desplaza por dentro */
+  .hoja { max-height: calc(100dvh - 24px); overflow-y: auto; }
   .solo-escritorio { display: none !important; }
   .solo-movil { display: revert !important; }
   .seccion { padding: 28px 0; }
