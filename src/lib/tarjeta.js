@@ -1,6 +1,7 @@
 // Tarjeta "instagrameable" de una opinión (1080×1080, sirve para historias, feed y anuncios en carrusel de Meta).
 // Se dibuja en un canvas: lo que se ve en la vista previa es exactamente la imagen que se descarga.
 import { ICONOS } from './iconos.js'
+import { conPunto } from './texto.js'
 import { categoriaPorId, subcategoria } from '../data/categorias.js'
 
 const L = 1080
@@ -57,7 +58,7 @@ export function datosTarjeta(opinion, negocio) {
     ubicacion: negocio.tipo === 'lugar' ? `${negocio.ciudad}, Perú` : '',
     icono: cat.icono,
     nota: opinion.estrellas,
-    cita: opinion.texto
+    cita: conPunto(opinion.texto)
   }
 }
 

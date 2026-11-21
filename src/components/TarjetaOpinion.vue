@@ -7,11 +7,13 @@ import Icono from './Icono.vue'
 import Nota from './Nota.vue'
 import TarjetaCompartir from './TarjetaCompartir.vue'
 import CompartirOpinion from './CompartirOpinion.vue'
+import { conPunto } from '../lib/texto.js'
 import { estado, alternarMeGusta, alternarLista, comentar, avisar, alternarEnPerfil, alternarComentarios, CORTE_VER_MAS, CORTE_POPUP } from '../store.js'
 
 // compacta: en el carrusel todas las tarjetas miden lo mismo (4 líneas); lo demás se abre con «Ver más»
 const props = defineProps({ opinion: { type: Object, required: true }, sobre: { type: Object, default: null }, compacta: Boolean })
 const o = computed(() => props.opinion)
+const textoFinal = computed(() => conPunto(o.value.texto))
 const verComentarios = ref(false)
 const nuevo = ref('')
 const util = computed(() => estado.meGusta.includes(o.value.id))
@@ -115,11 +117,11 @@ function guardar() {
 
     <RouterLink v-if="sobre" :to="`/negocio/${sobre.id}`" class="op__sobre">sobre <b>{{ sobre.nombre }}</b></RouterLink>
     <template v-if="compacta">
-      <p class="op__txt clamp">{{ o.texto }}</p>
+      <p class="op__txt clamp">{{ textoFinal }}</p>
       <div class="op__masw"><button v-if="o.texto.length > 150" class="op__mas" @click="verCompleta = true">Ver más</button></div>
     </template>
     <p v-else class="op__txt">
-      <template v-if="largo === 'corto' || expandido">{{ o.texto }}</template>
+      <template v-if="largo === 'corto' || expandido">{{ textoFinal }}</template>
       <template v-else>{{ resumido }}</template>
       <button v-if="largo === 'medio'" class="op__mas" :aria-expanded="expandido" @click="expandido = !expandido">{{ expandido ? 'Ver menos' : 'Ver más' }}</button>
       <button v-else-if="largo === 'largo'" class="op__mas" @click="verCompleta = true">Leer opinión completa</button>
@@ -214,7 +216,7 @@ function guardar() {
               <button class="com__x" aria-label="Cerrar" @click="verCompleta = false"><Icono nombre="cerrar" :tam="18" /></button>
             </div>
             <p v-if="negocio" class="op__sobre">sobre <b>{{ negocio.nombre }}</b> · {{ fecha(o.fecha) }}</p>
-            <div class="larga__txt">{{ o.texto }}</div>
+            <div class="larga__txt">{{ textoFinal }}</div>
           </div>
         </div>
       </Transition>
@@ -252,7 +254,7 @@ function guardar() {
             </div>
             <div class="com__op">
               <strong>{{ o.autor }}</strong> <span class="com__nota">{{ o.estrellas }} ★</span>
-              <p>{{ o.texto }}</p>
+              <p>{{ textoFinal }}</p>
             </div>
             <div ref="listaEl" class="com__lista">
               <div v-for="g in agrupados" :key="g.autor" class="com__item">
