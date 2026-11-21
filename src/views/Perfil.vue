@@ -1,13 +1,22 @@
 <script setup>
 import { ref, computed } from 'vue'
+import { useRouter } from 'vue-router'
 import { useRoute } from 'vue-router'
 import Icono from '../components/Icono.vue'
 import Estrellas from '../components/Estrellas.vue'
 import TarjetaNegocio from '../components/TarjetaNegocio.vue'
-import TarjetaOpinion from '../components/TarjetaOpinion.vue'
 import Interruptor from '../components/Interruptor.vue'
 import { categoriaPorId } from '../data/categorias.js'
-import { estado, misResenas, negocioPorId, alternarEnPerfil, avisar } from '../store.js'
+import { estado, misResenas, negocioPorId, alternarEnPerfil, alternarComentarios, avisar } from '../store.js'
+import { conPunto } from '../lib/texto.js'
+
+// Menú (⋯) y «Ver más» de cada publicación
+const menuId = ref(null)
+const expandidos = ref({})
+function accion(fn, o) { fn(o); menuId.value = null }
+const router = useRouter()
+// Tocar una publicación lleva directo a esa opinión en su lugar (el menú de tres puntos no navega)
+function irA(e, n, o) { if (e.target.closest('.pub__menu-wrap')) return; router.push(`/negocio/${n.id}#op-${o.id}`) }
 
 // Descripción corta y sin enlaces (no es promocional)
 const MAX_BIO = 120
@@ -105,9 +114,30 @@ const fecha = iso => new Date(iso).toLocaleDateString('es-PE', { day: 'numeric',
     </div>
 
     <div v-if="pestana === 'opiniones'">
-      <div v-if="mias.length" class="lista">
-        <!-- Mismas tarjetas que en el resto de la app: menú de puntos, Ver más y ocultar de mi perfil -->
-        <TarjetaOpinion v-for="{ resena: o, negocio: n } in mias" :key="o.id" :opinion="o" :sobre="n" />
+      <div v-if="mias.length" class="pubs">
+        <!-- Publicaciones compactas: ícono de la categoría, nombre, fecha, estrellas y texto -->
+        <article v-for="{ resena: o, negocio: n } in mias" :key="o.id" class="pub" :class="{ oculta: o.enPerfil === false }" @click="irA($event, n, o)">
+          <span class="pub__ic" :style="{ background: (categoriaPorId[n.categoria]?.color || '#6114f0') + '14', color: categoriaPorId[n.categoria]?.color || 'var(--primario)' }">
+            <Icono :nombre="categoriaPorId[n.categoria]?.icono || 'estrella'" :tam="20" />
+          </span>
+          <div class="pub__cuerpo">
+            <div class="pub__cab">
+              <RouterLink :to="`/negocio/${n.id}`" class="pub__nombre">{{ n.nombre }}</RouterLink>
+              <div class="pub__menu-wrap">
+                <button class="pub__puntos" aria-label="Opciones de mi publicación" @click="menuId = menuId === o.id ? null : o.id"><Icono nombre="puntos" :tam="18" /></button>
+                <div v-if="menuId === o.id" class="pub__menu">
+                  <button @click="accion(alternarEnPerfil, o)">{{ o.enPerfil === false ? 'Mostrar en mi perfil' : 'Ocultar de mi perfil' }}</button>
+                  <button @click="accion(alternarComentarios, o)">{{ o.comentariosCerrados ? 'Abrir comentarios' : 'Cerrar comentarios' }}</button>
+                </div>
+              </div>
+            </div>
+            <p class="pub__meta">{{ fecha(o.fecha) }} · {{ categoriaPorId[n.categoria]?.nombre }}</p>
+            <div class="pub__estrellas" :aria-label="`${o.estrellas} de 5 estrellas`"><span v-for="i in 5" :key="i" :class="{ on: i <= o.estrellas }">★</span></div>
+            <p v-if="o.texto" class="pub__texto" :class="{ corto: !expandidos[o.id] && o.texto.length > 140 }">{{ conPunto(o.texto) }}</p>
+            <button v-if="o.texto && o.texto.length > 140" class="pub__mas" @click="expandidos[o.id] = !expandidos[o.id]">{{ expandidos[o.id] ? 'Ver menos' : 'Ver más' }}</button>
+            <small v-if="o.enPerfil === false" class="pub__oculta">Oculta de tu perfil</small>
+          </div>
+        </article>
       </div>
       <div v-else class="vacio">
         <Icono nombre="estrella" :tam="36" />
@@ -191,5 +221,27 @@ const fecha = iso => new Date(iso).toLocaleDateString('es-PE', { day: 'numeric',
 .nota svg { color: var(--primario); flex: none; margin-top: 2px; }
 </style>
 
-/* En Mi perfil solo se ve el menú de tres puntos; se ocultan las acciones (útil, comentarios, historial, compartir) */
-.lista :deep(.op__acc > :not(.op__menu)) { display: none; }
+
+/* Publicaciones compactas del perfil */
+.pubs { gap: 0; background: #fff; border: 1px solid var(--linea); border-radius: 16px; overflow: hidden; }
+.pub { display: flex; gap: 14px; padding: 16px; border-bottom: 1px solid var(--linea-suave); cursor: pointer; }
+.pub:hover { background: var(--fondo); }
+.pub:last-child { border-bottom: 0; }
+.pub.oculta { opacity: .65; }
+.pub__ic { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; }
+.pub__cuerpo { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.pub__cab { display: flex; align-items: center; gap: 8px; }
+.pub__nombre { flex: 1; min-width: 0; font-weight: 700; font-size: 15.5px; color: var(--tinta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pub__meta { color: var(--suave); font-size: 13px; }
+.pub__estrellas { display: flex; gap: 2px; font-size: 16px; color: #d9d9e3; }
+.pub__estrellas .on { color: var(--estrella); }
+.pub__texto { color: var(--texto); font-size: 15px; line-height: 1.45; margin-top: 2px; }
+.pub__texto.corto { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.pub__mas { justify-self: start; border: 0; background: none; padding: 0; color: var(--primario); font-weight: 700; font-size: 14px; cursor: pointer; }
+.pub__oculta { color: var(--suave); font-weight: 600; }
+.pub__menu-wrap { position: relative; flex: none; }
+.pub__puntos { border: 0; background: none; color: var(--suave); padding: 4px; border-radius: 8px; cursor: pointer; display: grid; }
+.pub__puntos:hover { background: var(--linea-suave); }
+.pub__menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; min-width: 220px; display: grid; padding: 6px; background: #fff; border: 1px solid var(--linea); border-radius: 12px; box-shadow: var(--sombra-md); }
+.pub__menu button { text-align: left; border: 0; background: none; padding: 10px 12px; border-radius: 8px; font-size: 14.5px; color: var(--tinta); cursor: pointer; }
+.pub__menu button:hover { background: var(--primario-50); }

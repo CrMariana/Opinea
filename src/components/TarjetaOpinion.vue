@@ -105,7 +105,7 @@ function guardar() {
 </script>
 
 <template>
-  <article class="op">
+  <article class="op" :id="`op-${o.id}`">
     <div class="op__cab">
       <span class="op__av">{{ iniciales(o.autor) }}</span>
       <div class="op__quien">

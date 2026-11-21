@@ -1,7 +1,7 @@
 <script setup>
 // Detalle minimalista de un lugar o tema (referencia: diseño del CEO)
-import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, ref, watch, nextTick, onMounted, onUnmounted } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 import Icono from '../components/Icono.vue'
 import Nota from '../components/Nota.vue'
 import TarjetaOpinion from '../components/TarjetaOpinion.vue'
@@ -11,6 +11,9 @@ import { categoriaPorId, subcategoria } from '../data/categorias.js'
 
 const props = defineProps({ id: String })
 const router = useRouter()
+const route = useRoute()
+// Desde el perfil se llega a una opinión concreta: #op-ID
+const idOpinion = computed(() => route.hash.startsWith("#op-") ? route.hash.slice(4) : "")
 const n = computed(() => negocioPorId(props.id))
 const cat = computed(() => n.value && categoriaPorId[n.value.categoria])
 const sub = computed(() => n.value && subcategoria(n.value.categoria, n.value.sub))
@@ -31,7 +34,7 @@ const opiniones = computed(() => {
   // Mis opiniones sobre este lugar se agrupan en una sola tarjeta: la más reciente (su botón de historial muestra todas)
   const todas = n.value?.resenas || []
   const ultima = todas.filter(r => r.propia).sort((a, b) => b.fecha.localeCompare(a.fecha))[0]
-  const l = todas.filter(r => !r.propia || r === ultima)
+  const l = todas.filter(r => !r.propia || r === ultima || r.id === idOpinion.value)
   if (orden.value === 'mejores') l.sort((a, b) => b.estrellas - a.estrellas || b.fecha.localeCompare(a.fecha))
   else if (orden.value === 'peores') l.sort((a, b) => a.estrellas - b.estrellas || b.fecha.localeCompare(a.fecha))
   else if (orden.value === 'utiles') l.sort((a, b) => b.likes - a.likes)
@@ -41,6 +44,16 @@ const opiniones = computed(() => {
 const totalPag = computed(() => Math.max(1, Math.ceil(opiniones.value.length / POR)))
 const visibles = computed(() => opiniones.value.slice((pagina.value - 1) * POR, pagina.value * POR))
 watch([orden, () => props.id], () => (pagina.value = 1))
+// Llegada desde el perfil: ir a la página de esa opinión y desplazarse a ella
+watch([idOpinion, () => opiniones.value.length], async () => {
+  const id = idOpinion.value
+  if (!id) return
+  const i = opiniones.value.findIndex(r => r.id === id)
+  if (i < 0) return
+  pagina.value = Math.floor(i / POR) + 1
+  await nextTick()
+  document.getElementById(`op-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+}, { immediate: true })
 function elegirOrden(k) { orden.value = k; verOrden.value = false }
 
 // Cerrar menús al tocar fuera
