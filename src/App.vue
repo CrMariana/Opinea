@@ -137,6 +137,8 @@ const nav = [
 .ubic:hover { border-color: var(--primario); }
 /* Entre 860 y 1100 px la cabecera aprieta: la ciudad queda solo como ícono */
 @media (max-width: 1100px) and (min-width: 861px) { .ubic span { display: none; } .ubic { padding: 0 10px; } }
+/* Celulares muy angostos: la ubicación queda solo con su ícono para que la cabecera quepa */
+@media (max-width: 380px) { .ubic span { display: none; } .ubic { padding: 0 8px; } .cab__fila { gap: 10px; } }
 .cab__buscar { min-width: 0; }
 
 .principal { min-height: calc(100dvh - 68px); }

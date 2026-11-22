@@ -16,10 +16,8 @@ onMounted(async () => { if (route.hash) { await nextTick(); document.querySelect
 <template>
   <div class="contenedor cats">
     <h1>Explora</h1>
-    <p class="sub">Aquí se opina de todo.</p>
     <section v-for="g in grupos" :id="g.id" :key="g.id" class="grupo">
       <h2>{{ g.titulo }}</h2>
-      <p class="sub">{{ g.texto }}</p>
       <div class="grid">
         <RouterLink v-for="c in g.lista" :key="c.id" :to="{ path: '/buscar', query: { cat: c.id } }" class="cat">
           <Icono :nombre="c.icono" :tam="24" class="cat__ic" />

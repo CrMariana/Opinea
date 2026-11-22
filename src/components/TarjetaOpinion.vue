@@ -149,7 +149,7 @@ function guardar() {
         <span class="op__sep"></span>
         <button class="op__hist" aria-label="Mi historial en este lugar" title="Mi historial aquí" @click="verHistorial = true"><Icono nombre="reloj" :tam="19" /> {{ misDelLugar.length }}</button>
       </template>
-      <button v-if="negocio" class="op__img" :class="{ solo: !(o.guardados || enLista) }" aria-label="Compartir" title="Compartir" @click="verCompartir = true"><Icono nombre="compartirRedes" :tam="19" /></button>
+      <button v-if="negocio" class="op__img" aria-label="Compartir" title="Compartir" @click="verCompartir = true"><Icono nombre="compartirRedes" :tam="19" /></button>
       <div v-if="o.propia" class="op__menu">
         <button class="op__puntos" aria-label="Opciones de mi opinión" :aria-expanded="menuAbierto" @click="menuAbierto = !menuAbierto"><Icono nombre="puntos" :tam="19" /></button>
         <template v-if="menuAbierto">
@@ -330,8 +330,8 @@ function guardar() {
 .op__menu-lista button { display: flex; align-items: center; gap: 10px; border: 0; background: none; padding: 10px 12px; border-radius: 10px; text-align: left; font-size: 14.5px; color: var(--tinta); cursor: pointer; }
 .op__menu-lista button:hover { background: var(--primario-50); }
 .op__menu-lista svg { color: var(--primario); flex: none; }
-.op__img { color: var(--tenue) !important; margin-left: auto !important; }
-.op__img.solo { margin-left: 0 !important; }
+/* Compartir siempre en el mismo lugar, junto a las demás acciones */
+.op__img { color: var(--tenue) !important; margin-left: 0 !important; }
 .op__mas { display: inline; border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--primario); cursor: pointer; }
 .op__mas:hover { text-decoration: underline; }
 .larga { display: grid; gap: 10px; max-width: 560px; max-height: min(82dvh, 680px); grid-template-rows: auto auto 1fr; }

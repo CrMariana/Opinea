@@ -12,10 +12,7 @@ import { estado, resumen, distanciaKm, ciudadActual } from '../store.js'
 const route = useRoute()
 const router = useRouter()
 
-// Preferencia de vista recordada
-const leerVista = () => { try { return localStorage.getItem('opinea_vista') || 'grid' } catch { return 'grid' } }
-const vista = ref(leerVista())
-watch(vista, v => { try { localStorage.setItem('opinea_vista', v) } catch {} ; pagina.value = 1 })
+const vista = ref('grid') // una sola vista (cuadrícula): menos controles
 
 const f = reactive({ ciudad: '', nota: 0, precio: 0, atributos: [], orden: 'relevancia', sub: '' })
 const pagina = ref(1)
@@ -186,7 +183,7 @@ const ciudadesVisibles = computed(() => CIUDADES.filter(c => base.value.lista.so
       <!-- Resultados -->
       <section ref="resultadosEl" class="res">
         <div class="res__barra">
-          <p class="res__n"><b>{{ ordenados.length }}</b> {{ ordenados.length === 1 ? 'resultado' : 'resultados' }}</p>
+          <p class="res__n"><b>{{ ordenados.length }}</b> <span class="res__n-txt">{{ ordenados.length === 1 ? 'resultado' : 'resultados' }}</span></p>
           <button class="btn btn-claro btn-sm" @click="verFiltros = true"><Icono nombre="filtro" :tam="16" /> Filtros<span v-if="nFiltros" class="badge">{{ nFiltros }}</span></button>
           <label class="res__orden">
             <Icono nombre="ordenar" :tam="16" />
@@ -198,10 +195,6 @@ const ciudadesVisibles = computed(() => CIUDADES.filter(c => base.value.lista.so
               <option v-if="deLugares" value="precio">Menor precio</option>
             </select>
           </label>
-          <div class="segmentado" role="group" aria-label="Tipo de vista">
-            <button :class="{ activo: vista === 'grid' }" :aria-pressed="vista === 'grid'" aria-label="Vista en cuadrícula" @click="vista = 'grid'"><Icono nombre="cuadricula" :tam="17" /></button>
-            <button :class="{ activo: vista === 'lista' }" :aria-pressed="vista === 'lista'" aria-label="Vista en lista" @click="vista = 'lista'"><Icono nombre="lista" :tam="17" /></button>
-          </div>
         </div>
 
         <TransitionGroup v-if="visibles.length" name="pagina" tag="div" :class="vista === 'grid' ? 'res__grid' : 'res__lista'">
@@ -255,8 +248,10 @@ const ciudadesVisibles = computed(() => CIUDADES.filter(c => base.value.lista.so
 .res__barra { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
 .res__n { color: var(--suave); margin-right: auto; }
 .res__n b { color: var(--tinta); }
-.res__orden { display: inline-flex; align-items: center; gap: 6px; height: 42px; padding: 0 10px; border-radius: 12px; border: 1px solid var(--linea); background: #fff; color: var(--suave); }
-.res__orden select { border: 0; background: transparent; font-weight: 600; color: var(--tinta); outline: 0; cursor: pointer; }
+.res__orden { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px; border-radius: 99px; border: 1px solid var(--linea); background: #fff; color: var(--suave); font-size: 13.5px; }
+.res__orden select { border: 0; background: transparent; font: inherit; font-weight: 600; color: var(--tinta); outline: 0; cursor: pointer; max-width: 130px; }
+@media (max-width: 860px) { .res__barra { flex-wrap: nowrap; gap: 8px; } .res__n { font-size: 13.5px; white-space: nowrap; } .res__orden { min-width: 0; flex: 0 1 auto; } .res__orden select { min-width: 0; width: 100%; } }
+@media (max-width: 420px) { .res__n-txt { display: none; } }
 .res__vista { display: flex; gap: 6px; }
 .badge { min-width: 20px; height: 20px; border-radius: 99px; background: var(--primario); color: #fff; font-size: 12px; display: grid; place-items: center; padding: 0 6px; }
 .res__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
@@ -269,11 +264,12 @@ const ciudadesVisibles = computed(() => CIUDADES.filter(c => base.value.lista.so
 
 @media (max-width: 860px) {
   .intencion { padding: 12px 14px; gap: 12px; margin-bottom: 12px; }
+  .intencion--simple { padding: 10px 0 4px; }
   .intencion__ic { width: 42px; height: 42px; border-radius: 12px; }
   .intencion p { display: none; }
   .subs { margin-bottom: 12px; }
   .res__barra { margin-bottom: 12px; }
-  .res__orden { order: 3; flex: 1; }
+
   .res__grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
 }
 @media (max-width: 360px) { .res__grid { grid-template-columns: 1fr; } }

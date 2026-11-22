@@ -110,10 +110,10 @@ async function compartir() {
     </button>
 
     <!-- Opiniones -->
-    <div class="det__lista-cab">
-      <span class="det__espacio"></span>
+    <!-- Ordenar: solo si hay 2 o más opiniones; botón con texto para que se entienda -->
+    <div v-if="opiniones.length > 1" class="det__lista-cab">
       <div class="menu-wrap">
-        <button class="det__ic" :aria-label="`Ordenar: ${ORDENES[orden]}`" @click="verOrden = !verOrden"><Icono nombre="ordenar" :tam="20" /></button>
+        <button class="det__orden" :aria-expanded="verOrden" @click="verOrden = !verOrden"><Icono nombre="ordenar" :tam="16" /> {{ ORDENES[orden] }}</button>
         <div v-if="verOrden" class="menu" role="menu">
           <button v-for="(t, k) in ORDENES" :key="k" role="menuitemradio" :aria-checked="orden === k" :class="{ on: orden === k }" @click="elegirOrden(k)">
             {{ t }} <Icono v-if="orden === k" nombre="check" :tam="16" />
@@ -162,7 +162,10 @@ async function compartir() {
 .det__calificar { border-radius: 16px; font-size: 17px; margin-bottom: 22px; }
 .det__volver-opinar .ic-logo { display: inline-block; vertical-align: middle; margin-right: 6px; }
 
-.det__lista-cab { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.det__lista-cab { display: flex; align-items: center; justify-content: flex-start; margin-bottom: 10px; }
+.det__orden { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border: 1px solid var(--linea); border-radius: 99px; background: #fff; color: var(--texto); font-weight: 600; font-size: 13.5px; cursor: pointer; }
+.det__orden:hover { border-color: var(--primario-200); color: var(--primario-700); }
+.det__lista-cab .menu { left: 0; right: auto; }
 .det__lista-cab h2 { font-size: 18px; font-weight: 700; }
 .det__espacio { flex: 1; }
 .det__lista-cab .det__ic { color: var(--suave); }
