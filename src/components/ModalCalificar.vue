@@ -151,18 +151,18 @@ function terminar() {
       <!-- Categoría y ciudad (aparecen al elegir el lugar) -->
       <!-- Fila: categoría (izquierda) y ubicación online (derecha). Con online activo, la categoría se bloquea -->
       <div v-if="negocio" class="fila-cat">
-        <div class="sel fila-cat__cat" :class="{ 'sel--off': esLugar && negocio.online }">
-          <button class="sel__btn" :disabled="!puedeEditar || (esLugar && negocio.online)" @click="abrir('cat')">
+        <div class="sel fila-cat__cat">
+          <button class="sel__btn" :disabled="!puedeEditar" @click="abrir('cat')">
             <Icono :nombre="negocio.categoriaElegida === false ? 'buscar' : catSel.icono" :tam="16" /> <span>{{ negocio.categoriaElegida === false ? 'Buscar categoría' : catSel.nombre }}</span>
-            <svg v-if="puedeEditar && !(esLugar && negocio.online)" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6" /></svg>
+            <svg v-if="puedeEditar" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6" /></svg>
           </button>
           <ul v-if="abierto === 'cat'" class="sel__lista">
             <li class="sel__filtro"><input v-model="filtro" placeholder="Buscar categoría" aria-label="Buscar categoría" /></li>
             <li v-for="c in categoriasFiltradas" :key="c.id"><button :class="{ on: c.id === negocio.categoria }" @click="elegirCategoria(c.id)">{{ c.nombre }}</button></li>
           </ul>
         </div>
-        <button v-if="esLugar" class="online-btn" :class="{ on: negocio.online }" :disabled="!puedeEditar" :aria-pressed="!!negocio.online" @click="toggleOnline">
-          <Icono nombre="globo" :tam="16" /> <span>Ubicación online</span>
+        <button class="online-btn" :class="{ on: negocio.online }" :disabled="!puedeEditar" :aria-pressed="!!negocio.online" @click="toggleOnline">
+          <Icono nombre="globo" :tam="16" /> <span class="online-largo">Ubicación online</span><span class="online-corto">Online</span>
         </button>
       </div>
       <!-- Ciudad: solo si el lugar es físico -->
@@ -230,6 +230,8 @@ function terminar() {
 .online-btn.on { background: var(--primario-50); border-color: var(--primario-200); color: var(--primario-700); }
 .online-btn:disabled { opacity: .6; cursor: default; }
 .sel--off { opacity: .55; pointer-events: none; }
+.online-corto { display: none; }
+@media (max-width: 420px) { .online-largo { display: none; } .online-corto { display: inline; } }
 .campo--ancho { grid-column: 1 / -1; }
 .online-btn.on { background: var(--primario-50); border-color: var(--primario-200); color: var(--primario-700); }
 .estrellas-bloque { justify-items: center; text-align: center; padding: 14px 12px; border-radius: 16px; background: var(--fondo); border: 1px solid var(--linea-suave); }
