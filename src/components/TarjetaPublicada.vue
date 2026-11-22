@@ -11,6 +11,8 @@ const emit = defineEmits(['cerrar'])
 
 const cat = categoriaPorId[props.negocio.categoria] || categoriaPorId.vida
 const nota = Number(props.opinion.estrellas).toFixed(1)
+// Ciudad del lugar; si es online (o no tiene ciudad, como los temas), no se muestra nada
+const ciudad = !props.negocio.online ? (props.negocio.ciudad || '') : ''
 const enlace = `${location.origin}/negocio/${props.negocio.id}`
 
 // Celular: menú nativo de compartir. Computadora (sin ese menú): copia el enlace.
@@ -31,12 +33,11 @@ onUnmounted(() => { window.removeEventListener('keydown', alTeclear); document.d
   <div class="velo tpub-velo" @click.self="emit('cerrar')">
     <div class="tpub" role="dialog" aria-modal="true" :aria-label="`Tu opinión sobre ${negocio.nombre}`">
       <div class="tpub__card">
-        <button class="tpub__x" aria-label="Cerrar" @click="emit('cerrar')"><Icono nombre="cerrar" :tam="14" /></button>
         <div class="tpub__cab">
           <span class="tpub__ic"><Icono :nombre="cat.icono" :tam="22" /></span>
           <div class="tpub__txt">
             <strong>{{ negocio.nombre }}</strong>
-            <small>{{ cat.nombre }}</small>
+            <small>{{ cat.nombre }}<template v-if="ciudad"> · {{ ciudad }}</template></small>
           </div>
         </div>
         <div class="tpub__nota">
@@ -56,8 +57,7 @@ onUnmounted(() => { window.removeEventListener('keydown', alTeclear); document.d
 .tpub { width: 100%; max-width: 330px; display: grid; justify-items: center; gap: 16px; }
 
 .tpub__card { position: relative; width: 100%; display: grid; gap: 14px; padding: 20px; border-radius: 22px; background: #fff; box-shadow: 0 24px 50px -24px rgba(40, 10, 100, .5); }
-.tpub__x { position: absolute; top: 12px; right: 12px; width: 28px; height: 28px; border: 0; border-radius: 50%; background: var(--linea-suave); color: var(--suave); display: grid; place-items: center; cursor: pointer; }
-.tpub__cab { display: flex; align-items: center; gap: 12px; padding-right: 30px; }
+.tpub__cab { display: flex; align-items: center; gap: 12px; }
 .tpub__ic { width: 44px; height: 44px; flex: none; border-radius: 14px; display: grid; place-items: center; background: var(--primario-50); color: var(--primario); }
 .tpub__txt { display: grid; min-width: 0; }
 .tpub__txt strong { font-size: 17px; font-weight: 800; color: var(--tinta); overflow-wrap: anywhere; line-height: 1.25; }

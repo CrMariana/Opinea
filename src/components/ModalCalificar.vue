@@ -166,7 +166,7 @@ function terminar() {
         </button>
       </div>
       <!-- Ciudad: solo si el lugar es físico -->
-      <div v-if="esLugar && !negocio.online" class="campo campo--ancho">
+      <div v-if="negocio && (esLugar || negocio.creadoPorMi) && !negocio.online" class="campo campo--ancho">
         <span class="etiq">Ciudad</span>
         <div class="sel">
           <button class="sel__btn" :disabled="!puedeEditar" @click="abrir('ciudad')">
