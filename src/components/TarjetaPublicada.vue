@@ -46,14 +46,14 @@ onUnmounted(() => { window.removeEventListener('keydown', alTeclear); document.d
         </div>
         <p class="tpub__dom"><img src="/logo.svg" alt="Opinea" class="tpub__logo" width="78" height="18" /><span>.app</span></p>
       </div>
-      <button class="tpub__compartir" @click="compartir"><Icono nombre="compartirRedes" :tam="18" /> Compartir</button>
+      <button class="tpub__compartir" @click="compartir"><Icono nombre="compartirRedes" :tam="15" /> Compartir</button>
     </div>
   </div>
 </template>
 
 <style scoped>
 /* Fondo desenfocado detrás de la tarjeta */
-.tpub-velo { background: rgba(20, 12, 40, .28); backdrop-filter: blur(12px) saturate(120%); -webkit-backdrop-filter: blur(12px) saturate(120%); place-items: center; padding: 20px; }
+.tpub-velo { background: radial-gradient(120% 90% at 50% 40%, rgba(150, 110, 255, .22), rgba(20, 12, 45, .42)); backdrop-filter: blur(22px) saturate(140%); -webkit-backdrop-filter: blur(22px) saturate(140%); place-items: center; padding: 20px; }
 .tpub { width: 100%; max-width: 330px; display: grid; justify-items: center; gap: 16px; }
 
 .tpub__card { position: relative; width: 100%; display: grid; gap: 14px; padding: 20px; border-radius: 22px; background: #fff; box-shadow: 0 24px 50px -24px rgba(40, 10, 100, .5); }
@@ -72,6 +72,6 @@ onUnmounted(() => { window.removeEventListener('keydown', alTeclear); document.d
 .tpub__dom span { color: var(--suave); font-size: 11.5px; font-weight: 600; line-height: 1; padding-bottom: 1px; }
 
 /* Compartir discreto: botón translúcido con borde fino */
-.tpub__compartir { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 18px; border: 1px solid rgba(255, 255, 255, .55); border-radius: 99px; background: rgba(255, 255, 255, .22); color: #fff; font-weight: 600; font-size: 14px; cursor: pointer; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
-.tpub__compartir:hover { background: rgba(255, 255, 255, .34); }
+.tpub__compartir { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 16px; border: 1px solid rgba(255, 255, 255, .7); border-radius: 99px; background: rgba(255, 255, 255, .78); color: var(--primario-700); font-weight: 600; font-size: 13.5px; cursor: pointer; box-shadow: 0 6px 16px -10px rgba(20, 10, 60, .5); }
+.tpub__compartir:hover { background: #fff; }
 </style>
