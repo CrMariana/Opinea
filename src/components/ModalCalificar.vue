@@ -149,36 +149,34 @@ function terminar() {
       </div>
 
       <!-- Categoría y ciudad (aparecen al elegir el lugar) -->
-      <div v-if="negocio" class="dos" :class="{ 'dos--solo': !esLugar }">
-        <div class="campo campo--ancho">
-          <div class="sel">
-            <button class="sel__btn" :disabled="!puedeEditar" @click="abrir('cat')">
-              <Icono :nombre="negocio.categoriaElegida === false ? 'buscar' : catSel.icono" :tam="16" /> <span>{{ negocio.categoriaElegida === false ? 'Buscar categoría' : catSel.nombre }}</span>
-              <svg v-if="puedeEditar" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6" /></svg>
-            </button>
-            <ul v-if="abierto === 'cat'" class="sel__lista">
-              <li class="sel__filtro"><input v-model="filtro" placeholder="Buscar categoría" aria-label="Buscar categoría" /></li>
-              <li v-for="c in categoriasFiltradas" :key="c.id"><button :class="{ on: c.id === negocio.categoria }" @click="elegirCategoria(c.id)">{{ c.nombre }}</button></li>
-            </ul>
-          </div>
-        </div>
-        <div v-if="esLugar" class="campo campo--ancho">
-          <button class="sel__btn online-btn" :class="{ on: negocio.online }" :disabled="!puedeEditar" @click="toggleOnline">
-            <Icono nombre="globo" :tam="16" /> <span>Ubicación online</span>
+      <!-- Fila: categoría (izquierda) y ubicación online (derecha). Con online activo, la categoría se bloquea -->
+      <div v-if="negocio" class="fila-cat">
+        <div class="sel fila-cat__cat" :class="{ 'sel--off': esLugar && negocio.online }">
+          <button class="sel__btn" :disabled="!puedeEditar || (esLugar && negocio.online)" @click="abrir('cat')">
+            <Icono :nombre="negocio.categoriaElegida === false ? 'buscar' : catSel.icono" :tam="16" /> <span>{{ negocio.categoriaElegida === false ? 'Buscar categoría' : catSel.nombre }}</span>
+            <svg v-if="puedeEditar && !(esLugar && negocio.online)" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6" /></svg>
           </button>
+          <ul v-if="abierto === 'cat'" class="sel__lista">
+            <li class="sel__filtro"><input v-model="filtro" placeholder="Buscar categoría" aria-label="Buscar categoría" /></li>
+            <li v-for="c in categoriasFiltradas" :key="c.id"><button :class="{ on: c.id === negocio.categoria }" @click="elegirCategoria(c.id)">{{ c.nombre }}</button></li>
+          </ul>
         </div>
-        <div v-if="esLugar && !negocio.online" class="campo campo--ancho">
-          <span class="etiq">Ciudad</span>
-          <div class="sel">
-            <button class="sel__btn" :disabled="!puedeEditar" @click="abrir('ciudad')">
-              <span>{{ negocio.ciudad }}</span>
-              <svg v-if="puedeEditar" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6" /></svg>
-            </button>
-            <ul v-if="abierto === 'ciudad'" class="sel__lista">
-              <li class="sel__filtro"><input v-model="filtro" placeholder="Buscar ciudad…" aria-label="Buscar ciudad" /></li>
-              <li v-for="c in ciudadesFiltradas" :key="c"><button :class="{ on: c === negocio.ciudad }" @click="elegirCiudad(c)">{{ c }}</button></li>
-            </ul>
-          </div>
+        <button v-if="esLugar" class="online-btn" :class="{ on: negocio.online }" :disabled="!puedeEditar" :aria-pressed="!!negocio.online" @click="toggleOnline">
+          <Icono nombre="globo" :tam="16" /> <span>Ubicación online</span>
+        </button>
+      </div>
+      <!-- Ciudad: solo si el lugar es físico -->
+      <div v-if="esLugar && !negocio.online" class="campo campo--ancho">
+        <span class="etiq">Ciudad</span>
+        <div class="sel">
+          <button class="sel__btn" :disabled="!puedeEditar" @click="abrir('ciudad')">
+            <span>{{ negocio.ciudad }}</span>
+            <svg v-if="puedeEditar" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6" /></svg>
+          </button>
+          <ul v-if="abierto === 'ciudad'" class="sel__lista">
+            <li class="sel__filtro"><input v-model="filtro" placeholder="Buscar ciudad…" aria-label="Buscar ciudad" /></li>
+            <li v-for="c in ciudadesFiltradas" :key="c"><button :class="{ on: c === negocio.ciudad }" @click="elegirCiudad(c)">{{ c }}</button></li>
+          </ul>
         </div>
       </div>
 
@@ -225,6 +223,13 @@ function terminar() {
 .etiq small { font-weight: 500; color: var(--suave); }
 .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .dos--solo { grid-template-columns: 1fr; }
+.fila-cat { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: stretch; }
+.fila-cat__cat { min-width: 0; }
+.fila-cat .sel__btn { height: 100%; min-height: 46px; }
+.online-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 46px; padding: 0 14px; border: 1px solid var(--linea); border-radius: 12px; background: #fff; color: var(--tinta); font-weight: 600; font-size: 14px; white-space: nowrap; cursor: pointer; }
+.online-btn.on { background: var(--primario-50); border-color: var(--primario-200); color: var(--primario-700); }
+.online-btn:disabled { opacity: .6; cursor: default; }
+.sel--off { opacity: .55; pointer-events: none; }
 .campo--ancho { grid-column: 1 / -1; }
 .online-btn.on { background: var(--primario-50); border-color: var(--primario-200); color: var(--primario-700); }
 .estrellas-bloque { justify-items: center; text-align: center; padding: 14px 12px; border-radius: 16px; background: var(--fondo); border: 1px solid var(--linea-suave); }
