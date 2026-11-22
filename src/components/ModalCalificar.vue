@@ -272,8 +272,12 @@ function terminar() {
 .sr { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 /* Celular: popup centrado, arriba para que el teclado no lo tape */
 @media (max-width: 640px) {
-  .velo { place-items: start center; padding: 9dvh 12px 12px; grid-template-columns: minmax(0, 1fr); }
-  .cal { width: 100%; max-width: 420px; border-radius: 18px; max-height: calc(100dvh - 9dvh - 24px); padding: 20px; }
+  .velo { place-items: center; padding: 12px; grid-template-columns: minmax(0, 1fr); }
+  .cal { width: 100%; max-width: 420px; border-radius: 18px; max-height: min(88dvh, 680px); padding: 18px; gap: 12px; }
+  .dos { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .dos .campo { min-width: 0; }
+  .sel__btn { font-size: 14px; padding: 0 10px; }
+  .sel__btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cal::before { content: none; display: none; }
   .velo-enter-from .cal, .velo-leave-to .cal { transform: scale(.95); opacity: 0; }
   .estrellas-xl button { width: 46px; height: 46px; }

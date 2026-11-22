@@ -117,7 +117,8 @@ onUnmounted(() => { window.removeEventListener('keydown', alTeclear); document.d
 .sel__op small { display: block; color: var(--suave); font-size: 12.5px; font-weight: 500; }
 .sel__vacio { color: var(--suave); text-align: center; padding: 14px 0; }
 /* Celular: hoja que sube desde abajo */
-@media (max-width: 860px) { .velo { place-items: end center; padding: 0; } .sel { max-width: none; width: 100%; border-radius: 20px 20px 0 0; max-height: 82dvh; padding-bottom: calc(18px + env(safe-area-inset-bottom)); } }
+/* Popup centrado también en celular (no una hoja desde abajo) */
+@media (max-width: 860px) { .velo { place-items: center; padding: 16px; } .sel { max-width: 420px; width: 100%; border-radius: 18px; max-height: min(80dvh, 620px); padding: 20px; } }
 .sel__cab { display: flex; align-items: center; gap: 10px; }
 .sel__cab h2 { flex: 1; font-size: 19px; font-weight: 800; }
 .sel__atras, .sel__x { flex: none; width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--linea-suave); color: var(--texto); display: grid; place-items: center; cursor: pointer; }

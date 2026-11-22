@@ -173,7 +173,10 @@ const fecha = iso => new Date(iso).toLocaleDateString('es-PE', { day: 'numeric',
 .stats span { padding: 6px 12px; border-radius: 99px; background: var(--fondo); color: var(--suave); font-size: 13.5px; }
 .stats b { color: var(--tinta); font-weight: 800; margin-right: 2px; }
 .quien { flex: 1; min-width: 0; }
-.cab h1 { font-size: 26px; font-weight: 800; }
+.cab h1 { font-size: 26px; font-weight: 800; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bio { overflow-wrap: anywhere; }
+.av { min-width: 0; }
+@media (max-width: 420px) { .cab { gap: 12px; padding: 18px; } .av { width: 60px; height: 60px; font-size: 24px; } .cab h1 { font-size: 22px; } .config { top: 12px; right: 12px; } }
 .cab p { color: var(--suave); }
 .bio { color: var(--texto) !important; margin: 2px 0 4px; }
 .config { position: absolute; top: 16px; right: 16px; width: 40px; height: 40px; border: 0; border-radius: 12px; background: var(--linea-suave); color: var(--texto); display: grid; place-items: center; cursor: pointer; }
@@ -223,7 +226,6 @@ const fecha = iso => new Date(iso).toLocaleDateString('es-PE', { day: 'numeric',
 .nota svg { color: var(--primario); flex: none; margin-top: 2px; }
 
 
-</style>
 /* Publicaciones compactas del perfil */
 .pubs { gap: 0; background: #fff; border: 1px solid var(--linea); border-radius: 16px; overflow: hidden; }
 .pub { display: flex; gap: 14px; padding: 16px; border-bottom: 1px solid var(--linea-suave); cursor: pointer; }
@@ -247,3 +249,4 @@ const fecha = iso => new Date(iso).toLocaleDateString('es-PE', { day: 'numeric',
 .pub__menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; min-width: 220px; display: grid; padding: 6px; background: #fff; border: 1px solid var(--linea); border-radius: 12px; box-shadow: var(--sombra-md); }
 .pub__menu button { text-align: left; border: 0; background: none; padding: 10px 12px; border-radius: 8px; font-size: 14.5px; color: var(--tinta); cursor: pointer; }
 .pub__menu button:hover { background: var(--primario-50); }
+</style>
