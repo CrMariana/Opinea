@@ -219,9 +219,9 @@ const fecha = iso => new Date(iso).toLocaleDateString('es-PE', { day: 'numeric',
 .priv { display: grid; gap: 12px; }
 .nota { display: flex; gap: 8px; align-items: flex-start; color: var(--suave); font-size: 14px; }
 .nota svg { color: var(--primario); flex: none; margin-top: 2px; }
+
+
 </style>
-
-
 /* Publicaciones compactas del perfil */
 .pubs { gap: 0; background: #fff; border: 1px solid var(--linea); border-radius: 16px; overflow: hidden; }
 .pub { display: flex; gap: 14px; padding: 16px; border-bottom: 1px solid var(--linea-suave); cursor: pointer; }

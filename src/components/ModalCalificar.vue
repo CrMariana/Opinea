@@ -4,7 +4,7 @@
 import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import Icono from './Icono.vue'
-import TarjetaCompartir from './TarjetaCompartir.vue'
+import TarjetaPublicada from './TarjetaPublicada.vue'
 import { estado, negocioPorId, agregarResena, crearNegocio, avisar, ciudadActual, modalCalificar, cerrarCalificar, resumen, MAX_OPINION } from '../store.js'
 import { categoriaPorId, CATEGORIAS, CIUDADES } from '../data/categorias.js'
 import { normalizar, analizar } from '../lib/buscar.js'
@@ -164,9 +164,8 @@ function terminar() {
           </div>
         </div>
         <div v-if="esLugar" class="campo">
-          <span class="etiq">Atención</span>
           <button class="sel__btn online-btn" :class="{ on: negocio.online }" :disabled="!puedeEditar" @click="toggleOnline">
-            <Icono nombre="globo" :tam="16" /> <span>{{ negocio.online ? 'Online' : 'Local físico' }}</span>
+            <Icono nombre="globo" :tam="16" /> <span>Ubicación online</span>
           </button>
         </div>
         <div v-if="esLugar && !negocio.online" class="campo campo--ancho">
@@ -212,7 +211,7 @@ function terminar() {
       <button v-if="negocio" class="btn btn-primario btn-lg btn-bloque" :disabled="!puedePublicar" @click="publicar">Publicar opinión</button>
     </div>
     <!-- Tras publicar: popup para compartir la opinión -->
-    <TarjetaCompartir v-if="publicado" :opinion="publicado.r" :negocio="publicado.n" @cerrar="terminar" />
+    <TarjetaPublicada v-if="publicado" :opinion="publicado.r" :negocio="publicado.n" @cerrar="terminar" />
   </div>
 </template>
 

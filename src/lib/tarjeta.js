@@ -93,7 +93,7 @@ async function dibujarLarga(canvas, d) {
   const verMasBase = ultimaBase + LH
   const finCuerpo = truncado ? verMasBase + 20 : ultimaBase + 20
   const finTarjeta = finCuerpo + 40
-  const altoTotal = finTarjeta + 170
+  const altoTotal = finTarjeta + 190
 
   canvas.height = altoTotal
   const ctx = canvas.getContext('2d')
@@ -152,21 +152,14 @@ async function dibujarLarga(canvas, d) {
     ctx.beginPath(); ctx.moveTo(fin, verMasBase - 12); ctx.lineTo(fin + 9, verMasBase - 3); ctx.lineTo(fin + 18, verMasBase - 12); ctx.stroke(); ctx.restore()
   }
 
-  // Logo de Opinea con la pastilla ".app" debajo de la tarjeta
-  const yLogo = finTarjeta + 46, altoLogo = 60
-  ctx.font = `600 34px ${FUENTE}`
-  const anchoApp = ctx.measureText('.app').width + 40
-  let wLogo = 0
-  if (img) wLogo = img.width / img.height * altoLogo
-  const total = wLogo + 16 + anchoApp
-  const xLogo = L / 2 - total / 2
-  if (img) ctx.drawImage(img, xLogo, yLogo, wLogo, altoLogo)
-  const xApp = xLogo + wLogo + 16
-  redondeado(ctx, xApp, yLogo + 4, anchoApp, altoLogo - 8, (altoLogo - 8) / 2)
-  ctx.fillStyle = '#fff'; ctx.fill()
-  ctx.fillStyle = C.tinta; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
-  ctx.fillText('.app', xApp + anchoApp / 2, yLogo + altoLogo / 2 + 1)
-  ctx.textBaseline = 'alphabetic'
+  // Pie: «Opinea.app» (marca en negrita, «.app» en morado), sin logo ni pastilla
+  const yTxt = finTarjeta + 110
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'
+  ctx.font = `800 58px ${FUENTE}`; const wOp = ctx.measureText('Opinea').width
+  ctx.font = `700 58px ${FUENTE}`; const wApp2 = ctx.measureText('.app').width
+  const x0 = L / 2 - (wOp + wApp2) / 2
+  ctx.font = `800 58px ${FUENTE}`; ctx.fillStyle = C.tinta; ctx.fillText('Opinea', x0, yTxt)
+  ctx.font = `700 58px ${FUENTE}`; ctx.fillStyle = C.violeta; ctx.fillText('.app', x0 + wOp, yTxt)
   return canvas
 }
 
