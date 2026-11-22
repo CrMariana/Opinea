@@ -41,8 +41,8 @@ function crear() {
     nombre: consulta.value, categoria: cat.id, sub: a.sub?.id || cat.subcategorias[0].id,
     ciudad: a.ciudad || ciudadActual.value || 'Lima', distrito: ''
   })
-  // Si no se pudo deducir la categoría, el campo dice «Buscar categoría» hasta que la persona elija una
-  negocio.value.categoriaElegida = !!a.categoria
+  // Lo nuevo siempre empieza con «Buscar categoría» (sin sugerencia) hasta que la persona elija una
+  negocio.value.categoriaElegida = false
   q.value = ''
 }
 function cambiarLugar() {
@@ -104,7 +104,7 @@ function publicar() {
   if (!puedePublicar.value) return
   const r = agregarResena(negocio.value.id, {
     estrellas: estrellas.value,
-    texto: texto.value.trim().slice(0, MAX_OPINION) || etiquetas.value[estrellas.value],
+    texto: texto.value.trim().slice(0, MAX_OPINION),
     aspectos: null, foto: fotoData.value, enPerfil: enPerfil.value
   })
   if (r) { avisar('¡Gracias! Tu opinión ayuda a otros'); publicado.value = { r, n: negocio.value } }

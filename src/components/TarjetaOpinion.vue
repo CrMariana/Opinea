@@ -7,13 +7,13 @@ import Icono from './Icono.vue'
 import Nota from './Nota.vue'
 import TarjetaCompartir from './TarjetaCompartir.vue'
 import CompartirOpinion from './CompartirOpinion.vue'
-import { conPunto } from '../lib/texto.js'
+import { conPunto, textoReal } from '../lib/texto.js'
 import { estado, alternarMeGusta, alternarLista, comentar, avisar, alternarEnPerfil, alternarComentarios, CORTE_VER_MAS, CORTE_POPUP } from '../store.js'
 
 // compacta: en el carrusel todas las tarjetas miden lo mismo (4 líneas); lo demás se abre con «Ver más»
 const props = defineProps({ opinion: { type: Object, required: true }, sobre: { type: Object, default: null }, compacta: Boolean })
 const o = computed(() => props.opinion)
-const textoFinal = computed(() => conPunto(o.value.texto))
+const textoFinal = computed(() => conPunto(textoReal(o.value.texto)))
 const verComentarios = ref(false)
 const nuevo = ref('')
 const util = computed(() => estado.meGusta.includes(o.value.id))

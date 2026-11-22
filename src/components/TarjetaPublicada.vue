@@ -5,12 +5,14 @@ import { onMounted, onUnmounted } from 'vue'
 import Icono from './Icono.vue'
 import { avisar } from '../store.js'
 import { categoriaPorId } from '../data/categorias.js'
+import { conPunto, textoReal } from '../lib/texto.js'
 
 const props = defineProps({ opinion: { type: Object, required: true }, negocio: { type: Object, required: true } })
 const emit = defineEmits(['cerrar'])
 
 const cat = categoriaPorId[props.negocio.categoria] || categoriaPorId.vida
 const nota = Number(props.opinion.estrellas).toFixed(1)
+const comentario = conPunto(textoReal(props.opinion.texto))
 // Ciudad del lugar; si es online (o no tiene ciudad, como los temas), no se muestra nada
 const ciudad = !props.negocio.online ? (props.negocio.ciudad || '') : ''
 const enlace = `${location.origin}/negocio/${props.negocio.id}`
@@ -44,6 +46,7 @@ onUnmounted(() => { window.removeEventListener('keydown', alTeclear); document.d
           <b>{{ nota }}</b><span>/5</span>
           <span class="tpub__estrella"><Icono nombre="estrella" :tam="22" :relleno="true" /></span>
         </div>
+        <p v-if="comentario" class="tpub__coment">“{{ comentario }}”</p>
         <p class="tpub__dom"><img src="/logo.svg" alt="Opinea" class="tpub__logo" width="78" height="18" /><span>.app</span></p>
       </div>
       <button class="tpub__compartir" @click="compartir"><Icono nombre="compartirRedes" :tam="15" /> Compartir</button>
@@ -69,6 +72,8 @@ onUnmounted(() => { window.removeEventListener('keydown', alTeclear); document.d
 /* Pie sutil: línea fina y el dominio en gris pequeño */
 .tpub__dom { margin: 0; padding-top: 12px; border-top: 1px solid var(--linea-suave); display: flex; align-items: flex-end; justify-content: center; gap: 2px; }
 .tpub__logo { height: 17px; width: auto; }
+/* Comentario escrito: centrado, máximo 3 líneas */
+.tpub__coment { margin: 0; text-align: center; color: var(--texto); font-size: 14.5px; line-height: 1.45; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .tpub__dom span { color: var(--suave); font-size: 11.5px; font-weight: 600; line-height: 1; padding-bottom: 1px; }
 
 /* Compartir discreto: botón translúcido con borde fino */

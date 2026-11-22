@@ -8,7 +8,7 @@ import TarjetaNegocio from '../components/TarjetaNegocio.vue'
 import Interruptor from '../components/Interruptor.vue'
 import { categoriaPorId } from '../data/categorias.js'
 import { estado, misResenas, negocioPorId, alternarEnPerfil, alternarComentarios, avisar } from '../store.js'
-import { conPunto } from '../lib/texto.js'
+import { conPunto, textoReal } from '../lib/texto.js'
 
 // Menú (⋯) y «Ver más» de cada publicación
 const menuId = ref(null)
@@ -123,6 +123,7 @@ const fecha = iso => new Date(iso).toLocaleDateString('es-PE', { day: 'numeric',
           <div class="pub__cuerpo">
             <div class="pub__cab">
               <RouterLink :to="`/negocio/${n.id}`" class="pub__nombre">{{ n.nombre }}</RouterLink>
+              <div class="pub__estrellas" :aria-label="`${o.estrellas} de 5 estrellas`"><span v-for="i in 5" :key="i" :class="{ on: i <= o.estrellas }">★</span></div>
               <div class="pub__menu-wrap">
                 <button class="pub__puntos" aria-label="Opciones de mi publicación" @click="menuId = menuId === o.id ? null : o.id"><Icono nombre="puntos" :tam="18" /></button>
                 <div v-if="menuId === o.id" class="pub__menu">
@@ -132,9 +133,8 @@ const fecha = iso => new Date(iso).toLocaleDateString('es-PE', { day: 'numeric',
               </div>
             </div>
             <p class="pub__meta">{{ fecha(o.fecha) }} · {{ categoriaPorId[n.categoria]?.nombre }}</p>
-            <div class="pub__estrellas" :aria-label="`${o.estrellas} de 5 estrellas`"><span v-for="i in 5" :key="i" :class="{ on: i <= o.estrellas }">★</span></div>
-            <p v-if="o.texto" class="pub__texto" :class="{ corto: !expandidos[o.id] && o.texto.length > 140 }">{{ conPunto(o.texto) }}</p>
-            <button v-if="o.texto && o.texto.length > 140" class="pub__mas" @click="expandidos[o.id] = !expandidos[o.id]">{{ expandidos[o.id] ? 'Ver menos' : 'Ver más' }}</button>
+            <p v-if="textoReal(o.texto)" class="pub__texto" :class="{ corto: !expandidos[o.id] && textoReal(o.texto).length > 140 }">{{ conPunto(textoReal(o.texto)) }}</p>
+            <button v-if="textoReal(o.texto).length > 140" class="pub__mas" @click="expandidos[o.id] = !expandidos[o.id]">{{ expandidos[o.id] ? 'Ver menos' : 'Ver más' }}</button>
             <small v-if="o.enPerfil === false" class="pub__oculta">Oculta de tu perfil</small>
           </div>
         </article>
@@ -237,7 +237,7 @@ const fecha = iso => new Date(iso).toLocaleDateString('es-PE', { day: 'numeric',
 .pub__cab { display: flex; align-items: center; gap: 8px; }
 .pub__nombre { flex: 1; min-width: 0; font-weight: 700; font-size: 15.5px; color: var(--tinta); overflow-wrap: anywhere; white-space: normal; line-height: 1.3; }
 .pub__meta { color: var(--suave); font-size: 13px; }
-.pub__estrellas { display: flex; gap: 2px; font-size: 16px; color: #d9d9e3; }
+.pub__estrellas { display: flex; gap: 1px; flex: none; font-size: 15px; line-height: 1; color: #d9d9e3; }
 .pub__estrellas .on { color: var(--estrella); }
 .pub__texto { color: var(--texto); font-size: 15px; line-height: 1.45; margin-top: 2px; overflow-wrap: anywhere; }
 .pub__texto.corto { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }

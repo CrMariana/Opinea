@@ -1,7 +1,7 @@
 // Tarjeta "instagrameable" de una opinión (1080×1080, sirve para historias, feed y anuncios en carrusel de Meta).
 // Se dibuja en un canvas: lo que se ve en la vista previa es exactamente la imagen que se descarga.
 import { ICONOS } from './iconos.js'
-import { conPunto } from './texto.js'
+import { conPunto, textoReal } from './texto.js'
 import { categoriaPorId, subcategoria } from '../data/categorias.js'
 
 const L = 1080
@@ -58,7 +58,7 @@ export function datosTarjeta(opinion, negocio) {
     ubicacion: negocio.tipo === 'lugar' ? `${negocio.ciudad}, Perú` : '',
     icono: cat.icono,
     nota: opinion.estrellas,
-    cita: conPunto(opinion.texto)
+    cita: conPunto(textoReal(opinion.texto))
   }
 }
 
@@ -217,7 +217,8 @@ async function dibujarCuadrada(canvas, d) {
   // La opinión entre comillas (máximo 4 líneas)
   // Si el texto no cabe en 3 líneas, la última termina en «Ver más» (morado), como en la referencia
   ctx.font = `600 44px ${FUENTE}`; ctx.fillStyle = C.tinta; ctx.textAlign = 'center'
-  const citaTxt = `“${d.cita.trim()}”`
+  // Sin comentario escrito, no se dibujan comillas vacías
+  const citaTxt = d.cita.trim() ? `“${d.cita.trim()}”` : ''
   const completas = lineas(ctx, citaTxt, W - 170, Infinity)
   const ls = lineas(ctx, citaTxt, W - 170, 3)
   const hayMas = completas.length > 3
