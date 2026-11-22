@@ -75,7 +75,7 @@ const fecha = iso => new Date(iso).toLocaleDateString('es-PE', { day: 'numeric',
     <section class="cab" :class="{ 'cab--form': configurando }">
       <span v-if="!configurando" class="av"><img v-if="estado.usuario?.foto" :src="estado.usuario.foto" alt="Foto de perfil" /><template v-else>{{ inicial }}</template></span>
       <div v-if="estado.usuario && !configurando" class="quien">
-        <h1>{{ estado.usuario.nombre }}<template v-if="estado.usuario.apellido"> {{ estado.usuario.apellido }}</template></h1>
+        <h1>{{ estado.usuario.nombre }}<span v-if="estado.usuario.apellido">&nbsp;{{ estado.usuario.apellido }}</span></h1>
         <p v-if="estado.usuario.bio" class="bio">{{ estado.usuario.bio }}</p>
       </div>
       <form v-else class="nombre" @submit.prevent="guardar">
@@ -141,7 +141,8 @@ const fecha = iso => new Date(iso).toLocaleDateString('es-PE', { day: 'numeric',
       </div>
       <div v-else class="vacio">
         <Icono nombre="estrella" :tam="36" />
-        <p>Todavía no has opinado de nada.</p>
+        <p><b>0 opiniones</b></p>
+        <p class="vacio__txt">Todavía no has opinado de nada.</p>
         <RouterLink to="/calificar" class="btn btn-primario">Dar mi primera opinión</RouterLink>
       </div>
     </div>
@@ -213,6 +214,7 @@ const fecha = iso => new Date(iso).toLocaleDateString('es-PE', { day: 'numeric',
 /* Pestañas adaptables: en celular el contador baja a su propia línea */
 @media (max-width: 640px) { .conteo { width: 100%; margin: 0; white-space: normal; } }
 .conteo b { color: var(--tinta); }
+.vacio__txt { color: var(--suave); }
 .ojo:hover { filter: brightness(.96); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
 .vacio { display: grid; justify-items: center; gap: 12px; padding: 40px 20px; text-align: center; color: var(--suave); background: #fff; border-radius: 12px; border: 1px solid var(--linea); }

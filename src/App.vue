@@ -101,7 +101,6 @@ const nav = [
   </footer>
 
 
-  <InstalarApp />
 
   <Transition name="velo"><ModalCalificar v-if="modalCalificar.abierto" /></Transition>
 
