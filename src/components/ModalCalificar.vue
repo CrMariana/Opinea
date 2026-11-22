@@ -41,6 +41,8 @@ function crear() {
     nombre: consulta.value, categoria: cat.id, sub: a.sub?.id || cat.subcategorias[0].id,
     ciudad: a.ciudad || ciudadActual.value || 'Lima', distrito: ''
   })
+  // Si no se pudo deducir la categoría, el campo dice «Buscar categoría» hasta que la persona elija una
+  negocio.value.categoriaElegida = !!a.categoria
   q.value = ''
 }
 function cambiarLugar() {
@@ -63,6 +65,7 @@ function toggleOnline() { negocio.value.online = !negocio.value.online; abierto.
 function cambiarCategoria(id) {
   const c = categoriaPorId[id]
   negocio.value.categoria = c.id
+  negocio.value.categoriaElegida = true
   negocio.value.tipo = c.tipo
   negocio.value.sub = c.subcategorias[0].id
 }
@@ -79,7 +82,7 @@ const texto = ref('')
 const fotoData = ref('')
 const enPerfil = ref(estado.mostrarEnPerfilPorDefecto)
 const restantes = computed(() => MAX_OPINION - texto.value.length)
-const puedePublicar = computed(() => !!negocio.value && estrellas.value > 0)
+const puedePublicar = computed(() => !!negocio.value && estrellas.value > 0 && negocio.value.categoriaElegida !== false)
 
 function cargarFoto(e) {
   const archivo = e.target.files?.[0]
@@ -151,7 +154,7 @@ function terminar() {
           <span class="etiq">Categoría</span>
           <div class="sel">
             <button class="sel__btn" :disabled="!puedeEditar" @click="abrir('cat')">
-              <Icono :nombre="catSel.icono" :tam="16" /> <span>{{ catSel.nombre }}</span>
+              <Icono :nombre="negocio.categoriaElegida === false ? 'buscar' : catSel.icono" :tam="16" /> <span>{{ negocio.categoriaElegida === false ? 'Buscar categoría' : catSel.nombre }}</span>
               <svg v-if="puedeEditar" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6" /></svg>
             </button>
             <ul v-if="abierto === 'cat'" class="sel__lista">
@@ -183,13 +186,11 @@ function terminar() {
 
       <!-- Calificación: bloque central, protagonista -->
       <div v-if="negocio" class="campo estrellas-bloque">
-        <span class="etiq">Calificación</span>
         <div class="estrellas-xl" @mouseleave="hover = 0">
           <button v-for="i in 5" :key="i" :aria-label="`${i} estrellas`" :class="{ on: i <= (hover || estrellas) }" @mouseenter="hover = i" @click="estrellas = i">
             <svg viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.7 6.3.9-4.6 4.4 1.1 6.2L12 17l-5.6 3 1.1-6.2L2.9 9.4l6.3-.9z" /></svg>
           </button>
         </div>
-        <p class="etq-nota">{{ etiquetas[hover || estrellas] || 'Toca una estrella' }}</p>
       </div>
 
       <!-- Opinión (opcional) y foto -->
