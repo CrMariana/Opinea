@@ -12,6 +12,29 @@ const pais = ref(null)
 const depto = ref(null)
 
 const departamentos = computed(() => pais.value?.departamentos || [])
+// Búsqueda: cualquier departamento o distrito del país (y el país), sin importar tildes ni mayúsculas
+const q = ref('')
+const norm = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+const resultados = computed(() => {
+  const t = norm(q.value.trim())
+  if (!t) return []
+  const out = []
+  PAISES.forEach(p => {
+    if (norm(p.nombre).includes(t)) out.push({ key: 'p' + p.id, texto: p.nombre, sub: 'País', tipo: 'pais', pais: p })
+    p.departamentos.forEach(d => {
+      if (norm(d.nombre).includes(t)) out.push({ key: 'd' + d.nombre, texto: d.nombre, sub: 'Departamento', tipo: 'depto', depto: d })
+      d.distritos.forEach(di => {
+        if (norm(di).includes(t)) out.push({ key: 'di' + d.nombre + di, texto: di, sub: d.nombre, tipo: 'distrito', depto: d, distrito: di })
+      })
+    })
+  })
+  return out.slice(0, 40)
+})
+function elegirResultado(r) {
+  if (r.tipo === 'pais') return confirmar({ ciudad: '', etiqueta: r.texto })
+  if (r.tipo === 'depto') return confirmar({ ciudad: r.depto.ciudad, etiqueta: r.depto.nombre })
+  return confirmar({ ciudad: r.depto.ciudad, etiqueta: `${r.distrito}, ${r.depto.nombre}` })
+}
 
 function elegirPais(p) { pais.value = p; paso.value = 'departamento' }
 function elegirDepto(d) {
@@ -29,6 +52,7 @@ function confirmar(opciones) {
   emit('cerrar')
 }
 function atras() {
+  q.value = ''
   if (paso.value === 'distrito') paso.value = 'departamento'
   else if (paso.value === 'departamento') paso.value = 'pais'
 }
@@ -49,8 +73,21 @@ onUnmounted(() => { window.removeEventListener('keydown', alTeclear); document.d
         <button class="sel__x" aria-label="Cerrar" @click="emit('cerrar')"><Icono nombre="cerrar" :tam="16" /></button>
       </div>
 
+      <div class="sel__busca">
+        <Icono nombre="buscar" :tam="16" />
+        <input v-model="q" :placeholder="paso === 'pais' ? 'Buscar ubicación' : 'Buscar ' + (paso === 'departamento' ? 'departamento' : 'distrito')" aria-label="Buscar ubicación" />
+      </div>
+
+      <!-- Búsqueda global: departamentos y distritos que coinciden -->
+      <ul v-if="q.trim()" class="sel__lista">
+        <li v-for="r in resultados" :key="r.key">
+          <button class="sel__op" @click="elegirResultado(r)"><span>{{ r.texto }}</span><small>{{ r.sub }}</small></button>
+        </li>
+        <li v-if="!resultados.length" class="sel__vacio">Sin resultados para "{{ q }}"</li>
+      </ul>
+
       <!-- País -->
-      <ul v-if="paso === 'pais'" class="sel__lista">
+      <ul v-else-if="paso === 'pais'" class="sel__lista">
         <li v-for="p in PAISES" :key="p.id"><button class="sel__op" @click="elegirPais(p)"><span>{{ p.nombre }}</span><Icono nombre="der" :tam="16" /></button></li>
       </ul>
 
@@ -74,7 +111,13 @@ onUnmounted(() => { window.removeEventListener('keydown', alTeclear); document.d
 </template>
 
 <style scoped>
-.sel { max-width: 440px; display: grid; gap: 12px; grid-template-rows: auto 1fr; max-height: min(80dvh, 620px); }
+.sel { max-width: 440px; display: grid; gap: 12px; grid-template-rows: auto auto 1fr; max-height: min(80dvh, 620px); }
+.sel__busca { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; border: 1px solid var(--linea); border-radius: 12px; color: var(--suave); }
+.sel__busca input { flex: 1; min-width: 0; border: 0; outline: 0; font: inherit; font-size: 15px; color: var(--tinta); background: transparent; }
+.sel__op small { display: block; color: var(--suave); font-size: 12.5px; font-weight: 500; }
+.sel__vacio { color: var(--suave); text-align: center; padding: 14px 0; }
+/* Celular: hoja que sube desde abajo */
+@media (max-width: 860px) { .velo { place-items: end center; padding: 0; } .sel { max-width: none; width: 100%; border-radius: 20px 20px 0 0; max-height: 82dvh; padding-bottom: calc(18px + env(safe-area-inset-bottom)); } }
 .sel__cab { display: flex; align-items: center; gap: 10px; }
 .sel__cab h2 { flex: 1; font-size: 19px; font-weight: 800; }
 .sel__atras, .sel__x { flex: none; width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--linea-suave); color: var(--texto); display: grid; place-items: center; cursor: pointer; }
