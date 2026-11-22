@@ -12,6 +12,7 @@ const emit = defineEmits(['cerrar'])
 const cat = categoriaPorId[props.negocio.categoria] || categoriaPorId.vida
 const nota = Number(props.opinion.estrellas).toFixed(1)
 const enlace = `${location.origin}/negocio/${props.negocio.id}`
+const dominio = location.host
 
 async function compartir() {
   try { await navigator.share({ title: props.negocio.nombre, text: `Mira esta opinión en Opinea`, url: enlace }); } catch { /* cancelado */ }
@@ -32,7 +33,7 @@ onUnmounted(() => { window.removeEventListener('keydown', alTeclear); document.d
 
 <template>
   <div class="velo" @click.self="emit('cerrar')">
-    <div class="hoja pub" role="dialog" aria-modal="true" aria-label="Opinión publicada">
+    <div class="hoja tpub" role="dialog" aria-modal="true" aria-label="Opinión publicada">
       <button class="pub__x" aria-label="Cerrar" @click="emit('cerrar')"><Icono nombre="cerrar" :tam="16" /></button>
 
       <div class="pub__card">
@@ -45,7 +46,7 @@ onUnmounted(() => { window.removeEventListener('keydown', alTeclear); document.d
         </div>
         <div class="pub__nota"><b>{{ nota }}</b><span>/5</span><Icono nombre="estrella" :tam="30" :relleno="true" class="pub__estrella" /></div>
         <hr class="pub__linea" />
-        <p class="pub__dom">{{ location.host }}</p>
+        <p class="pub__dom">{{ dominio }}</p>
       </div>
 
       <div class="pub__acc">
@@ -58,21 +59,21 @@ onUnmounted(() => { window.removeEventListener('keydown', alTeclear); document.d
 </template>
 
 <style scoped>
-.pub { position: relative; max-width: 380px; display: grid; justify-items: center; gap: 18px; padding: 28px 22px 22px; }
-.pub__x { position: absolute; top: 14px; right: 14px; width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--linea-suave); display: grid; place-items: center; cursor: pointer; }
-.pub__card { width: 100%; padding: 22px 22px 18px; border: 1px solid var(--linea); border-radius: 20px; background: #fff; box-shadow: var(--sombra-sm); display: grid; gap: 14px; }
-.pub__cab { display: flex; align-items: center; gap: 14px; }
-.pub__ic { width: 52px; height: 52px; flex: none; border-radius: 14px; display: grid; place-items: center; }
-.pub__txt { display: grid; min-width: 0; }
-.pub__txt strong { font-size: 18px; font-weight: 800; color: var(--tinta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pub__txt small { color: var(--suave); font-size: 14px; }
-.pub__nota { display: flex; align-items: center; justify-content: center; gap: 6px; }
-.pub__nota b { font-size: 56px; font-weight: 800; line-height: 1; color: var(--tinta); }
-.pub__nota span { font-size: 22px; color: var(--suave); font-weight: 500; }
-.pub__estrella { color: var(--estrella); margin-left: 4px; }
-.pub__linea { border: 0; border-top: 1px solid var(--linea); margin: 0; }
-.pub__dom { text-align: center; color: var(--suave); font-size: 13.5px; }
-.pub__acc { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.pub__op { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 16px; border: 1px solid var(--linea); border-radius: 99px; background: #fff; color: var(--suave); font-weight: 600; font-size: 13.5px; cursor: pointer; }
-.pub__op:hover { background: var(--primario-50); color: var(--primario-700); border-color: var(--primario-200); }
+.tpub { position: relative; max-width: 380px; display: grid; justify-items: center; gap: 18px; padding: 28px 22px 22px; }
+.tpub__x { position: absolute; top: 14px; right: 14px; width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--linea-suave); display: grid; place-items: center; cursor: pointer; }
+.tpub__card { width: 100%; padding: 22px 22px 18px; border: 1px solid var(--linea); border-radius: 20px; background: #fff; box-shadow: var(--sombra-sm); display: grid; gap: 14px; }
+.tpub__cab { display: flex; align-items: center; gap: 14px; }
+.tpub__ic { width: 52px; height: 52px; flex: none; border-radius: 14px; display: grid; place-items: center; }
+.tpub__txt { display: grid; min-width: 0; }
+.tpub__txt strong { font-size: 18px; font-weight: 800; color: var(--tinta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tpub__txt small { color: var(--suave); font-size: 14px; }
+.tpub__nota { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.tpub__nota b { font-size: 56px; font-weight: 800; line-height: 1; color: var(--tinta); }
+.tpub__nota span { font-size: 22px; color: var(--suave); font-weight: 500; }
+.tpub__estrella { color: var(--estrella); margin-left: 4px; }
+.tpub__linea { border: 0; border-top: 1px solid var(--linea); margin: 0; }
+.tpub__dom { text-align: center; color: var(--suave); font-size: 13.5px; }
+.tpub__acc { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.tpub__op { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 16px; border: 1px solid var(--linea); border-radius: 99px; background: #fff; color: var(--suave); font-weight: 600; font-size: 13.5px; cursor: pointer; }
+.tpub__op:hover { background: var(--primario-50); color: var(--primario-700); border-color: var(--primario-200); }
 </style>

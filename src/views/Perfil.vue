@@ -172,8 +172,8 @@ const fecha = iso => new Date(iso).toLocaleDateString('es-PE', { day: 'numeric',
 .stats { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .stats span { padding: 6px 12px; border-radius: 99px; background: var(--fondo); color: var(--suave); font-size: 13.5px; }
 .stats b { color: var(--tinta); font-weight: 800; margin-right: 2px; }
-.quien { flex: 1; min-width: 0; }
-.cab h1 { font-size: 26px; font-weight: 800; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quien { flex: 1; min-width: 0; padding-right: 48px; }
+.cab h1 { font-size: 26px; font-weight: 800; min-width: 0; overflow-wrap: anywhere; line-height: 1.15; }
 .bio { overflow-wrap: anywhere; }
 .av { min-width: 0; }
 @media (max-width: 420px) { .cab { gap: 12px; padding: 18px; } .av { width: 60px; height: 60px; font-size: 24px; } .cab h1 { font-size: 22px; } .config { top: 12px; right: 12px; } }
@@ -227,15 +227,15 @@ const fecha = iso => new Date(iso).toLocaleDateString('es-PE', { day: 'numeric',
 
 
 /* Publicaciones compactas del perfil */
-.pubs { gap: 0; background: #fff; border: 1px solid var(--linea); border-radius: 16px; overflow: hidden; }
-.pub { display: flex; gap: 14px; padding: 16px; border-bottom: 1px solid var(--linea-suave); cursor: pointer; }
+.pubs { display: grid; gap: 12px; }
+.pub { display: flex; gap: 14px; padding: 16px; background: #fff; border: 1px solid var(--linea); border-radius: 18px; box-shadow: var(--sombra-sm); cursor: pointer; }
 .pub:hover { background: var(--fondo); }
-.pub:last-child { border-bottom: 0; }
+
 .pub.oculta { opacity: .65; }
 .pub__ic { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; }
 .pub__cuerpo { flex: 1; min-width: 0; display: grid; gap: 4px; }
 .pub__cab { display: flex; align-items: center; gap: 8px; }
-.pub__nombre { flex: 1; min-width: 0; font-weight: 700; font-size: 15.5px; color: var(--tinta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pub__nombre { flex: 1; min-width: 0; font-weight: 700; font-size: 15.5px; color: var(--tinta); overflow-wrap: anywhere; white-space: normal; line-height: 1.3; }
 .pub__meta { color: var(--suave); font-size: 13px; }
 .pub__estrellas { display: flex; gap: 2px; font-size: 16px; color: #d9d9e3; }
 .pub__estrellas .on { color: var(--estrella); }

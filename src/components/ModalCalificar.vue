@@ -150,8 +150,7 @@ function terminar() {
 
       <!-- Categoría y ciudad (aparecen al elegir el lugar) -->
       <div v-if="negocio" class="dos" :class="{ 'dos--solo': !esLugar }">
-        <div class="campo">
-          <span class="etiq">Categoría</span>
+        <div class="campo campo--ancho">
           <div class="sel">
             <button class="sel__btn" :disabled="!puedeEditar" @click="abrir('cat')">
               <Icono :nombre="negocio.categoriaElegida === false ? 'buscar' : catSel.icono" :tam="16" /> <span>{{ negocio.categoriaElegida === false ? 'Buscar categoría' : catSel.nombre }}</span>
@@ -185,7 +184,6 @@ function terminar() {
 
       <!-- Calificación: bloque central, protagonista -->
       <div v-if="negocio" class="campo estrellas-bloque">
-        <span class="etiq">Calificación</span>
         <div class="estrellas-xl" @mouseleave="hover = 0">
           <button v-for="i in 5" :key="i" :aria-label="`${i} estrellas`" :class="{ on: i <= (hover || estrellas) }" @mouseenter="hover = i" @click="estrellas = i">
             <svg viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.7 6.3.9-4.6 4.4 1.1 6.2L12 17l-5.6 3 1.1-6.2L2.9 9.4l6.3-.9z" /></svg>
