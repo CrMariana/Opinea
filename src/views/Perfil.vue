@@ -123,7 +123,10 @@ const fecha = iso => new Date(iso).toLocaleDateString('es-PE', { day: 'numeric',
           <div class="pub__cuerpo">
             <div class="pub__cab">
               <RouterLink :to="`/negocio/${n.id}`" class="pub__nombre">{{ n.nombre }}</RouterLink>
-              <div class="pub__estrellas" :aria-label="`${o.estrellas} de 5 estrellas`"><span v-for="i in 5" :key="i" :class="{ on: i <= o.estrellas }">★</span></div>
+              <div class="pub__puntaje" :aria-label="`${o.estrellas} de 5 estrellas`">
+                <div class="pub__estrellas" aria-hidden="true"><span v-for="i in 5" :key="i" :class="{ on: i <= o.estrellas }">★</span></div>
+                <b class="pub__num">{{ o.estrellas }}</b>
+              </div>
               <div class="pub__menu-wrap">
                 <button class="pub__puntos" aria-label="Opciones de mi publicación" @click="menuId = menuId === o.id ? null : o.id"><Icono nombre="puntos" :tam="18" /></button>
                 <div v-if="menuId === o.id" class="pub__menu">
@@ -234,10 +237,13 @@ const fecha = iso => new Date(iso).toLocaleDateString('es-PE', { day: 'numeric',
 .pub.oculta { opacity: .65; }
 .pub__ic { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; }
 .pub__cuerpo { flex: 1; min-width: 0; display: grid; gap: 4px; }
-.pub__cab { display: flex; align-items: center; gap: 8px; }
+.pub__cab { display: flex; align-items: flex-start; gap: 8px; }
 .pub__nombre { flex: 1; min-width: 0; font-weight: 700; font-size: 15.5px; color: var(--tinta); overflow-wrap: anywhere; white-space: normal; line-height: 1.3; }
 .pub__meta { color: var(--suave); font-size: 13px; }
 .pub__estrellas { display: flex; gap: 1px; flex: none; font-size: 15px; line-height: 1; color: #d9d9e3; }
+/* Puntaje: estrellas y debajo el número, alineados a la derecha */
+.pub__puntaje { flex: none; display: grid; justify-items: end; gap: 4px; align-self: flex-start; }
+.pub__num { font-size: 18px; font-weight: 800; line-height: 1; color: var(--tinta); }
 .pub__estrellas .on { color: var(--estrella); }
 .pub__texto { color: var(--texto); font-size: 15px; line-height: 1.45; margin-top: 2px; overflow-wrap: anywhere; }
 .pub__texto.corto { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
