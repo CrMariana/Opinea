@@ -2,7 +2,7 @@
 // Opinión en formato minimalista: autor, fecha, nota y acciones (útil, comentarios, guardar, compartir como imagen).
 // Texto largo (pedido del CEO): hasta CORTE_VER_MAS se ve completo; hasta CORTE_POPUP se abre con «Ver más»;
 // si es más largo, «Leer opinión completa» abre un popup. Nunca es infinito: el máximo es MAX_OPINION.
-import { ref, computed, watch, nextTick, onUnmounted } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import Icono from './Icono.vue'
 import Nota from './Nota.vue'
 import TarjetaCompartir from './TarjetaCompartir.vue'
@@ -40,10 +40,24 @@ const deAutor = computed(() => {
 // Texto largo
 const largo = computed(() => o.value.texto.length <= CORTE_VER_MAS ? 'corto' : o.value.texto.length <= CORTE_POPUP ? 'medio' : 'largo')
 const expandido = ref(false)
+// «Ver más»: se muestra solo si el texto no cabe en 2 líneas (se mide en pantalla, sirve para cualquier ancho)
+const txtEl = ref(null)
+const desborda = ref(false)
+function medir() { const el = txtEl.value; if (el && !expandido.value) desborda.value = el.scrollHeight > el.clientHeight + 1 }
+// Textos muy largos se leen en el popup; los demás se despliegan en la misma tarjeta
+function verMas() {
+  if (!expandido.value && o.value.texto.length > CORTE_POPUP) { verCompleta.value = true; return }
+  expandido.value = !expandido.value
+  if (!expandido.value) nextTick(medir)
+}
+onMounted(() => { nextTick(medir); window.addEventListener('resize', medir) })
+onUnmounted(() => window.removeEventListener('resize', medir))
+watch(() => o.value.texto, () => nextTick(medir))
 const verCompleta = ref(false)
 const resumido = computed(() => {
   const t = o.value.texto.slice(0, CORTE_VER_MAS - 40)
-  return t.slice(0, t.lastIndexOf(' ')).replace(/[.,;:]$/, '') + '…'
+  const corte = t.lastIndexOf(' ') > 0 ? t.slice(0, t.lastIndexOf(' ')) : t
+  return corte.replace(/[.,;:]$/, '') + '…'
 })
 // Foto: se ve con «Ver foto» en un popup, no ocupa espacio en el feed (pedido del CEO)
 const verFoto = ref(false)
@@ -116,16 +130,11 @@ function guardar() {
     </div>
 
     <RouterLink v-if="sobre" :to="`/negocio/${sobre.id}`" class="op__sobre">sobre <b>{{ sobre.nombre }}</b></RouterLink>
-    <template v-if="compacta">
-      <p class="op__txt clamp">{{ textoFinal }}</p>
-      <div class="op__masw"><button v-if="o.texto.length > 150" class="op__mas" @click="verCompleta = true">Ver más</button></div>
-    </template>
-    <p v-else class="op__txt">
-      <template v-if="largo === 'corto' || expandido">{{ textoFinal }}</template>
-      <template v-else>{{ resumido }}</template>
-      <button v-if="largo === 'medio'" class="op__mas" :aria-expanded="expandido" @click="expandido = !expandido">{{ expandido ? 'Ver menos' : 'Ver más' }}</button>
-      <button v-else-if="largo === 'largo'" class="op__mas" @click="verCompleta = true">Leer opinión completa</button>
-    </p>
+    <!-- Texto: siempre 2 líneas como máximo para que todas las tarjetas midan lo mismo; si no cabe, «Ver más» -->
+    <p ref="txtEl" class="op__txt" :class="{ clamp: !expandido }">{{ textoFinal }}</p>
+    <div class="op__masw">
+      <button v-if="desborda || expandido" class="op__mas" :aria-expanded="expandido" @click="verMas">{{ expandido ? 'Ver menos' : 'Ver más' }}</button>
+    </div>
     <button v-if="o.foto" class="op__verfoto" @click="verFoto = true"><Icono nombre="imagen" :tam="16" /> Ver foto</button>
 
     <div class="op__acc">
@@ -288,9 +297,10 @@ function guardar() {
 .op__tu { font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 5px; background: var(--primario-50); color: var(--primario); }
 .op__sobre { font-size: 13px; color: var(--suave); }
 .op__sobre b { color: var(--tinta); font-weight: 600; }
-.op__txt { font-size: 15.5px; color: var(--tinta); line-height: 1.45; }
+.op__txt { font-size: 15.5px; color: var(--tinta); line-height: 1.45; overflow-wrap: anywhere; }
 /* Carrusel: texto de 4 líneas fijas para que todas las tarjetas midan lo mismo */
-.op__txt.clamp { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; min-height: calc(4 * 1.45em); margin: 0; }
+.op__txt { min-height: calc(2 * 1.45em); margin: 0; }
+.op__txt.clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .op__masw { min-height: 26px; }
 .op__verfoto { justify-self: start; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--linea); background: #fff; color: var(--primario-700); font-weight: 600; font-size: 14px; cursor: pointer; }
 .op__verfoto:hover { border-color: var(--primario-200); background: var(--primario-50); }
@@ -322,7 +332,7 @@ function guardar() {
 .op__menu-lista svg { color: var(--primario); flex: none; }
 .op__img { color: var(--tenue) !important; margin-left: auto !important; }
 .op__img.solo { margin-left: 0 !important; }
-.op__mas { display: inline; border: 0; background: none; padding: 0 0 0 4px; font: inherit; font-weight: 600; color: var(--primario); cursor: pointer; }
+.op__mas { display: inline; border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--primario); cursor: pointer; }
 .op__mas:hover { text-decoration: underline; }
 .larga { display: grid; gap: 10px; max-width: 560px; max-height: min(82dvh, 680px); grid-template-rows: auto auto 1fr; }
 .larga h2 { display: flex; align-items: center; gap: 10px; font-size: 18px; }
@@ -347,4 +357,6 @@ function guardar() {
 .com__ver:hover { text-decoration: underline; }
 .com__av--vacio { background: transparent; }
 .com__sobre { color: var(--suave); font-size: 12.5px; }
+/* Palabras muy largas (sin espacios) se parten y no se salen de la tarjeta */
+.op p, .larga__txt, .com__op p, .com__item p { overflow-wrap: anywhere; }
 </style>

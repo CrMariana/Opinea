@@ -239,8 +239,9 @@ const ciudadesVisibles = computed(() => CIUDADES.filter(c => base.value.lista.so
 
 .layout { display: block; }
 .res { min-width: 0; }
-.filtros { position: fixed; z-index: 110; top: 0; right: 0; bottom: 0; width: min(380px, 100%); background: #fff; padding: 20px; display: grid; align-content: start; gap: 18px; overflow-y: auto; box-shadow: var(--sombra-lg); transform: translateX(105%); visibility: hidden; transition: transform .25s cubic-bezier(.2,.8,.2,1), visibility 0s .25s; }
-.filtros.abierto { transform: none; visibility: visible; transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+/* Filtros: popup centrado en web y celular (sin paneles laterales ni hojas desde abajo) */
+.filtros { position: fixed; z-index: 110; top: 50%; left: 50%; width: min(420px, calc(100% - 32px)); max-height: min(86dvh, 680px); background: #fff; padding: 20px; border-radius: 18px; display: grid; align-content: start; gap: 18px; overflow-y: auto; box-shadow: var(--sombra-lg); transform: translate(-50%, -50%) scale(.96); opacity: 0; visibility: hidden; transition: transform .2s ease, opacity .2s ease, visibility 0s .2s; }
+.filtros.abierto { transform: translate(-50%, -50%); opacity: 1; visibility: visible; transition: transform .2s ease, opacity .2s ease; }
 /* En pantallas de escritorio el cajón cerrado no ocupa lugar (si no, la página se mueve a los lados) */
 @media (min-width: 861px) { .filtros:not(.abierto) { display: none; } }
 .velo { z-index: 105; }
@@ -267,8 +268,6 @@ const ciudadesVisibles = computed(() => CIUDADES.filter(c => base.value.lista.so
 .vacio__acc { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
 
 @media (max-width: 860px) {
-  .filtros { top: auto; left: 0; width: auto; max-height: 82dvh; border-radius: 20px 20px 0 0; transform: translateY(105%); padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
-  .filtros.abierto { transform: none; }
   .intencion { padding: 12px 14px; gap: 12px; margin-bottom: 12px; }
   .intencion__ic { width: 42px; height: 42px; border-radius: 12px; }
   .intencion p { display: none; }

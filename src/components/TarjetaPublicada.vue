@@ -43,7 +43,7 @@ onUnmounted(() => { window.removeEventListener('keydown', alTeclear); document.d
           <b>{{ nota }}</b><span>/5</span>
           <span class="tpub__estrella"><Icono nombre="estrella" :tam="22" :relleno="true" /></span>
         </div>
-        <img src="/logo.svg" alt="Opinea" class="tpub__logo" width="96" height="22" />
+        <p class="tpub__dom"><img src="/logo.svg" alt="Opinea" class="tpub__logo" width="78" height="18" /><span>.app</span></p>
       </div>
       <button class="tpub__compartir" @click="compartir"><Icono nombre="compartirRedes" :tam="18" /> Compartir</button>
     </div>
@@ -62,12 +62,16 @@ onUnmounted(() => { window.removeEventListener('keydown', alTeclear); document.d
 .tpub__txt { display: grid; min-width: 0; }
 .tpub__txt strong { font-size: 17px; font-weight: 800; color: var(--tinta); overflow-wrap: anywhere; line-height: 1.25; }
 .tpub__txt small { color: var(--suave); font-size: 13.5px; }
-.tpub__nota { display: flex; align-items: center; justify-content: center; gap: 6px; padding-top: 12px; border-top: 1px solid var(--linea-suave); }
+.tpub__nota { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 0 2px; }
 .tpub__nota b { font-size: 46px; font-weight: 800; line-height: 1; color: var(--tinta); letter-spacing: -.02em; }
 .tpub__nota > span:not(.tpub__estrella) { font-size: 18px; color: var(--suave); font-weight: 600; align-self: flex-end; padding-bottom: 6px; }
 .tpub__estrella { width: 38px; height: 38px; margin-left: 6px; border-radius: 12px; display: grid; place-items: center; background: #fff4dc; color: var(--estrella); }
-.tpub__logo { justify-self: center; height: 20px; width: auto; }
+/* Pie sutil: línea fina y el dominio en gris pequeño */
+.tpub__dom { margin: 0; padding-top: 12px; border-top: 1px solid var(--linea-suave); display: flex; align-items: flex-end; justify-content: center; gap: 2px; }
+.tpub__logo { height: 17px; width: auto; }
+.tpub__dom span { color: var(--suave); font-size: 11.5px; font-weight: 600; line-height: 1; padding-bottom: 1px; }
 
-.tpub__compartir { display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 28px; border: 0; border-radius: 99px; background: var(--primario); color: #fff; font-weight: 700; font-size: 15.5px; cursor: pointer; box-shadow: 0 12px 26px -12px rgba(97, 20, 240, .7); }
-.tpub__compartir:hover { background: var(--primario-700); }
+/* Compartir discreto: botón translúcido con borde fino */
+.tpub__compartir { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 18px; border: 1px solid rgba(255, 255, 255, .55); border-radius: 99px; background: rgba(255, 255, 255, .22); color: #fff; font-weight: 600; font-size: 14px; cursor: pointer; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.tpub__compartir:hover { background: rgba(255, 255, 255, .34); }
 </style>

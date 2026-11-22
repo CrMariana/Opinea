@@ -140,10 +140,9 @@ select.input { cursor: pointer; }
 .velo-enter-from, .velo-leave-to { opacity: 0; }
 .velo-enter-from .hoja, .velo-leave-to .hoja { transform: scale(.95); opacity: 0; }
 @media (max-width: 640px) {
-  .velo { place-items: end center; padding: 0; }
-  .hoja { max-width: none; border-radius: 20px 20px 0 0; padding: 20px 20px calc(20px + env(safe-area-inset-bottom)); }
-  .hoja::before { content: ''; display: block; width: 40px; height: 4px; border-radius: 99px; background: var(--linea); margin: -6px auto 16px; }
-  .velo-enter-from .hoja, .velo-leave-to .hoja { transform: translateY(40px); }
+  /* Todo es popup centrado (nunca hoja desde abajo) */
+  .velo { place-items: center; padding: 16px; }
+  .hoja { max-width: 420px; border-radius: 18px; padding: 20px; max-height: calc(100dvh - 32px); overflow-y: auto; }
 }
 
 /* Utilidades */

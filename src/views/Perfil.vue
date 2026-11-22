@@ -239,7 +239,7 @@ const fecha = iso => new Date(iso).toLocaleDateString('es-PE', { day: 'numeric',
 .pub__meta { color: var(--suave); font-size: 13px; }
 .pub__estrellas { display: flex; gap: 2px; font-size: 16px; color: #d9d9e3; }
 .pub__estrellas .on { color: var(--estrella); }
-.pub__texto { color: var(--texto); font-size: 15px; line-height: 1.45; margin-top: 2px; }
+.pub__texto { color: var(--texto); font-size: 15px; line-height: 1.45; margin-top: 2px; overflow-wrap: anywhere; }
 .pub__texto.corto { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .pub__mas { justify-self: start; border: 0; background: none; padding: 0; color: var(--primario); font-weight: 700; font-size: 14px; cursor: pointer; }
 .pub__oculta { color: var(--suave); font-weight: 600; }
