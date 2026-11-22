@@ -135,7 +135,7 @@ const fecha = iso => new Date(iso).toLocaleDateString('es-PE', { day: 'numeric',
                 </div>
               </div>
             </div>
-            <p class="pub__meta">{{ fecha(o.fecha) }} · {{ categoriaPorId[n.categoria]?.nombre }}</p>
+            <p class="pub__meta">{{ categoriaPorId[n.categoria]?.nombre }} · {{ fecha(o.fecha) }}</p>
             <p v-if="textoReal(o.texto)" class="pub__texto" :class="{ corto: !expandidos[o.id] && textoReal(o.texto).length > 140 }">{{ conPunto(textoReal(o.texto)) }}</p>
             <button v-if="textoReal(o.texto).length > 140" class="pub__mas" @click="expandidos[o.id] = !expandidos[o.id]">{{ expandidos[o.id] ? 'Ver menos' : 'Ver más' }}</button>
             <small v-if="o.enPerfil === false" class="pub__oculta">Oculta de tu perfil</small>

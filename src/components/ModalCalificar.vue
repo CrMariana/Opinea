@@ -161,10 +161,12 @@ function terminar() {
             <li v-for="c in categoriasFiltradas" :key="c.id"><button :class="{ on: c.id === negocio.categoria }" @click="elegirCategoria(c.id)">{{ c.nombre }}</button></li>
           </ul>
         </div>
-        <button class="online-btn" :class="{ on: negocio.online }" :disabled="!puedeEditar" :aria-pressed="!!negocio.online" @click="toggleOnline">
-          <Icono nombre="globo" :tam="16" /> <span class="online-largo">Ubicación online</span><span class="online-corto">Online</span>
-        </button>
       </div>
+      <!-- Casilla simple (no obligatoria): solo al crear algo nuevo -->
+      <label v-if="negocio && puedeEditar" class="sin-local">
+        <input type="checkbox" :checked="!!negocio.online" @change="toggleOnline" />
+        <span>No tiene local físico</span>
+      </label>
       <!-- Ciudad: solo si el lugar es físico -->
       <div v-if="negocio && (esLugar || negocio.creadoPorMi) && !negocio.online" class="campo campo--ancho">
         <span class="etiq">Ciudad</span>
@@ -223,7 +225,9 @@ function terminar() {
 .etiq small { font-weight: 500; color: var(--suave); }
 .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .dos--solo { grid-template-columns: 1fr; }
-.fila-cat { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: stretch; }
+.fila-cat { display: grid; grid-template-columns: 1fr; }
+.sin-local { display: flex; align-items: center; gap: 8px; margin-top: -4px; font-size: 14px; color: var(--texto); cursor: pointer; user-select: none; }
+.sin-local input { width: 18px; height: 18px; margin: 0; accent-color: var(--primario); cursor: pointer; }
 .fila-cat__cat { min-width: 0; }
 .fila-cat .sel__btn { height: 100%; min-height: 46px; }
 .online-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 46px; padding: 0 14px; border: 1px solid var(--linea); border-radius: 12px; background: #fff; color: var(--tinta); font-weight: 600; font-size: 14px; white-space: nowrap; cursor: pointer; }

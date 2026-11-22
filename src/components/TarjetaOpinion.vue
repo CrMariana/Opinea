@@ -131,9 +131,9 @@ function guardar() {
 
     <RouterLink v-if="sobre" :to="`/negocio/${sobre.id}`" class="op__sobre">sobre <b>{{ sobre.nombre }}</b></RouterLink>
     <!-- Texto: siempre 2 líneas como máximo para que todas las tarjetas midan lo mismo; si no cabe, «Ver más» -->
-    <p ref="txtEl" class="op__txt" :class="{ clamp: !expandido }">{{ textoFinal }}</p>
-    <div class="op__masw">
-      <button v-if="desborda || expandido" class="op__mas" :aria-expanded="expandido" @click="verMas">{{ expandido ? 'Ver menos' : 'Ver más' }}</button>
+    <p v-if="textoFinal" ref="txtEl" class="op__txt" :class="{ clamp: !expandido }">{{ textoFinal }}</p>
+    <div v-if="textoFinal && (desborda || expandido)" class="op__masw">
+      <button class="op__mas" :aria-expanded="expandido" @click="verMas">{{ expandido ? 'Ver menos' : 'Ver más' }}</button>
     </div>
     <button v-if="o.foto" class="op__verfoto" @click="verFoto = true"><Icono nombre="imagen" :tam="16" /> Ver foto</button>
 
@@ -301,7 +301,7 @@ function guardar() {
 /* Carrusel: texto de 4 líneas fijas para que todas las tarjetas midan lo mismo */
 .op__txt { min-height: calc(2 * 1.45em); margin: 0; }
 .op__txt.clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.op__masw { min-height: 26px; }
+.op__masw { margin-top: -4px; }
 .op__verfoto { justify-self: start; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--linea); background: #fff; color: var(--primario-700); font-weight: 600; font-size: 14px; cursor: pointer; }
 .op__verfoto:hover { border-color: var(--primario-200); background: var(--primario-50); }
 .foto-hoja { position: relative; max-width: 560px; padding: 12px; }
