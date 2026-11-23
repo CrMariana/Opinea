@@ -180,11 +180,11 @@ export function alternarLista(resena) {
   else { estado.listas.push(resena.id); resena.guardados = (resena.guardados || 0) + 1 }
 }
 
-export function comentar(resena, texto) {
+export function comentar(resena, texto, menciones = []) {
   const t = texto.trim()
   if (!t) return
   resena.comentarios = resena.comentarios || []
-  resena.comentarios.push({ id: Date.now().toString(36), autor: estado.usuario?.nombre || 'Tú', texto: t, fecha: new Date().toISOString(), propio: true })
+  resena.comentarios.push({ id: Date.now().toString(36), autor: estado.usuario?.nombre || 'Tú', texto: t, menciones, fecha: new Date().toISOString(), propio: true })
 }
 
 export function registrarBusqueda(q) {

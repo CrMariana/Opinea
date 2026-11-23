@@ -6,6 +6,8 @@ import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import Icono from './Icono.vue'
 import Nota from './Nota.vue'
 import TextoMenciones from './TextoMenciones.vue'
+import ListaMenciones from './ListaMenciones.vue'
+import { usarMenciones } from '../lib/menciones.js'
 import TarjetaCompartir from './TarjetaCompartir.vue'
 import CompartirOpinion from './CompartirOpinion.vue'
 import { conPunto, textoReal } from '../lib/texto.js'
@@ -89,6 +91,8 @@ const fecha = iso => {
 // Popup de comentarios: Esc lo cierra y el fondo no se desplaza
 const listaEl = ref(null)
 const inputEl = ref(null)
+// Menciones con @ también en los comentarios
+const mencC = usarMenciones(nuevo, inputEl)
 const alTeclear = e => { if (e.key === 'Escape') verComentarios.value = false }
 watch(verComentarios, async v => {
   document.documentElement.style.overflow = v ? 'hidden' : ''
@@ -99,8 +103,9 @@ watch(verComentarios, async v => {
 onUnmounted(() => { window.removeEventListener('keydown', alTeclear); window.removeEventListener('keydown', escLarga); document.documentElement.style.overflow = '' })
 
 async function enviar() {
+  if (inputEl.value) nuevo.value = inputEl.value.value
   if (!nuevo.value.trim()) return
-  comentar(o.value, nuevo.value); nuevo.value = ''
+  comentar(o.value, nuevo.value, mencC.vigentes()); nuevo.value = ''; mencC.limpiar()
   await nextTick(); listaEl.value?.scrollTo({ top: listaEl.value.scrollHeight, behavior: 'smooth' })
 }
 // Menú de mi opinión (⋯): ocultar de mi perfil, cerrar comentarios y reacciones
@@ -245,7 +250,7 @@ function guardar() {
               <div v-for="(c, k) in deAutor" :key="c.id + k" class="com__item com__item--persona">
                 <span v-if="k === deAutor.length - 1" class="com__av">{{ iniciales(c.autor) }}</span>
                 <span v-else class="com__av com__av--vacio"></span>
-                <div><small class="com__sobre">sobre {{ c.sobre }}</small><p>{{ c.texto }}</p></div>
+                <div><small class="com__sobre">sobre {{ c.sobre }}</small><p><TextoMenciones :texto="c.texto" :menciones="c.menciones" /></p></div>
               </div>
             </div>
           </div>
@@ -271,14 +276,18 @@ function guardar() {
                 <span class="com__av">{{ iniciales(g.autor) }}</span>
                 <div class="com__cuerpo">
                   <strong>{{ g.autor }}</strong>
-                  <p>{{ g.ultimo.texto }}</p>
+                  <p><TextoMenciones :texto="g.ultimo.texto" :menciones="g.ultimo.menciones" /></p>
                   <button v-if="g.n > 1" class="com__ver" @click="verDeAutor = g.autor">Ver sus {{ g.n }} comentarios</button>
                 </div>
               </div>
               <p v-if="!comentarios.length" class="com__vacio">Aún no hay comentarios. ¡Sé el primero!</p>
             </div>
             <form class="com__form" @submit.prevent="enviar">
-              <input ref="inputEl" v-model="nuevo" class="input" placeholder="Escribe un comentario…" aria-label="Escribe un comentario" />
+              <div class="com__campo">
+                <input ref="inputEl" :value="nuevo" class="input" placeholder="Escribe un comentario… (usa @ para etiquetar)" aria-label="Escribe un comentario"
+                  @input="mencC.alEscribir" @click="mencC.detectar" @keydown="mencC.tecla" @blur="mencC.cerrar" />
+                <ListaMenciones v-if="mencC.mencion.value" arriba :items="mencC.sugerencias.value" :activo="mencC.idx.value" @activar="i => (mencC.idx.value = i)" @elegir="mencC.mencionar" />
+              </div>
               <button class="btn btn-primario" :disabled="!nuevo.trim()">Enviar</button>
             </form>
           </div>
@@ -360,4 +369,6 @@ function guardar() {
 .com__sobre { color: var(--suave); font-size: 12.5px; }
 /* Palabras muy largas (sin espacios) se parten y no se salen de la tarjeta */
 .op p, .larga__txt, .com__op p, .com__item p { overflow-wrap: anywhere; }
+.com__campo { position: relative; flex: 1; min-width: 0; }
+.com__campo .input { width: 100%; }
 </style>
