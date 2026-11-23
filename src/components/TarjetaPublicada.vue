@@ -3,6 +3,7 @@
 // Sin títulos ni acciones extra (pedido del CEO: la menor carga visual posible).
 import { ref, onMounted, onUnmounted, nextTick } from 'vue'
 import Icono from './Icono.vue'
+import TextoMenciones from './TextoMenciones.vue'
 import { avisar } from '../store.js'
 import { categoriaPorId } from '../data/categorias.js'
 import { conPunto, textoReal } from '../lib/texto.js'
@@ -56,7 +57,7 @@ onUnmounted(() => { window.removeEventListener('keydown', alTeclear); document.d
           <span class="tpub__estrella"><Icono nombre="estrella" :tam="22" :relleno="true" /></span>
         </div>
         <div v-if="comentario" class="tpub__coment-w">
-          <p ref="comentEl" class="tpub__coment" :class="{ abierto: comentAbierto }">{{ comentario }}</p>
+          <p ref="comentEl" class="tpub__coment" :class="{ abierto: comentAbierto }"><TextoMenciones :texto="comentario" :menciones="opinion.menciones" /></p>
           <button v-if="comentLargo" class="tpub__vermas" @click="comentAbierto = !comentAbierto">{{ comentAbierto ? 'Ver menos' : 'Ver más' }}</button>
         </div>
         <p class="tpub__dom"><img src="/logo.svg" alt="Opinea" class="tpub__logo" width="78" height="18" /><span>.app</span></p>

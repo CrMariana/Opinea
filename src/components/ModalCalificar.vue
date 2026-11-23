@@ -69,7 +69,10 @@ const OPCIONES = CATEGORIAS.flatMap(c => c.subcategorias.map(s => ({
 })))
 const categoriasFiltradas = computed(() => {
   const t = normalizar(filtro.value.trim())
-  return t ? OPCIONES.filter(o => o.buscar.includes(t)) : OPCIONES
+  if (!t) return OPCIONES
+  // Primero las opciones cuyo nombre empieza con lo escrito (p. ej. «Educación» al buscar «educacion»)
+  const rango = o => normalizar(o.nombre).startsWith(t) ? 0 : normalizar(o.nombre).includes(t) ? 1 : 2
+  return OPCIONES.filter(o => o.buscar.includes(t)).sort((a, b) => rango(a) - rango(b))
 })
 const subSel = computed(() => catSel.value.subcategorias.find(s => s.id === negocio.value?.sub))
 const ciudadesFiltradas = computed(() => CIUDADES.filter(c => normalizar(c).includes(normalizar(filtro.value))))
@@ -99,6 +102,49 @@ const enPerfil = ref(estado.mostrarEnPerfilPorDefecto)
 const restantes = computed(() => MAX_OPINION - texto.value.length)
 const puedePublicar = computed(() => !!negocio.value && estrellas.value > 0 && negocio.value.categoriaElegida !== false)
 
+// Menciones con @ (como en Facebook): desde 3 caracteres sugiere páginas de Opinea
+const campoTxt = ref(null)
+const menciones = ref([])
+const mencion = ref(null) // { inicio, fin, q }
+const mencionIdx = ref(0)
+function detectarMencion() {
+  const el = campoTxt.value
+  if (!el) return
+  const fin = el.selectionStart
+  const antes = texto.value.slice(0, fin)
+  const m = antes.match(/(^|\s)@([^\s@][^@\n]{0,39})$/)
+  if (!m || m[2].trim().length < 3) { mencion.value = null; return }
+  mencion.value = { inicio: fin - m[2].length - 1, fin, q: m[2] }
+  mencionIdx.value = 0
+}
+const sugerencias = computed(() => {
+  if (!mencion.value) return []
+  const t = normalizar(mencion.value.q.trim())
+  return estado.negocios
+    .filter(n => n.id !== negocio.value?.id && normalizar(n.nombre).includes(t))
+    .sort((a, b) => (normalizar(b.nombre).startsWith(t) - normalizar(a.nombre).startsWith(t)) || resumen(b).total - resumen(a).total)
+    .slice(0, 5)
+})
+const subNombre = n => categoriaPorId[n.categoria]?.subcategorias.find(s => s.id === n.sub)?.nombre || tipo(n)
+const opinionesTxt = n => { const t = resumen(n).total; return `${t.toLocaleString('es-PE')} ${t === 1 ? 'opinión' : 'opiniones'}` }
+function mencionar(n) {
+  const { inicio, fin } = mencion.value
+  const ins = '@' + n.nombre + ' '
+  texto.value = (texto.value.slice(0, inicio) + ins + texto.value.slice(fin)).slice(0, MAX_OPINION)
+  if (!menciones.value.some(x => x.id === n.id)) menciones.value.push({ id: n.id, nombre: n.nombre })
+  mencion.value = null
+  const pos = inicio + ins.length
+  nextTick(() => { campoTxt.value?.focus(); campoTxt.value?.setSelectionRange(pos, pos) })
+}
+function teclaMencion(e) {
+  if (!mencion.value || !sugerencias.value.length) return
+  const total = sugerencias.value.length
+  if (e.key === 'ArrowDown') { e.preventDefault(); mencionIdx.value = (mencionIdx.value + 1) % total }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); mencionIdx.value = (mencionIdx.value - 1 + total) % total }
+  else if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); mencionar(sugerencias.value[mencionIdx.value]) }
+  else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); mencion.value = null }
+}
+
 function cargarFoto(e) {
   const archivo = e.target.files?.[0]
   if (!archivo) return
@@ -120,7 +166,8 @@ function publicar() {
   const r = agregarResena(negocio.value.id, {
     estrellas: estrellas.value,
     texto: texto.value.trim().slice(0, MAX_OPINION),
-    aspectos: null, foto: fotoData.value, enPerfil: enPerfil.value
+    aspectos: null, foto: fotoData.value, enPerfil: enPerfil.value,
+    menciones: menciones.value.filter(m => texto.value.includes('@' + m.nombre))
   })
   if (r) { avisar('¡Gracias! Tu opinión ayuda a otros'); publicado.value = { r, n: negocio.value } }
 }
@@ -208,9 +255,20 @@ function terminar() {
       </div>
 
       <!-- Opinión (opcional) y foto -->
-      <div v-if="negocio" class="campo">
+      <div v-if="negocio" class="campo campo--txt">
         <span class="etiq">Opinión <small>(opcional)</small></span>
-        <textarea v-model="texto" class="input" :maxlength="MAX_OPINION" rows="4" placeholder="¿Cómo fue tu experiencia?"></textarea>
+        <div class="txt-wrap">
+        <textarea ref="campoTxt" v-model="texto" class="input" :maxlength="MAX_OPINION" rows="4" placeholder="¿Cómo fue tu experiencia? Usa @ para etiquetar"
+          @input="detectarMencion" @click="detectarMencion" @keyup.left="detectarMencion" @keyup.right="detectarMencion" @keydown="teclaMencion" @blur="mencion = null"></textarea>
+        <ul v-if="mencion && sugerencias.length" class="menc" aria-label="Etiquetar página">
+          <li v-for="(n, i) in sugerencias" :key="n.id">
+            <button type="button" class="menc__item" :class="{ on: i === mencionIdx }" @mousedown.prevent @mouseenter="mencionIdx = i" @click="mencionar(n)">
+              <span class="menc__ic"><Icono :nombre="categoriaPorId[n.categoria]?.icono || 'cuadricula'" :tam="18" /></span>
+              <span class="menc__t"><strong>{{ n.nombre }}</strong><small>{{ subNombre(n) }} · {{ opinionesTxt(n) }}</small></span>
+            </button>
+          </li>
+        </ul>
+        </div>
         <small class="cont" :class="{ poco: restantes < 100 }">{{ restantes < 100 ? `Te quedan ${restantes} caracteres` : `${texto.length}/${MAX_OPINION}` }}</small>
       </div>
 
@@ -237,6 +295,16 @@ function terminar() {
 .cal__x { flex: none; width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--linea-suave); color: var(--texto); display: grid; place-items: center; cursor: pointer; }
 .cal__x:hover { background: var(--linea); }
 .campo { display: grid; gap: 6px; }
+/* Sugerencias de @menciones: lista flotante bajo el campo de opinión */
+.txt-wrap { position: relative; }
+.txt-wrap textarea { width: 100%; }
+.menc { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 6px; list-style: none; background: #fff; border: 1px solid var(--linea); border-radius: 14px; box-shadow: var(--sombra-lg); display: grid; gap: 2px; }
+.menc__item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px; border: 0; border-radius: 10px; background: none; text-align: left; cursor: pointer; font: inherit; }
+.menc__item.on { background: var(--primario-50); box-shadow: inset 0 0 0 1.5px var(--primario-200); }
+.menc__ic { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--primario-50); color: var(--primario); }
+.menc__t { min-width: 0; display: grid; }
+.menc__t strong { color: var(--tinta); font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menc__t small { color: var(--suave); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .etiq { font-size: 14px; font-weight: 700; color: var(--tinta); }
 .etiq small { font-weight: 500; color: var(--suave); }
 .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }

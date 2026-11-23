@@ -22,8 +22,8 @@ export const CATEGORIAS = [
     lema: 'Platos, bebidas y antojos',
     palabras: ['platos', 'plato', 'bebidas', 'bebida', 'sabores', 'antojos'],
     subcategorias: [
-      { id: 'platos', nombre: 'Platos', palabras: ['platos', 'plato'] },
-      { id: 'bebidas', nombre: 'Bebidas', palabras: ['bebidas', 'bebida'] }
+      { id: 'platos', nombre: 'Plato', palabras: ['platos', 'plato'] },
+      { id: 'bebidas', nombre: 'Bebida', palabras: ['bebidas', 'bebida'] }
     ],
     aspectos: [], fotos: []
   },
@@ -33,9 +33,9 @@ export const CATEGORIAS = [
     palabras: ['cine', 'pelicula', 'peliculas', 'series', 'serie', 'musica', 'conciertos', 'concierto', 'libros', 'libro', 'entretenimiento'],
     subcategorias: [
       { id: 'cine', nombre: 'Cine', palabras: ['cine', 'pelicula', 'peliculas'] },
-      { id: 'series', nombre: 'Series', palabras: ['series', 'serie'] },
+      { id: 'series', nombre: 'Serie', palabras: ['series', 'serie'] },
       { id: 'musica', nombre: 'Música', palabras: ['musica', 'conciertos', 'concierto'] },
-      { id: 'libros', nombre: 'Libros', palabras: ['libros', 'libro', 'leer'] }
+      { id: 'libros', nombre: 'Libro', palabras: ['libros', 'libro', 'leer'] }
     ],
     aspectos: [], fotos: []
   },
@@ -57,7 +57,7 @@ export const CATEGORIAS = [
     id: 'ideas', tipo: 'tema', nombre: 'Ideas y debates', icono: 'chat', color: '#6114f0',
     lema: 'Lo que divide opiniones',
     palabras: ['debate', 'debates', 'ideas', 'polemica', 'polemicas'],
-    subcategorias: [{ id: 'debates', nombre: 'Debates', palabras: ['debate', 'debates'] }],
+    subcategorias: [{ id: 'debates', nombre: 'Debate', palabras: ['debate', 'debates'] }],
     aspectos: [], fotos: []
   },
   {
@@ -74,13 +74,13 @@ export const CATEGORIAS = [
     lema: 'Hoteles, hostales, resorts y más',
     palabras: ['hotel', 'hoteles', 'hostal', 'hostales', 'hospedaje', 'hospedajes', 'alojamiento', 'resort', 'resorts', 'apart hotel', 'aparthotel', 'lodge', 'ecolodge', 'posada', 'albergue', 'hostel', 'bnb', 'b&b', 'casa de huespedes', 'glamping', 'bungalow', 'cabana', 'cabanas', 'dormir', 'habitacion', 'cuarto', 'suite', 'motel', 'boutique'],
     subcategorias: [
-      { id: 'hoteles', nombre: 'Hoteles', palabras: ['hotel', 'hoteles', 'boutique', 'suite'] },
-      { id: 'hostales', nombre: 'Hostales', palabras: ['hostal', 'hostales', 'posada', 'casa de huespedes'] },
-      { id: 'resorts', nombre: 'Resorts', palabras: ['resort', 'resorts', 'todo incluido'] },
+      { id: 'hoteles', nombre: 'Hotel', palabras: ['hotel', 'hoteles', 'boutique', 'suite'] },
+      { id: 'hostales', nombre: 'Hostal', palabras: ['hostal', 'hostales', 'posada', 'casa de huespedes'] },
+      { id: 'resorts', nombre: 'Resort', palabras: ['resort', 'resorts', 'todo incluido'] },
       { id: 'apart', nombre: 'Apart hotel', palabras: ['apart hotel', 'aparthotel', 'departamento'] },
-      { id: 'lodges', nombre: 'Lodges y ecolodges', palabras: ['lodge', 'ecolodge', 'selva'] },
-      { id: 'hostels', nombre: 'Hostels y albergues', palabras: ['hostel', 'albergue', 'mochilero'] },
-      { id: 'glamping', nombre: 'Glamping y cabañas', palabras: ['glamping', 'bungalow', 'cabana', 'cabanas'] }
+      { id: 'lodges', nombre: 'Lodge y ecolodge', palabras: ['lodge', 'ecolodge', 'selva'] },
+      { id: 'hostels', nombre: 'Hostel y albergue', palabras: ['hostel', 'albergue', 'mochilero'] },
+      { id: 'glamping', nombre: 'Glamping y cabaña', palabras: ['glamping', 'bungalow', 'cabana', 'cabanas'] }
     ],
     aspectos: ['Limpieza', 'Atención', 'Comodidad', 'Ubicación', 'Precio-calidad'],
     fotos: ['1566073771259-6a8506099945', '1542314831-068cd1dbfeeb', '1551882547-ff40c63fe5fa', '1520250497591-112f2f40a3f4', '1582719478250-c89cae4dc85b', '1590490360182-c33d57733427', '1571896349842-33c89424de2d', '1611892440504-42a792e24d32', '1584132967334-10e028bd69f7', '1445019980597-93fa8acb246c']
@@ -90,20 +90,20 @@ export const CATEGORIAS = [
     lema: 'Cevicherías, pollerías, chifas y más',
     palabras: ['restaurante', 'restaurantes', 'comer', 'almuerzo', 'cena', 'menu', 'cevicheria', 'ceviche', 'polleria', 'pollo', 'pollo a la brasa', 'chifa', 'pizzeria', 'pizza', 'parrilla', 'parrillas', 'anticucho', 'anticuchos', 'sushi', 'nikkei', 'criollo', 'comida criolla', 'marino', 'mariscos', 'hamburguesa', 'vegetariano', 'vegano', 'buffet', 'carne', 'lomo saltado'],
     subcategorias: [
-      { id: 'cevicherias', nombre: 'Cevicherías', palabras: ['cevicheria', 'ceviche', 'marino', 'mariscos'] },
-      { id: 'pollerias', nombre: 'Pollerías', palabras: ['polleria', 'pollo', 'pollo a la brasa'] },
-      { id: 'chifas', nombre: 'Chifas', palabras: ['chifa', 'chaufa', 'wantan'] },
+      { id: 'cevicherias', nombre: 'Cevichería', palabras: ['cevicheria', 'ceviche', 'marino', 'mariscos'] },
+      { id: 'pollerias', nombre: 'Pollería', palabras: ['polleria', 'pollo', 'pollo a la brasa'] },
+      { id: 'chifas', nombre: 'Chifa', palabras: ['chifa', 'chaufa', 'wantan'] },
       { id: 'criolla', nombre: 'Comida criolla', palabras: ['criollo', 'comida criolla', 'lomo saltado', 'menu'] },
-      { id: 'parrillas', nombre: 'Parrillas', palabras: ['parrilla', 'parrillas', 'carne', 'anticucho', 'anticuchos'] },
-      { id: 'pizzerias', nombre: 'Pizzerías', palabras: ['pizzeria', 'pizza'] },
+      { id: 'parrillas', nombre: 'Parrilla', palabras: ['parrilla', 'parrillas', 'carne', 'anticucho', 'anticuchos'] },
+      { id: 'pizzerias', nombre: 'Pizzería', palabras: ['pizzeria', 'pizza'] },
       { id: 'nikkei', nombre: 'Nikkei y sushi', palabras: ['sushi', 'nikkei', 'maki'] },
       { id: 'vegetariano', nombre: 'Vegetariano', palabras: ['vegetariano', 'vegano', 'saludable'] },
-      { id: 'restaurantes-varios', nombre: 'Restaurantes', palabras: ['restaurante', 'restaurant', 'comida'] },
-      { id: 'picanterias', nombre: 'Picanterías', palabras: ['picanteria', 'picante', 'chupe'] },
-      { id: 'anticucherias', nombre: 'Anticucherías', palabras: ['anticucheria', 'anticucho', 'pancita'] },
-      { id: 'hamburgueserias', nombre: 'Hamburgueserías', palabras: ['hamburgueseria', 'hamburguesa', 'burger'] },
+      { id: 'restaurantes-varios', nombre: 'Restaurante', palabras: ['restaurante', 'restaurant', 'comida'] },
+      { id: 'picanterias', nombre: 'Picantería', palabras: ['picanteria', 'picante', 'chupe'] },
+      { id: 'anticucherias', nombre: 'Anticuchería', palabras: ['anticucheria', 'anticucho', 'pancita'] },
+      { id: 'hamburgueserias', nombre: 'Hamburguesería', palabras: ['hamburgueseria', 'hamburguesa', 'burger'] },
       { id: 'comida-rapida', nombre: 'Comida rápida', palabras: ['comida rapida', 'fast food', 'salchipapa'] },
-      { id: 'sangucherias', nombre: 'Sangucherías', palabras: ['sangucheria', 'sanguche', 'sandwich'] },
+      { id: 'sangucherias', nombre: 'Sanguchería', palabras: ['sangucheria', 'sanguche', 'sandwich'] },
       { id: 'menu', nombre: 'Menú del día', palabras: ['menu', 'menu del dia', 'almuerzo'] }
     ],
     aspectos: ['Sabor', 'Atención', 'Ambiente', 'Limpieza', 'Precio-calidad'],
@@ -114,10 +114,10 @@ export const CATEGORIAS = [
     lema: 'Cafeterías, pastelerías y heladerías',
     palabras: ['cafeteria', 'cafeterias', 'postre', 'postres', 'pasteleria', 'panaderia', 'pan', 'heladeria', 'helado', 'desayuno', 'brunch', 'torta', 'cafe de especialidad'],
     subcategorias: [
-      { id: 'cafeterias', nombre: 'Cafeterías', palabras: ['cafe', 'cafeteria', 'brunch', 'desayuno'] },
-      { id: 'pastelerias', nombre: 'Pastelerías', palabras: ['pasteleria', 'postre', 'torta'] },
-      { id: 'panaderias', nombre: 'Panaderías', palabras: ['panaderia', 'pan'] },
-      { id: 'heladerias', nombre: 'Heladerías', palabras: ['heladeria', 'helado'] }
+      { id: 'cafeterias', nombre: 'Cafetería', palabras: ['cafe', 'cafeteria', 'brunch', 'desayuno'] },
+      { id: 'pastelerias', nombre: 'Pastelería', palabras: ['pasteleria', 'postre', 'torta'] },
+      { id: 'panaderias', nombre: 'Panadería', palabras: ['panaderia', 'pan'] },
+      { id: 'heladerias', nombre: 'Heladería', palabras: ['heladeria', 'helado'] }
     ],
     aspectos: ['Sabor', 'Atención', 'Ambiente', 'Precio-calidad'],
     fotos: ['1501339847302-ac426a4a7cbb', '1509042239860-f550ce710b93', '1578985545062-69928b1d9587', '1495474472287-4d71bcdd2085']
@@ -128,10 +128,10 @@ export const CATEGORIAS = [
     palabras: ['bar', 'bares', 'discoteca', 'discotecas', 'pub', 'karaoke', 'cerveceria', 'cerveza', 'cocteleria', 'coctel', 'pisco sour', 'pena', 'penas', 'vida nocturna', 'fiesta', 'tragos'],
     subcategorias: [
       { id: 'bares', tipo: 'lugar', nombre: 'Bares', palabras: ['bar', 'pub', 'cocteleria', 'coctel', 'tragos'] },
-      { id: 'discotecas', nombre: 'Discotecas', palabras: ['discoteca', 'fiesta'] },
-      { id: 'cervecerias', nombre: 'Cervecerías', palabras: ['cerveceria', 'cerveza', 'artesanal'] },
-      { id: 'penas', nombre: 'Peñas', palabras: ['pena', 'penas', 'musica criolla'] },
-      { id: 'karaokes', nombre: 'Karaokes', palabras: ['karaoke'] }
+      { id: 'discotecas', nombre: 'Discoteca', palabras: ['discoteca', 'fiesta'] },
+      { id: 'cervecerias', nombre: 'Cervecería', palabras: ['cerveceria', 'cerveza', 'artesanal'] },
+      { id: 'penas', nombre: 'Peña', palabras: ['pena', 'penas', 'musica criolla'] },
+      { id: 'karaokes', nombre: 'Karaoke', palabras: ['karaoke'] }
     ],
     aspectos: ['Ambiente', 'Atención', 'Música', 'Precio-calidad'],
     fotos: ['1514933651103-005eec06c04b', '1470337458703-46ad1756a187', '1566417713940-fe7c737a9ef2']
@@ -141,16 +141,16 @@ export const CATEGORIAS = [
     lema: 'Clínicas, dentistas y farmacias',
     palabras: ['salud', 'clinica', 'clinicas', 'hospital', 'medico', 'doctor', 'consultorio', 'dentista', 'odontologo', 'odontologia', 'farmacia', 'botica', 'laboratorio', 'analisis', 'oftalmologo', 'psicologo', 'emergencia', 'pediatra'],
     subcategorias: [
-      { id: 'clinicas', nombre: 'Clínicas', palabras: ['clinica', 'clinicas', 'hospital', 'emergencia'] },
-      { id: 'dentistas', nombre: 'Dentistas', palabras: ['dentista', 'odontologo', 'odontologia'] },
-      { id: 'farmacias', nombre: 'Farmacias', palabras: ['farmacia', 'botica'] },
-      { id: 'laboratorios', nombre: 'Laboratorios', palabras: ['laboratorio', 'analisis'] },
-      { id: 'consultorios', nombre: 'Consultorios', palabras: ['consultorio', 'medico', 'doctor', 'psicologo', 'pediatra', 'oftalmologo'] },
-      { id: 'hospitales', nombre: 'Hospitales', palabras: ['hospital', 'essalud', 'minsa'] },
-      { id: 'postas', nombre: 'Postas médicas', palabras: ['posta', 'posta medica'] },
-      { id: 'centros-salud', nombre: 'Centros de salud', palabras: ['centro de salud', 'policlinico'] },
-      { id: 'opticas', nombre: 'Ópticas', palabras: ['optica', 'lentes'] },
-      { id: 'psicologos', nombre: 'Psicólogos', palabras: ['psicologo', 'psicologia', 'terapia'] },
+      { id: 'clinicas', nombre: 'Clínica', palabras: ['clinica', 'clinicas', 'hospital', 'emergencia'] },
+      { id: 'dentistas', nombre: 'Dentista', palabras: ['dentista', 'odontologo', 'odontologia'] },
+      { id: 'farmacias', nombre: 'Farmacia', palabras: ['farmacia', 'botica'] },
+      { id: 'laboratorios', nombre: 'Laboratorio', palabras: ['laboratorio', 'analisis'] },
+      { id: 'consultorios', nombre: 'Consultorio', palabras: ['consultorio', 'medico', 'doctor', 'psicologo', 'pediatra', 'oftalmologo'] },
+      { id: 'hospitales', nombre: 'Hospital', palabras: ['hospital', 'essalud', 'minsa'] },
+      { id: 'postas', nombre: 'Posta médica', palabras: ['posta', 'posta medica'] },
+      { id: 'centros-salud', nombre: 'Centro de salud', palabras: ['centro de salud', 'policlinico'] },
+      { id: 'opticas', nombre: 'Óptica', palabras: ['optica', 'lentes'] },
+      { id: 'psicologos', nombre: 'Psicólogo', palabras: ['psicologo', 'psicologia', 'terapia'] },
       { id: 'fisioterapia', nombre: 'Fisioterapia', palabras: ['fisioterapia', 'rehabilitacion', 'terapia fisica'] }
     ],
     aspectos: ['Atención', 'Tiempo de espera', 'Limpieza', 'Precio-calidad'],
@@ -161,9 +161,9 @@ export const CATEGORIAS = [
     lema: 'Salones, barberías y spas',
     palabras: ['belleza', 'salon', 'salon de belleza', 'peluqueria', 'barberia', 'barbero', 'spa', 'unas', 'manicure', 'pedicure', 'masaje', 'masajes', 'estetica', 'maquillaje', 'corte'],
     subcategorias: [
-      { id: 'salones', nombre: 'Salones', palabras: ['salon', 'peluqueria', 'corte', 'maquillaje'] },
-      { id: 'barberias', nombre: 'Barberías', palabras: ['barberia', 'barbero'] },
-      { id: 'spas', nombre: 'Spas y masajes', palabras: ['spa', 'masaje', 'masajes'] },
+      { id: 'salones', nombre: 'Salón', palabras: ['salon', 'peluqueria', 'corte', 'maquillaje'] },
+      { id: 'barberias', nombre: 'Barbería', palabras: ['barberia', 'barbero'] },
+      { id: 'spas', nombre: 'Spa y masajes', palabras: ['spa', 'masaje', 'masajes'] },
       { id: 'unas', nombre: 'Uñas', palabras: ['unas', 'manicure', 'pedicure'] }
     ],
     aspectos: ['Resultado', 'Atención', 'Limpieza', 'Precio-calidad'],
@@ -174,9 +174,9 @@ export const CATEGORIAS = [
     lema: 'Gyms, yoga y deportes',
     palabras: ['gimnasio', 'gimnasios', 'gym', 'crossfit', 'yoga', 'pilates', 'natacion', 'cancha', 'canchas', 'entrenamiento', 'box', 'funcional'],
     subcategorias: [
-      { id: 'gyms', nombre: 'Gimnasios', palabras: ['gimnasio', 'gym', 'crossfit', 'funcional'] },
+      { id: 'gyms', nombre: 'Gimnasio', palabras: ['gimnasio', 'gym', 'crossfit', 'funcional'] },
       { id: 'yoga', nombre: 'Yoga y pilates', palabras: ['yoga', 'pilates'] },
-      { id: 'canchas', nombre: 'Canchas', palabras: ['cancha', 'futbol', 'grass'] }
+      { id: 'canchas', nombre: 'Cancha', palabras: ['cancha', 'futbol', 'grass'] }
     ],
     aspectos: ['Equipos', 'Atención', 'Limpieza', 'Precio-calidad'],
     fotos: ['1534438327276-14e5300c3a48', '1571019613454-1cb2f99b2d8b']
@@ -186,13 +186,14 @@ export const CATEGORIAS = [
     lema: 'Colegios, academias e institutos',
     palabras: ['educacion', 'colegio', 'colegios', 'academia', 'universidad', 'instituto', 'nido', 'cuna', 'preuniversitaria', 'idiomas', 'ingles', 'curso', 'cursos', 'escuela'],
     subcategorias: [
-      { id: 'colegios', nombre: 'Colegios', palabras: ['colegio', 'colegios', 'escuela'] },
-      { id: 'nidos', nombre: 'Nidos y cunas', palabras: ['nido', 'cuna', 'inicial'] },
-      { id: 'academias', nombre: 'Academias', palabras: ['academia', 'preuniversitaria', 'cursos', 'curso'] },
-      { id: 'idiomas', nombre: 'Idiomas', palabras: ['idiomas', 'ingles'] },
-      { id: 'universidades', nombre: 'Universidades', palabras: ['universidad', 'unam', 'facultad'] },
-      { id: 'institutos', nombre: 'Institutos', palabras: ['instituto', 'tecnico', 'senati'] },
-      { id: 'escuelas-manejo', nombre: 'Escuelas de manejo', palabras: ['escuela de manejo', 'brevete'] }
+      { id: 'colegios', nombre: 'Colegio', palabras: ['colegio', 'colegios', 'escuela'] },
+      { id: 'nidos', nombre: 'Nido y cuna', palabras: ['nido', 'cuna', 'inicial'] },
+      { id: 'academias', nombre: 'Academia', palabras: ['academia', 'preuniversitaria', 'cursos', 'curso'] },
+      { id: 'idiomas', nombre: 'Idioma', palabras: ['idiomas', 'ingles'] },
+      { id: 'universidades', nombre: 'Universidad', palabras: ['universidad', 'unam', 'facultad'] },
+      { id: 'institutos', nombre: 'Instituto', palabras: ['instituto', 'tecnico', 'senati'] },
+      { id: 'escuelas-manejo', nombre: 'Escuela de manejo', palabras: ['escuela de manejo', 'brevete'] },
+      { id: 'educacion-general', nombre: 'Educación', palabras: ['educacion', 'educativo', 'enseñanza', 'escuela', 'curso'] }
     ],
     aspectos: ['Enseñanza', 'Atención', 'Instalaciones', 'Precio-calidad'],
     fotos: ['1503676260728-1c00da094a0b', '1515488042361-ee00e0ddd4e4']
@@ -202,15 +203,15 @@ export const CATEGORIAS = [
     lema: 'Supermercados, ropa y tecnología',
     palabras: ['tienda', 'tiendas', 'supermercado', 'mercado', 'bodega', 'minimarket', 'ropa', 'zapateria', 'zapatillas', 'celulares', 'ferreteria', 'libreria', 'centro comercial', 'mall', 'compras'],
     subcategorias: [
-      { id: 'supermercados', nombre: 'Supermercados', palabras: ['supermercado', 'mercado', 'bodega', 'minimarket'] },
+      { id: 'supermercados', nombre: 'Supermercado', palabras: ['supermercado', 'mercado', 'bodega', 'minimarket'] },
       { id: 'ropa', nombre: 'Ropa y calzado', palabras: ['ropa', 'zapateria', 'zapatillas', 'moda'] },
       { id: 'tecnologia', nombre: 'Tecnología', palabras: ['tecnologia', 'celulares', 'computadoras'] },
-      { id: 'ferreterias', nombre: 'Ferreterías', palabras: ['ferreteria'] },
-      { id: 'mercados', nombre: 'Mercados', palabras: ['mercado', 'mercadillo'] },
-      { id: 'bodegas', nombre: 'Bodegas y minimarkets', palabras: ['bodega', 'minimarket', 'tienda de abarrotes'] },
-      { id: 'librerias', nombre: 'Librerías', palabras: ['libreria', 'utiles'] },
-      { id: 'mueblerias', nombre: 'Mueblerías', palabras: ['muebleria', 'muebles'] },
-      { id: 'celulares', nombre: 'Celulares y accesorios', palabras: ['celular', 'celulares', 'accesorios'] }
+      { id: 'ferreterias', nombre: 'Ferretería', palabras: ['ferreteria'] },
+      { id: 'mercados', nombre: 'Mercado', palabras: ['mercado', 'mercadillo'] },
+      { id: 'bodegas', nombre: 'Bodega y minimarket', palabras: ['bodega', 'minimarket', 'tienda de abarrotes'] },
+      { id: 'librerias', nombre: 'Librería', palabras: ['libreria', 'utiles'] },
+      { id: 'mueblerias', nombre: 'Mueblería', palabras: ['muebleria', 'muebles'] },
+      { id: 'celulares', nombre: 'Celular y accesorios', palabras: ['celular', 'celulares', 'accesorios'] }
     ],
     aspectos: ['Variedad', 'Atención', 'Precios', 'Orden'],
     fotos: ['1441986300917-64674bd600d8', '1542838132-92c53300491e']
@@ -220,8 +221,8 @@ export const CATEGORIAS = [
     lema: 'Tours, agencias y experiencias',
     palabras: ['turismo', 'tour', 'tours', 'agencia de viajes', 'agencia', 'excursion', 'guia', 'aventura', 'canotaje', 'trekking', 'machu picchu', 'city tour', 'viaje', 'viajes', 'paseo'],
     subcategorias: [
-      { id: 'tours', nombre: 'Tours', palabras: ['tour', 'tours', 'excursion', 'city tour', 'paseo'] },
-      { id: 'agencias', nombre: 'Agencias de viaje', palabras: ['agencia de viajes', 'agencia', 'viajes'] },
+      { id: 'tours', nombre: 'Tour', palabras: ['tour', 'tours', 'excursion', 'city tour', 'paseo'] },
+      { id: 'agencias', nombre: 'Agencia de viaje', palabras: ['agencia de viajes', 'agencia', 'viajes'] },
       { id: 'aventura', nombre: 'Aventura', palabras: ['aventura', 'canotaje', 'trekking', 'parapente'] }
     ],
     aspectos: ['Experiencia', 'Guía', 'Puntualidad', 'Precio-calidad'],
@@ -232,8 +233,8 @@ export const CATEGORIAS = [
     lema: 'Veterinarias y pet shops',
     palabras: ['mascotas', 'mascota', 'veterinaria', 'veterinario', 'pet shop', 'petshop', 'grooming', 'bano de perros', 'perro', 'gato'],
     subcategorias: [
-      { id: 'veterinarias', nombre: 'Veterinarias', palabras: ['veterinaria', 'veterinario'] },
-      { id: 'petshops', nombre: 'Pet shops y grooming', palabras: ['pet shop', 'petshop', 'grooming', 'bano de perros'] }
+      { id: 'veterinarias', nombre: 'Veterinaria', palabras: ['veterinaria', 'veterinario'] },
+      { id: 'petshops', nombre: 'Pet shop y grooming', palabras: ['pet shop', 'petshop', 'grooming', 'bano de perros'] }
     ],
     aspectos: ['Atención', 'Trato a la mascota', 'Limpieza', 'Precio-calidad'],
     fotos: ['1548199973-03cce0bbc87b', '1628009368231-7bb7cfcb0def']
@@ -243,22 +244,23 @@ export const CATEGORIAS = [
     lema: 'Talleres, lavanderías y más',
     palabras: ['servicio', 'servicios', 'taller', 'mecanico', 'mecanica', 'lavanderia', 'gasfitero', 'electricista', 'cerrajero', 'abogado', 'notaria', 'inmobiliaria', 'mudanza', 'imprenta', 'lavado de autos'],
     subcategorias: [
-      { id: 'talleres', nombre: 'Talleres', palabras: ['taller', 'mecanico', 'mecanica', 'lavado de autos'] },
-      { id: 'lavanderias', nombre: 'Lavanderías', palabras: ['lavanderia'] },
+      { id: 'talleres', nombre: 'Taller', palabras: ['taller', 'mecanico', 'mecanica', 'lavado de autos'] },
+      { id: 'lavanderias', nombre: 'Lavandería', palabras: ['lavanderia'] },
       { id: 'hogar', nombre: 'Hogar', palabras: ['gasfitero', 'electricista', 'cerrajero', 'mudanza'] },
-      { id: 'talleres-mecanicos', nombre: 'Talleres mecánicos', palabras: ['taller mecanico', 'mecanico', 'mecanica'] },
-      { id: 'talleres-soldadura', nombre: 'Talleres de soldadura', palabras: ['soldadura', 'soldador', 'taller de soldadura'] },
+      { id: 'talleres-mecanicos', nombre: 'Taller mecánico', palabras: ['taller mecanico', 'mecanico', 'mecanica'] },
+      { id: 'talleres-soldadura', nombre: 'Taller de soldadura', palabras: ['soldadura', 'soldador', 'taller de soldadura'] },
       { id: 'lavado-autos', nombre: 'Lavado de autos', palabras: ['lavado de autos', 'car wash', 'lavacar'] },
-      { id: 'llanterias', nombre: 'Llanterías', palabras: ['llanteria', 'llantas', 'vulcanizadora'] },
-      { id: 'carpinterias', nombre: 'Carpinterías', palabras: ['carpinteria', 'carpintero'] },
-      { id: 'cerrajerias', nombre: 'Cerrajerías', palabras: ['cerrajeria', 'cerrajero'] },
+      { id: 'llanterias', nombre: 'Llantería', palabras: ['llanteria', 'llantas', 'vulcanizadora'] },
+      { id: 'carpinterias', nombre: 'Carpintería', palabras: ['carpinteria', 'carpintero'] },
+      { id: 'cerrajerias', nombre: 'Cerrajería', palabras: ['cerrajeria', 'cerrajero'] },
       { id: 'gasfiteria', nombre: 'Gasfitería', palabras: ['gasfitero', 'gasfiteria'] },
-      { id: 'electricistas', nombre: 'Electricistas', palabras: ['electricista', 'electricidad'] },
-      { id: 'imprentas', nombre: 'Imprentas', palabras: ['imprenta', 'impresiones'] },
-      { id: 'abogados', nombre: 'Abogados', palabras: ['abogado', 'estudio juridico'] },
-      { id: 'notarias', nombre: 'Notarías', palabras: ['notaria', 'notario'] },
-      { id: 'inmobiliarias', nombre: 'Inmobiliarias', palabras: ['inmobiliaria', 'alquiler', 'venta de casas'] },
-      { id: 'costura', nombre: 'Costura y sastrería', palabras: ['costura', 'sastreria', 'sastre'] }
+      { id: 'electricistas', nombre: 'Electricista', palabras: ['electricista', 'electricidad'] },
+      { id: 'imprentas', nombre: 'Imprenta', palabras: ['imprenta', 'impresiones'] },
+      { id: 'abogados', nombre: 'Abogado', palabras: ['abogado', 'estudio juridico'] },
+      { id: 'notarias', nombre: 'Notaría', palabras: ['notaria', 'notario'] },
+      { id: 'inmobiliarias', nombre: 'Inmobiliaria', palabras: ['inmobiliaria', 'alquiler', 'venta de casas'] },
+      { id: 'costura', nombre: 'Costura y sastrería', palabras: ['costura', 'sastreria', 'sastre'] },
+      { id: 'servicio-profesional', nombre: 'Servicio profesional', palabras: ['servicio profesional', 'profesional', 'consultoria', 'asesoria', 'contador', 'ingeniero', 'arquitecto', 'freelance'] }
     ],
     aspectos: ['Calidad', 'Puntualidad', 'Atención', 'Precio-calidad'],
     fotos: ['1486262715619-67b85e0b08d3', '1517677208171-0bc6725a3e60']
@@ -268,11 +270,11 @@ export const CATEGORIAS = [
     lema: 'Buses, taxis y alquiler de autos',
     palabras: ['transporte', 'bus', 'buses', 'agencia de buses', 'terminal', 'taxi', 'rent a car', 'alquiler de autos', 'colectivo', 'pasaje', 'pasajes', 'van'],
     subcategorias: [
-      { id: 'buses', nombre: 'Buses interprovinciales', palabras: ['bus', 'buses', 'agencia de buses', 'terminal', 'pasaje'] },
+      { id: 'buses', nombre: 'Bus interprovincial', palabras: ['bus', 'buses', 'agencia de buses', 'terminal', 'pasaje'] },
       { id: 'autos', nombre: 'Alquiler de autos', palabras: ['rent a car', 'alquiler de autos'] },
-      { id: 'taxis', nombre: 'Taxis', palabras: ['taxi', 'colectivo'] },
-      { id: 'mototaxis', nombre: 'Mototaxis', palabras: ['mototaxi'] },
-      { id: 'grifos', nombre: 'Grifos', palabras: ['grifo', 'gasolinera', 'combustible'] },
+      { id: 'taxis', nombre: 'Taxi', palabras: ['taxi', 'colectivo'] },
+      { id: 'mototaxis', nombre: 'Mototaxi', palabras: ['mototaxi'] },
+      { id: 'grifos', nombre: 'Grifo', palabras: ['grifo', 'gasolinera', 'combustible'] },
       { id: 'carga', nombre: 'Transporte de carga', palabras: ['carga', 'mudanza', 'courier'] }
     ],
     aspectos: ['Puntualidad', 'Comodidad', 'Seguridad', 'Precio-calidad'],
@@ -283,10 +285,10 @@ export const CATEGORIAS = [
     lema: 'Municipalidades, comisarías y bancos',
     palabras: ['municipalidad', 'comisaria', 'banco', 'agencia bancaria', 'sunat', 'reniec', 'gobierno'],
     subcategorias: [
-      { id: 'municipalidades', nombre: 'Municipalidades', palabras: ['municipalidad', 'municipio'] },
-      { id: 'comisarias', nombre: 'Comisarías', palabras: ['comisaria', 'policia'] },
-      { id: 'bancos', nombre: 'Bancos', palabras: ['banco', 'agencia bancaria', 'cajero'] },
-      { id: 'entidades', nombre: 'Entidades públicas', palabras: ['sunat', 'reniec', 'sutran', 'gobierno regional'] }
+      { id: 'municipalidades', nombre: 'Municipalidad', palabras: ['municipalidad', 'municipio'] },
+      { id: 'comisarias', nombre: 'Comisaría', palabras: ['comisaria', 'policia'] },
+      { id: 'bancos', nombre: 'Banco', palabras: ['banco', 'agencia bancaria', 'cajero'] },
+      { id: 'entidades', nombre: 'Entidad pública', palabras: ['sunat', 'reniec', 'sutran', 'gobierno regional'] }
     ],
     aspectos: ['Atención', 'Rapidez', 'Orden', 'Trato'],
     fotos: []

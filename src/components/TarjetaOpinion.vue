@@ -5,6 +5,7 @@
 import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import Icono from './Icono.vue'
 import Nota from './Nota.vue'
+import TextoMenciones from './TextoMenciones.vue'
 import TarjetaCompartir from './TarjetaCompartir.vue'
 import CompartirOpinion from './CompartirOpinion.vue'
 import { conPunto, textoReal } from '../lib/texto.js'
@@ -131,7 +132,7 @@ function guardar() {
 
     <RouterLink v-if="sobre" :to="`/negocio/${sobre.id}`" class="op__sobre">sobre <b>{{ sobre.nombre }}</b></RouterLink>
     <!-- Texto: siempre 2 líneas como máximo para que todas las tarjetas midan lo mismo; si no cabe, «Ver más» -->
-    <p v-if="textoFinal" ref="txtEl" class="op__txt" :class="{ clamp: !expandido }">{{ textoFinal }}</p>
+    <p v-if="textoFinal" ref="txtEl" class="op__txt" :class="{ clamp: !expandido }"><TextoMenciones :texto="textoFinal" :menciones="o.menciones" /></p>
     <div v-if="textoFinal && (desborda || expandido)" class="op__masw">
       <button class="op__mas" :aria-expanded="expandido" @click="verMas">{{ expandido ? 'Ver menos' : 'Ver más' }}</button>
     </div>
@@ -225,7 +226,7 @@ function guardar() {
               <button class="com__x" aria-label="Cerrar" @click="verCompleta = false"><Icono nombre="cerrar" :tam="18" /></button>
             </div>
             <p v-if="negocio" class="op__sobre">sobre <b>{{ negocio.nombre }}</b> · {{ fecha(o.fecha) }}</p>
-            <div class="larga__txt">{{ textoFinal }}</div>
+            <div class="larga__txt"><TextoMenciones :texto="textoFinal" :menciones="o.menciones" /></div>
           </div>
         </div>
       </Transition>
@@ -263,7 +264,7 @@ function guardar() {
             </div>
             <div class="com__op">
               <strong>{{ o.autor }}</strong> <span class="com__nota">{{ o.estrellas }} ★</span>
-              <p>{{ textoFinal }}</p>
+              <p><TextoMenciones :texto="textoFinal" :menciones="o.menciones" /></p>
             </div>
             <div ref="listaEl" class="com__lista">
               <div v-for="g in agrupados" :key="g.autor" class="com__item">

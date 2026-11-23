@@ -135,14 +135,14 @@ export const etiquetaUbicacion = computed(() => estado.ubicacion?.etiqueta || ci
 // ---------- Acciones ----------
 export const negocioPorId = id => estado.negocios.find(n => n.id === id)
 
-export function agregarResena(negocioId, { estrellas, texto, aspectos, foto, enPerfil = true }) {
+export function agregarResena(negocioId, { estrellas, texto, aspectos, foto, enPerfil = true, menciones = [] }) {
   const n = negocioPorId(negocioId)
   if (!n) return null
   const r = {
     id: `${negocioId}-u${Date.now()}`,
     autor: estado.usuario?.nombre || 'Tú',
     color: '#6114f0',
-    estrellas, texto, aspectos, foto: foto || null,
+    estrellas, texto, aspectos, foto: foto || null, menciones,
     fecha: new Date().toISOString(), likes: 0, propia: true, comentarios: [], guardados: 0,
     enPerfil // si es false, no se lista en el perfil público (sigue visible en la página del negocio)
   }

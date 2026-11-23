@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { useRoute } from 'vue-router'
 import Icono from '../components/Icono.vue'
 import Nota from '../components/Nota.vue'
+import TextoMenciones from '../components/TextoMenciones.vue'
 import Estrellas from '../components/Estrellas.vue'
 import TarjetaNegocio from '../components/TarjetaNegocio.vue'
 import Interruptor from '../components/Interruptor.vue'
@@ -135,7 +136,7 @@ const fecha = iso => new Date(iso).toLocaleDateString('es-PE', { day: 'numeric',
               </div>
             </div>
             <p class="pub__meta">{{ categoriaPorId[n.categoria]?.nombre }} · {{ fecha(o.fecha) }}</p>
-            <p v-if="textoReal(o.texto)" class="pub__texto" :class="{ corto: !expandidos[o.id] && textoReal(o.texto).length > 140 }">{{ conPunto(textoReal(o.texto)) }}</p>
+            <p v-if="textoReal(o.texto)" class="pub__texto" :class="{ corto: !expandidos[o.id] && textoReal(o.texto).length > 140 }"><TextoMenciones :texto="conPunto(textoReal(o.texto))" :menciones="o.menciones" /></p>
             <button v-if="textoReal(o.texto).length > 140" class="pub__mas" @click="expandidos[o.id] = !expandidos[o.id]">{{ expandidos[o.id] ? 'Ver menos' : 'Ver más' }}</button>
             <small v-if="o.enPerfil === false" class="pub__oculta">Oculta de tu perfil</small>
           </div>
