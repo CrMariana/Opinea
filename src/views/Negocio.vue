@@ -55,6 +55,7 @@ watch([idOpinion, () => opiniones.value.length], async () => {
   document.getElementById(`op-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
 }, { immediate: true })
 function elegirOrden(k) { orden.value = k; verOrden.value = false }
+function alternarOrden() { orden.value = orden.value === 'mejores' ? 'peores' : 'mejores'; avisar(ORDENES[orden.value]) }
 
 // Cerrar menús al tocar fuera
 const cerrarMenus = e => { if (!e.target.closest('.menu-wrap')) { verOrden.value = false; verMenu.value = false } }
@@ -94,7 +95,10 @@ async function compartir() {
       <span class="det__icono"><Icono :nombre="cat.icono" :tam="30" /></span>
       <div class="det__info">
         <h1>{{ n.nombre }} <Icono v-if="n.verificado" nombre="verificado" :tam="22" class="det__ok" /></h1>
-        <p class="det__op">Opiniones · <span>{{ r.total.toLocaleString('es-PE') }}</span></p>
+        <p class="det__op">Opiniones · <span>{{ r.total.toLocaleString('es-PE') }}</span>
+          <!-- Ordenar: solo el ícono, junto al conteo. Cada toque alterna mayor↔menor -->
+          <button v-if="opiniones.length > 1" class="det__orden-ic" :aria-label="`Ordenar: ${ORDENES[orden]}. Tocar para cambiar`" :title="ORDENES[orden]" @click="alternarOrden"><Icono nombre="ordenar" :tam="17" /></button>
+        </p>
         <p class="det__meta">{{ sub?.nombre || cat.nombre }}</p>
         <p v-if="esLugar" class="det__meta"><Icono nombre="ubicacion" :tam="16" /> {{ n.distrito ? n.distrito + ', ' : '' }}{{ n.ciudad }}, Perú</p>
       </div>
@@ -110,17 +114,6 @@ async function compartir() {
     </button>
 
     <!-- Opiniones -->
-    <!-- Ordenar: solo si hay 2 o más opiniones; botón con texto para que se entienda -->
-    <div v-if="opiniones.length > 1" class="det__lista-cab">
-      <div class="menu-wrap">
-        <button class="det__orden" :aria-expanded="verOrden" @click="verOrden = !verOrden"><Icono nombre="ordenar" :tam="16" /> {{ ORDENES[orden] }}</button>
-        <div v-if="verOrden" class="menu" role="menu">
-          <button v-for="(t, k) in ORDENES" :key="k" role="menuitemradio" :aria-checked="orden === k" :class="{ on: orden === k }" @click="elegirOrden(k)">
-            {{ t }} <Icono v-if="orden === k" nombre="check" :tam="16" />
-          </button>
-        </div>
-      </div>
-    </div>
 
     <TransitionGroup name="pagina" tag="div" class="det__ops">
       <TarjetaOpinion v-for="o in visibles" :key="o.id" :opinion="o" />
@@ -154,7 +147,9 @@ async function compartir() {
 .det__info { flex: 1; min-width: 0; display: grid; gap: 3px; }
 .det__info h1 { font-size: clamp(24px, 4vw, 30px); font-weight: 800; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .det__ok { color: var(--exito); }
-.det__op { font-size: 17px; font-weight: 600; color: var(--primario-700); }
+.det__op { display: flex; align-items: center; gap: 4px; font-size: 17px; font-weight: 600; color: var(--primario-700); }
+.det__orden-ic { display: grid; place-items: center; width: 30px; height: 30px; margin-left: 2px; border: 0; border-radius: 8px; background: none; color: var(--suave); cursor: pointer; }
+.det__orden-ic:hover { background: var(--linea-suave); color: var(--primario-700); }
 .det__op span { font-weight: 400; color: var(--suave); }
 .det__meta { display: flex; align-items: center; gap: 6px; font-size: 16px; color: var(--texto); }
 .det__meta svg { color: var(--suave); }

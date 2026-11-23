@@ -3,6 +3,7 @@ import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useRoute } from 'vue-router'
 import Icono from '../components/Icono.vue'
+import Nota from '../components/Nota.vue'
 import Estrellas from '../components/Estrellas.vue'
 import TarjetaNegocio from '../components/TarjetaNegocio.vue'
 import Interruptor from '../components/Interruptor.vue'
@@ -123,10 +124,8 @@ const fecha = iso => new Date(iso).toLocaleDateString('es-PE', { day: 'numeric',
           <div class="pub__cuerpo">
             <div class="pub__cab">
               <RouterLink :to="`/negocio/${n.id}`" class="pub__nombre">{{ n.nombre }}</RouterLink>
-              <div class="pub__puntaje" :aria-label="`${o.estrellas} de 5 estrellas`">
-                <div class="pub__estrellas" aria-hidden="true"><span v-for="i in 5" :key="i" :class="{ on: i <= o.estrellas }">★</span></div>
-                <b class="pub__num">{{ o.estrellas }}</b>
-              </div>
+              <!-- Mismo estilo de la app: número y una estrella -->
+              <span class="pub__puntaje"><Nota :valor="o.estrellas" tam="md" /></span>
               <div class="pub__menu-wrap">
                 <button class="pub__puntos" aria-label="Opciones de mi publicación" @click="menuId = menuId === o.id ? null : o.id"><Icono nombre="puntos" :tam="18" /></button>
                 <div v-if="menuId === o.id" class="pub__menu">
@@ -182,8 +181,8 @@ const fecha = iso => new Date(iso).toLocaleDateString('es-PE', { day: 'numeric',
 @media (max-width: 420px) { .cab { gap: 12px; padding: 18px; } .av { width: 60px; height: 60px; font-size: 24px; } .cab h1 { font-size: 22px; } .config { top: 12px; right: 12px; } }
 .cab p { color: var(--suave); }
 .bio { color: var(--texto) !important; margin: 2px 0 4px; }
-.config { position: absolute; top: 16px; right: 16px; width: 40px; height: 40px; border: 0; border-radius: 12px; background: var(--linea-suave); color: var(--texto); display: grid; place-items: center; cursor: pointer; }
-.config:hover { background: var(--linea); }
+.config { position: absolute; top: 16px; right: 16px; width: 40px; height: 40px; border: 0; border-radius: 12px; background: none; color: var(--texto); display: grid; place-items: center; cursor: pointer; }
+.config:hover { background: var(--linea-suave); }
 .cab--form { display: block; }
 .nombre { flex: 1; display: grid; gap: 16px; padding-right: 44px; }
 .cab--form .nombre { padding-right: 0; }
@@ -225,8 +224,6 @@ const fecha = iso => new Date(iso).toLocaleDateString('es-PE', { day: 'numeric',
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
 .vacio { display: grid; justify-items: center; gap: 12px; padding: 40px 20px; text-align: center; color: var(--suave); background: #fff; border-radius: 12px; border: 1px solid var(--linea); }
 .priv { display: grid; gap: 12px; }
-.nota { display: flex; gap: 8px; align-items: flex-start; color: var(--suave); font-size: 14px; }
-.nota svg { color: var(--primario); flex: none; margin-top: 2px; }
 
 
 /* Publicaciones compactas del perfil */
@@ -242,7 +239,7 @@ const fecha = iso => new Date(iso).toLocaleDateString('es-PE', { day: 'numeric',
 .pub__meta { color: var(--suave); font-size: 13px; }
 .pub__estrellas { display: flex; gap: 1px; flex: none; font-size: 15px; line-height: 1; color: #d9d9e3; }
 /* Puntaje: estrellas y debajo el número, alineados a la derecha */
-.pub__puntaje { flex: none; display: grid; justify-items: end; gap: 4px; align-self: flex-start; }
+.pub__puntaje { flex: none; align-self: flex-start; }
 .pub__num { font-size: 18px; font-weight: 800; line-height: 1; color: var(--tinta); }
 .pub__estrellas .on { color: var(--estrella); }
 .pub__texto { color: var(--texto); font-size: 15px; line-height: 1.45; margin-top: 2px; overflow-wrap: anywhere; }

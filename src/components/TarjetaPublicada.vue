@@ -11,6 +11,8 @@ const props = defineProps({ opinion: { type: Object, required: true }, negocio: 
 const emit = defineEmits(['cerrar'])
 
 const cat = categoriaPorId[props.negocio.categoria] || categoriaPorId.vida
+// Se muestra la opción concreta (p. ej. «Cevicherías») si la hay
+const tipo = cat.subcategorias.find(s => s.id === props.negocio.sub)?.nombre || cat.nombre
 const nota = Number(props.opinion.estrellas).toFixed(1)
 const comentario = conPunto(textoReal(props.opinion.texto))
 // Ciudad del lugar; si es online (o no tiene ciudad, como los temas), no se muestra nada
@@ -39,7 +41,7 @@ onUnmounted(() => { window.removeEventListener('keydown', alTeclear); document.d
           <span class="tpub__ic"><Icono :nombre="cat.icono" :tam="22" /></span>
           <div class="tpub__txt">
             <strong>{{ negocio.nombre }}</strong>
-            <small>{{ cat.nombre }}<template v-if="ciudad"> · {{ ciudad }}</template></small>
+            <small>{{ tipo }}<template v-if="ciudad"> · {{ ciudad }}</template></small>
           </div>
         </div>
         <div class="tpub__nota">

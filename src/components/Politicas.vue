@@ -76,13 +76,14 @@ onUnmounted(() => { window.removeEventListener('keydown', alTeclear); document.d
 .pol__cab h2 { font-size: 22px; font-weight: 800; color: var(--tinta); }
 .pol__cab p { color: var(--suave); font-size: 14px; margin-top: 4px; line-height: 1.4; }
 .pol__x { flex: none; width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--linea-suave); display: grid; place-items: center; cursor: pointer; }
-.pol__lista { overflow-y: auto; min-height: 0; display: grid; gap: 10px; align-content: start; padding-right: 4px; }
-.pol__regla { padding: 14px 16px; border: 1px solid var(--linea); border-radius: 14px; background: var(--fondo); }
+.pol__lista { overflow-y: auto; min-height: 0; display: grid; gap: 16px; align-content: start; padding-right: 4px; }
+/* Sin recuadros: solo texto, para menos carga visual */
+.pol__regla { padding: 0; border: 0; background: none; }
 .pol__regla h3 { font-size: 15.5px; font-weight: 700; color: var(--tinta); }
 .pol__regla p { margin-top: 4px; color: var(--suave); font-size: 14px; line-height: 1.45; }
-.pol__regla--alerta { background: #fff6f6; border-color: #f3c7c7; }
+.pol__regla--alerta { background: none; }
 .pol__regla--alerta h3 { color: #b42318; }
-.pol__aviso { background: var(--primario-50); color: var(--primario-700); padding: 12px 14px; border-radius: 12px; font-size: 14px; font-weight: 600; }
+.pol__aviso { color: var(--primario-700); font-size: 14px; font-weight: 600; }
 .pol__ok { display: flex; align-items: center; gap: 8px; color: var(--tinta); font-weight: 600; }
 .pol__ok svg { color: var(--primario); }
 .pol__check { display: flex; align-items: flex-start; gap: 10px; font-size: 14.5px; color: var(--tinta); cursor: pointer; }

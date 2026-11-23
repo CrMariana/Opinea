@@ -43,6 +43,7 @@ function crear() {
   })
   // Lo nuevo siempre empieza con «Buscar categoría» (sin sugerencia) hasta que la persona elija una
   negocio.value.categoriaElegida = false
+  recienCreado.value = negocio.value.id
   q.value = ''
 }
 function cambiarLugar() {
@@ -52,14 +53,26 @@ function cambiarLugar() {
 const esLugar = computed(() => negocio.value?.tipo === 'lugar')
 const catSel = computed(() => categoriaPorId[negocio.value?.categoria] || categoriaPorId.vida)
 // Solo se pueden cambiar categoría y ciudad de los lugares que creaste tú
-const puedeEditar = computed(() => !!negocio.value?.creadoPorMi)
+// Categoría, ubicación y «sin local» solo se eligen al crear algo nuevo en este popup.
+// Al volver a opinar (o en lugares que ya existen) no se pueden cambiar: esos campos no se muestran.
+const recienCreado = ref(null)
+const puedeEditar = computed(() => !!negocio.value && negocio.value.id === recienCreado.value)
 // Listas desplegables propias (5 opciones visibles, el resto se desplaza)
 const abierto = ref(null)
 const filtro = ref('')
-const categoriasFiltradas = computed(() => CATEGORIAS.filter(c => normalizar(c.nombre).includes(normalizar(filtro.value))))
+// Opciones concretas (Cevicherías, Talleres mecánicos, Postas…): se busca por su nombre, su categoría y palabras clave
+const OPCIONES = CATEGORIAS.flatMap(c => c.subcategorias.map(s => ({
+  key: c.id + '/' + s.id, catId: c.id, subId: s.id, nombre: s.nombre, grupo: c.nombre,
+  buscar: normalizar([s.nombre, c.nombre, ...(s.palabras || [])].join(' '))
+})))
+const categoriasFiltradas = computed(() => {
+  const t = normalizar(filtro.value.trim())
+  return t ? OPCIONES.filter(o => o.buscar.includes(t)) : OPCIONES
+})
+const subSel = computed(() => catSel.value.subcategorias.find(s => s.id === negocio.value?.sub))
 const ciudadesFiltradas = computed(() => CIUDADES.filter(c => normalizar(c).includes(normalizar(filtro.value))))
 function abrir(cual) { filtro.value = ''; abierto.value = abierto.value === cual ? null : cual }
-function elegirCategoria(id) { cambiarCategoria(id); abierto.value = null }
+function elegirCategoria(op) { cambiarCategoria(op.catId); negocio.value.sub = op.subId; abierto.value = null }
 function elegirCiudad(c) { negocio.value.ciudad = c; abierto.value = null }
 function toggleOnline() { negocio.value.online = !negocio.value.online; abierto.value = null }
 function cambiarCategoria(id) {
@@ -150,37 +163,38 @@ function terminar() {
 
       <!-- Categoría y ciudad (aparecen al elegir el lugar) -->
       <!-- Fila: categoría (izquierda) y ubicación online (derecha). Con online activo, la categoría se bloquea -->
-      <div v-if="negocio" class="fila-cat">
+      <div v-if="negocio && puedeEditar" class="fila-cat">
         <div class="sel fila-cat__cat">
           <button class="sel__btn" :disabled="!puedeEditar" @click="abrir('cat')">
-            <Icono :nombre="negocio.categoriaElegida === false ? 'buscar' : catSel.icono" :tam="16" /> <span>{{ negocio.categoriaElegida === false ? 'Buscar categoría' : catSel.nombre }}</span>
+            <Icono :nombre="negocio.categoriaElegida === false ? 'buscar' : catSel.icono" :tam="16" /> <span>{{ negocio.categoriaElegida === false ? 'Buscar categoría' : (subSel?.nombre || catSel.nombre) }}</span>
             <svg v-if="puedeEditar" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6" /></svg>
           </button>
           <ul v-if="abierto === 'cat'" class="sel__lista">
             <li class="sel__filtro"><input v-model="filtro" placeholder="Buscar categoría" aria-label="Buscar categoría" /></li>
-            <li v-for="c in categoriasFiltradas" :key="c.id"><button :class="{ on: c.id === negocio.categoria }" @click="elegirCategoria(c.id)">{{ c.nombre }}</button></li>
+            <li v-for="op in categoriasFiltradas" :key="op.key"><button :class="{ on: negocio.categoriaElegida !== false && op.catId === negocio.categoria && op.subId === negocio.sub }" @click="elegirCategoria(op)">{{ op.nombre }}<small class="sel__grupo">{{ op.grupo }}</small></button></li>
+              <li v-if="!categoriasFiltradas.length" class="sel__vacio">Sin resultados</li>
           </ul>
         </div>
       </div>
-      <!-- Casilla simple (no obligatoria): solo al crear algo nuevo -->
-      <label v-if="negocio && puedeEditar" class="sin-local">
-        <input type="checkbox" :checked="!!negocio.online" @change="toggleOnline" />
-        <span>No tiene local físico</span>
-      </label>
-      <!-- Ciudad: solo si el lugar es físico -->
-      <div v-if="negocio && (esLugar || negocio.creadoPorMi) && !negocio.online" class="campo campo--ancho">
-        <span class="etiq">Ciudad</span>
+      <!-- Ubicación: solo al crear algo nuevo con local físico -->
+      <div v-if="negocio && puedeEditar && !negocio.online" class="campo campo--ancho">
+        <span class="etiq">Ubicación</span>
         <div class="sel">
           <button class="sel__btn" :disabled="!puedeEditar" @click="abrir('ciudad')">
             <span>{{ negocio.ciudad }}</span>
             <svg v-if="puedeEditar" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6" /></svg>
           </button>
           <ul v-if="abierto === 'ciudad'" class="sel__lista">
-            <li class="sel__filtro"><input v-model="filtro" placeholder="Buscar ciudad…" aria-label="Buscar ciudad" /></li>
+            <li class="sel__filtro"><input v-model="filtro" placeholder="Buscar ubicación…" aria-label="Buscar ubicación" /></li>
             <li v-for="c in ciudadesFiltradas" :key="c"><button :class="{ on: c === negocio.ciudad }" @click="elegirCiudad(c)">{{ c }}</button></li>
           </ul>
         </div>
       </div>
+      <!-- Casilla simple (no obligatoria), debajo de Ciudad: solo al crear algo nuevo -->
+      <label v-if="negocio && puedeEditar" class="sin-local">
+        <input type="checkbox" :checked="!!negocio.online" @change="toggleOnline" />
+        <span>No tiene local físico</span>
+      </label>
 
       <!-- Calificación: bloque central, protagonista -->
       <div v-if="negocio" class="campo estrellas-bloque">
@@ -248,10 +262,12 @@ function terminar() {
 .sel__btn:disabled { background: var(--fondo); cursor: default; }
 .sel__btn:disabled svg { display: none; }
 .sel__lista { position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 5; margin: 0; padding: 6px; list-style: none; max-height: 220px; overflow-y: auto; background: #fff; border: 1px solid var(--linea); border-radius: 12px; box-shadow: var(--sombra-md); }
-.sel__lista button { width: 100%; height: 44px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--tinta); font-size: 15px; text-align: left; cursor: pointer; }
+.sel__lista button { width: 100%; min-height: 44px; padding: 7px 12px; border: 0; border-radius: 8px; background: none; color: var(--tinta); font-size: 15px; text-align: left; cursor: pointer; }
 .sel__lista button:hover { background: var(--primario-50); }
 .sel__filtro { position: sticky; top: 0; background: #fff; padding-bottom: 6px; list-style: none; }
 .sel__filtro input { width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--linea); border-radius: 10px; font: inherit; font-size: 14.5px; color: var(--tinta); }
+.sel__grupo { display: block; color: var(--suave); font-size: 12px; font-weight: 500; line-height: 1.2; }
+.sel__vacio { padding: 10px 12px; color: var(--suave); font-size: 14px; list-style: none; }
 .sel__lista button.on { background: var(--primario-50); color: var(--primario-700); font-weight: 700; }
 /* Resultados: altura fija con desplazamiento, para que se vean arriba del teclado en celular */
 .cal__res { display: grid; gap: 8px; max-height: 190px; overflow-y: auto; padding: 2px; }

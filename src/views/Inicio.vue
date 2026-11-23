@@ -29,7 +29,7 @@ function pedirUbicacion() { window.dispatchEvent(new Event('abrir-ubicacion')) }
       </div>
     </section>
 
-    <section class="seccion" style="padding-top:12px">
+    <section class="seccion tend-sec">
       <div class="contenedor">
         <div class="titulo-fila">
           <h2 class="titulo"><Icono nombre="tendencia" :tam="20" /> Tendencias<span class="coma">,</span></h2>
@@ -55,6 +55,9 @@ function pedirUbicacion() { window.dispatchEvent(new Event('abrir-ubicacion')) }
 
 <style scoped>
 .hero { padding: 64px 0 36px; text-align: center; }
+/* Tendencias más abajo, con aire respecto al botón */
+.tend-sec { padding-top: 36px; }
+@media (max-width: 640px) { .tend-sec { padding-top: 32px; } }
 .hero__in { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; }
 .hero__logo { height: clamp(44px, 6vw, 60px); width: auto; margin-bottom: 26px; }
 .hero__icono { filter: brightness(0) invert(1); }

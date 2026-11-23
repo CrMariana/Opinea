@@ -97,7 +97,14 @@ export const CATEGORIAS = [
       { id: 'parrillas', nombre: 'Parrillas', palabras: ['parrilla', 'parrillas', 'carne', 'anticucho', 'anticuchos'] },
       { id: 'pizzerias', nombre: 'Pizzerías', palabras: ['pizzeria', 'pizza'] },
       { id: 'nikkei', nombre: 'Nikkei y sushi', palabras: ['sushi', 'nikkei', 'maki'] },
-      { id: 'vegetariano', nombre: 'Vegetariano', palabras: ['vegetariano', 'vegano', 'saludable'] }
+      { id: 'vegetariano', nombre: 'Vegetariano', palabras: ['vegetariano', 'vegano', 'saludable'] },
+      { id: 'restaurantes-varios', nombre: 'Restaurantes', palabras: ['restaurante', 'restaurant', 'comida'] },
+      { id: 'picanterias', nombre: 'Picanterías', palabras: ['picanteria', 'picante', 'chupe'] },
+      { id: 'anticucherias', nombre: 'Anticucherías', palabras: ['anticucheria', 'anticucho', 'pancita'] },
+      { id: 'hamburgueserias', nombre: 'Hamburgueserías', palabras: ['hamburgueseria', 'hamburguesa', 'burger'] },
+      { id: 'comida-rapida', nombre: 'Comida rápida', palabras: ['comida rapida', 'fast food', 'salchipapa'] },
+      { id: 'sangucherias', nombre: 'Sangucherías', palabras: ['sangucheria', 'sanguche', 'sandwich'] },
+      { id: 'menu', nombre: 'Menú del día', palabras: ['menu', 'menu del dia', 'almuerzo'] }
     ],
     aspectos: ['Sabor', 'Atención', 'Ambiente', 'Limpieza', 'Precio-calidad'],
     fotos: ['1517248135467-4c7edcad34c4', '1555396273-367ea4eb4db5', '1414235077428-338989a2e8c0', '1504674900247-0877df9cc836', '1559339352-11d035aa65de', '1528605248644-14dd04022da1']
@@ -138,7 +145,13 @@ export const CATEGORIAS = [
       { id: 'dentistas', nombre: 'Dentistas', palabras: ['dentista', 'odontologo', 'odontologia'] },
       { id: 'farmacias', nombre: 'Farmacias', palabras: ['farmacia', 'botica'] },
       { id: 'laboratorios', nombre: 'Laboratorios', palabras: ['laboratorio', 'analisis'] },
-      { id: 'consultorios', nombre: 'Consultorios', palabras: ['consultorio', 'medico', 'doctor', 'psicologo', 'pediatra', 'oftalmologo'] }
+      { id: 'consultorios', nombre: 'Consultorios', palabras: ['consultorio', 'medico', 'doctor', 'psicologo', 'pediatra', 'oftalmologo'] },
+      { id: 'hospitales', nombre: 'Hospitales', palabras: ['hospital', 'essalud', 'minsa'] },
+      { id: 'postas', nombre: 'Postas médicas', palabras: ['posta', 'posta medica'] },
+      { id: 'centros-salud', nombre: 'Centros de salud', palabras: ['centro de salud', 'policlinico'] },
+      { id: 'opticas', nombre: 'Ópticas', palabras: ['optica', 'lentes'] },
+      { id: 'psicologos', nombre: 'Psicólogos', palabras: ['psicologo', 'psicologia', 'terapia'] },
+      { id: 'fisioterapia', nombre: 'Fisioterapia', palabras: ['fisioterapia', 'rehabilitacion', 'terapia fisica'] }
     ],
     aspectos: ['Atención', 'Tiempo de espera', 'Limpieza', 'Precio-calidad'],
     fotos: ['1519494026892-80bbd2d6fd0d', '1629909613654-28e377c37b09', '1587854692152-cbe660dbde88', '1576091160550-2173dba999ef']
@@ -176,7 +189,10 @@ export const CATEGORIAS = [
       { id: 'colegios', nombre: 'Colegios', palabras: ['colegio', 'colegios', 'escuela'] },
       { id: 'nidos', nombre: 'Nidos y cunas', palabras: ['nido', 'cuna', 'inicial'] },
       { id: 'academias', nombre: 'Academias', palabras: ['academia', 'preuniversitaria', 'cursos', 'curso'] },
-      { id: 'idiomas', nombre: 'Idiomas', palabras: ['idiomas', 'ingles'] }
+      { id: 'idiomas', nombre: 'Idiomas', palabras: ['idiomas', 'ingles'] },
+      { id: 'universidades', nombre: 'Universidades', palabras: ['universidad', 'unam', 'facultad'] },
+      { id: 'institutos', nombre: 'Institutos', palabras: ['instituto', 'tecnico', 'senati'] },
+      { id: 'escuelas-manejo', nombre: 'Escuelas de manejo', palabras: ['escuela de manejo', 'brevete'] }
     ],
     aspectos: ['Enseñanza', 'Atención', 'Instalaciones', 'Precio-calidad'],
     fotos: ['1503676260728-1c00da094a0b', '1515488042361-ee00e0ddd4e4']
@@ -189,7 +205,12 @@ export const CATEGORIAS = [
       { id: 'supermercados', nombre: 'Supermercados', palabras: ['supermercado', 'mercado', 'bodega', 'minimarket'] },
       { id: 'ropa', nombre: 'Ropa y calzado', palabras: ['ropa', 'zapateria', 'zapatillas', 'moda'] },
       { id: 'tecnologia', nombre: 'Tecnología', palabras: ['tecnologia', 'celulares', 'computadoras'] },
-      { id: 'ferreterias', nombre: 'Ferreterías', palabras: ['ferreteria'] }
+      { id: 'ferreterias', nombre: 'Ferreterías', palabras: ['ferreteria'] },
+      { id: 'mercados', nombre: 'Mercados', palabras: ['mercado', 'mercadillo'] },
+      { id: 'bodegas', nombre: 'Bodegas y minimarkets', palabras: ['bodega', 'minimarket', 'tienda de abarrotes'] },
+      { id: 'librerias', nombre: 'Librerías', palabras: ['libreria', 'utiles'] },
+      { id: 'mueblerias', nombre: 'Mueblerías', palabras: ['muebleria', 'muebles'] },
+      { id: 'celulares', nombre: 'Celulares y accesorios', palabras: ['celular', 'celulares', 'accesorios'] }
     ],
     aspectos: ['Variedad', 'Atención', 'Precios', 'Orden'],
     fotos: ['1441986300917-64674bd600d8', '1542838132-92c53300491e']
@@ -224,7 +245,20 @@ export const CATEGORIAS = [
     subcategorias: [
       { id: 'talleres', nombre: 'Talleres', palabras: ['taller', 'mecanico', 'mecanica', 'lavado de autos'] },
       { id: 'lavanderias', nombre: 'Lavanderías', palabras: ['lavanderia'] },
-      { id: 'hogar', nombre: 'Hogar', palabras: ['gasfitero', 'electricista', 'cerrajero', 'mudanza'] }
+      { id: 'hogar', nombre: 'Hogar', palabras: ['gasfitero', 'electricista', 'cerrajero', 'mudanza'] },
+      { id: 'talleres-mecanicos', nombre: 'Talleres mecánicos', palabras: ['taller mecanico', 'mecanico', 'mecanica'] },
+      { id: 'talleres-soldadura', nombre: 'Talleres de soldadura', palabras: ['soldadura', 'soldador', 'taller de soldadura'] },
+      { id: 'lavado-autos', nombre: 'Lavado de autos', palabras: ['lavado de autos', 'car wash', 'lavacar'] },
+      { id: 'llanterias', nombre: 'Llanterías', palabras: ['llanteria', 'llantas', 'vulcanizadora'] },
+      { id: 'carpinterias', nombre: 'Carpinterías', palabras: ['carpinteria', 'carpintero'] },
+      { id: 'cerrajerias', nombre: 'Cerrajerías', palabras: ['cerrajeria', 'cerrajero'] },
+      { id: 'gasfiteria', nombre: 'Gasfitería', palabras: ['gasfitero', 'gasfiteria'] },
+      { id: 'electricistas', nombre: 'Electricistas', palabras: ['electricista', 'electricidad'] },
+      { id: 'imprentas', nombre: 'Imprentas', palabras: ['imprenta', 'impresiones'] },
+      { id: 'abogados', nombre: 'Abogados', palabras: ['abogado', 'estudio juridico'] },
+      { id: 'notarias', nombre: 'Notarías', palabras: ['notaria', 'notario'] },
+      { id: 'inmobiliarias', nombre: 'Inmobiliarias', palabras: ['inmobiliaria', 'alquiler', 'venta de casas'] },
+      { id: 'costura', nombre: 'Costura y sastrería', palabras: ['costura', 'sastreria', 'sastre'] }
     ],
     aspectos: ['Calidad', 'Puntualidad', 'Atención', 'Precio-calidad'],
     fotos: ['1486262715619-67b85e0b08d3', '1517677208171-0bc6725a3e60']
@@ -236,10 +270,26 @@ export const CATEGORIAS = [
     subcategorias: [
       { id: 'buses', nombre: 'Buses interprovinciales', palabras: ['bus', 'buses', 'agencia de buses', 'terminal', 'pasaje'] },
       { id: 'autos', nombre: 'Alquiler de autos', palabras: ['rent a car', 'alquiler de autos'] },
-      { id: 'taxis', nombre: 'Taxis', palabras: ['taxi', 'colectivo'] }
+      { id: 'taxis', nombre: 'Taxis', palabras: ['taxi', 'colectivo'] },
+      { id: 'mototaxis', nombre: 'Mototaxis', palabras: ['mototaxi'] },
+      { id: 'grifos', nombre: 'Grifos', palabras: ['grifo', 'gasolinera', 'combustible'] },
+      { id: 'carga', nombre: 'Transporte de carga', palabras: ['carga', 'mudanza', 'courier'] }
     ],
     aspectos: ['Puntualidad', 'Comodidad', 'Seguridad', 'Precio-calidad'],
     fotos: ['1544620347-c4fd4a3d5957', '1449965408869-eaa3f722e40d']
+  },
+  {
+    id: 'instituciones', tipo: 'lugar', nombre: 'Instituciones', icono: 'tienda', color: '#6114f0',
+    lema: 'Municipalidades, comisarías y bancos',
+    palabras: ['municipalidad', 'comisaria', 'banco', 'agencia bancaria', 'sunat', 'reniec', 'gobierno'],
+    subcategorias: [
+      { id: 'municipalidades', nombre: 'Municipalidades', palabras: ['municipalidad', 'municipio'] },
+      { id: 'comisarias', nombre: 'Comisarías', palabras: ['comisaria', 'policia'] },
+      { id: 'bancos', nombre: 'Bancos', palabras: ['banco', 'agencia bancaria', 'cajero'] },
+      { id: 'entidades', nombre: 'Entidades públicas', palabras: ['sunat', 'reniec', 'sutran', 'gobierno regional'] }
+    ],
+    aspectos: ['Atención', 'Rapidez', 'Orden', 'Trato'],
+    fotos: []
   }
 ]
 
