@@ -57,6 +57,8 @@ const catSel = computed(() => categoriaPorId[negocio.value?.categoria] || catego
 // Al volver a opinar (o en lugares que ya existen) no se pueden cambiar: esos campos no se muestran.
 const recienCreado = ref(null)
 const puedeEditar = computed(() => !!negocio.value && negocio.value.id === recienCreado.value)
+// Personas (figura pública, autor, influencer…) no tienen ubicación ni local
+const esPersona = computed(() => negocio.value?.categoria === 'personas' && negocio.value?.categoriaElegida !== false)
 // Listas desplegables propias (5 opciones visibles, el resto se desplaza)
 const abierto = ref(null)
 const filtro = ref('')
@@ -171,13 +173,13 @@ function terminar() {
           </button>
           <ul v-if="abierto === 'cat'" class="sel__lista">
             <li class="sel__filtro"><input v-model="filtro" placeholder="Buscar categoría" aria-label="Buscar categoría" /></li>
-            <li v-for="op in categoriasFiltradas" :key="op.key"><button :class="{ on: negocio.categoriaElegida !== false && op.catId === negocio.categoria && op.subId === negocio.sub }" @click="elegirCategoria(op)">{{ op.nombre }}<small class="sel__grupo">{{ op.grupo }}</small></button></li>
+            <li v-for="op in categoriasFiltradas" :key="op.key"><button :class="{ on: negocio.categoriaElegida !== false && op.catId === negocio.categoria && op.subId === negocio.sub }" @click="elegirCategoria(op)">{{ op.nombre }}</button></li>
               <li v-if="!categoriasFiltradas.length" class="sel__vacio">Sin resultados</li>
           </ul>
         </div>
       </div>
       <!-- Ubicación: solo al crear algo nuevo con local físico -->
-      <div v-if="negocio && puedeEditar && !negocio.online" class="campo campo--ancho">
+      <div v-if="negocio && puedeEditar && !negocio.online && !esPersona" class="campo campo--ancho">
         <span class="etiq">Ubicación</span>
         <div class="sel">
           <button class="sel__btn" :disabled="!puedeEditar" @click="abrir('ciudad')">
@@ -191,7 +193,7 @@ function terminar() {
         </div>
       </div>
       <!-- Casilla simple (no obligatoria), debajo de Ciudad: solo al crear algo nuevo -->
-      <label v-if="negocio && puedeEditar" class="sin-local">
+      <label v-if="negocio && puedeEditar && !esPersona" class="sin-local">
         <input type="checkbox" :checked="!!negocio.online" @change="toggleOnline" />
         <span>No tiene local físico</span>
       </label>

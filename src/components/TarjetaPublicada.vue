@@ -1,7 +1,7 @@
 <script setup>
 // Al terminar de publicar: solo la tarjeta de la opinión sobre el fondo desenfocado y un botón de compartir.
 // Sin títulos ni acciones extra (pedido del CEO: la menor carga visual posible).
-import { onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted, nextTick } from 'vue'
 import Icono from './Icono.vue'
 import { avisar } from '../store.js'
 import { categoriaPorId } from '../data/categorias.js'
@@ -15,8 +15,12 @@ const cat = categoriaPorId[props.negocio.categoria] || categoriaPorId.vida
 const tipo = cat.subcategorias.find(s => s.id === props.negocio.sub)?.nombre || cat.nombre
 const nota = Number(props.opinion.estrellas).toFixed(1)
 const comentario = conPunto(textoReal(props.opinion.texto))
+// Comentario: 3 líneas; si no cabe, «Ver más» y la tarjeta crece para leerlo completo
+const comentEl = ref(null)
+const comentLargo = ref(false)
+const comentAbierto = ref(false)
 // Ciudad del lugar; si es online (o no tiene ciudad, como los temas), no se muestra nada
-const ciudad = !props.negocio.online ? (props.negocio.ciudad || '') : ''
+const ciudad = !props.negocio.online && props.negocio.categoria !== 'personas' ? (props.negocio.ciudad || '') : ''
 const enlace = `${location.origin}/negocio/${props.negocio.id}`
 
 // Celular: menú nativo de compartir. Computadora (sin ese menú): copia el enlace.
@@ -29,7 +33,10 @@ async function compartir() {
 }
 
 const alTeclear = e => { if (e.key === 'Escape') emit('cerrar') }
-onMounted(() => { window.addEventListener('keydown', alTeclear); document.documentElement.style.overflow = 'hidden' })
+onMounted(() => {
+  window.addEventListener('keydown', alTeclear); document.documentElement.style.overflow = 'hidden'
+  nextTick(() => { const el = comentEl.value; if (el) comentLargo.value = el.scrollHeight > el.clientHeight + 1 })
+})
 onUnmounted(() => { window.removeEventListener('keydown', alTeclear); document.documentElement.style.overflow = '' })
 </script>
 
@@ -48,7 +55,10 @@ onUnmounted(() => { window.removeEventListener('keydown', alTeclear); document.d
           <b>{{ nota }}</b><span>/5</span>
           <span class="tpub__estrella"><Icono nombre="estrella" :tam="22" :relleno="true" /></span>
         </div>
-        <p v-if="comentario" class="tpub__coment">“{{ comentario }}”</p>
+        <div v-if="comentario" class="tpub__coment-w">
+          <p ref="comentEl" class="tpub__coment" :class="{ abierto: comentAbierto }">{{ comentario }}</p>
+          <button v-if="comentLargo" class="tpub__vermas" @click="comentAbierto = !comentAbierto">{{ comentAbierto ? 'Ver menos' : 'Ver más' }}</button>
+        </div>
         <p class="tpub__dom"><img src="/logo.svg" alt="Opinea" class="tpub__logo" width="78" height="18" /><span>.app</span></p>
       </div>
       <button class="tpub__compartir" @click="compartir"><Icono nombre="compartirRedes" :tam="15" /> Compartir</button>
@@ -75,7 +85,11 @@ onUnmounted(() => { window.removeEventListener('keydown', alTeclear); document.d
 .tpub__dom { margin: 0; padding-top: 12px; border-top: 1px solid var(--linea-suave); display: flex; align-items: flex-end; justify-content: center; gap: 2px; }
 .tpub__logo { height: 17px; width: auto; }
 /* Comentario escrito: centrado, máximo 3 líneas */
-.tpub__coment { margin: 0; text-align: center; color: var(--texto); font-size: 14.5px; line-height: 1.45; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.tpub__coment-w { display: grid; gap: 4px; }
+/* Texto pequeño y justificado (sin «escalera»), 3 líneas; abierto crece con scroll interno */
+.tpub__coment { margin: 0; text-align: justify; hyphens: auto; color: var(--texto); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.tpub__coment.abierto { display: block; -webkit-line-clamp: unset; max-height: 42dvh; overflow-y: auto; padding-right: 4px; }
+.tpub__vermas { justify-self: start; border: 0; background: none; padding: 0; color: var(--primario); font-weight: 700; font-size: 13px; cursor: pointer; }
 .tpub__dom span { color: var(--suave); font-size: 11.5px; font-weight: 600; line-height: 1; padding-bottom: 1px; }
 
 /* Compartir discreto: botón translúcido con borde fino */

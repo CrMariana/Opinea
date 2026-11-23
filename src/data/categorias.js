@@ -290,6 +290,19 @@ export const CATEGORIAS = [
     ],
     aspectos: ['Atención', 'Rapidez', 'Orden', 'Trato'],
     fotos: []
+  },
+  {
+    id: 'personas', tipo: 'tema', nombre: 'Personas', icono: 'usuario', color: '#6114f0',
+    lema: 'Figuras públicas, autores, influencers y más',
+    palabras: ['persona', 'personaje', 'famoso', 'famosa', 'celebridad'],
+    subcategorias: [
+      { id: 'figura-publica', nombre: 'Figura pública', palabras: ['figura publica', 'famoso', 'celebridad', 'artista', 'actor', 'actriz', 'cantante'] },
+      { id: 'autor', nombre: 'Autor', palabras: ['autor', 'autora', 'escritor', 'escritora'] },
+      { id: 'influencer', nombre: 'Influencer', palabras: ['influencer', 'youtuber', 'tiktoker', 'creador de contenido', 'streamer'] },
+      { id: 'politico', nombre: 'Político', palabras: ['politico', 'politica', 'congresista', 'alcalde', 'ministro', 'candidato'] },
+      { id: 'empresario', nombre: 'Empresario', palabras: ['empresario', 'empresaria', 'emprendedor', 'ceo'] }
+    ],
+    aspectos: [], fotos: []
   }
 ]
 
