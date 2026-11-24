@@ -18,6 +18,10 @@ if (vv) {
   }
   vv.addEventListener('resize', ajustar)
   vv.addEventListener('scroll', ajustar)
+  // En iPhone el teclado se anima: volvemos a medir cuando termina de abrirse o cerrarse
+  const luego = () => { ajustar(); setTimeout(ajustar, 150); setTimeout(ajustar, 400) }
+  window.addEventListener('focusin', luego)
+  window.addEventListener('focusout', luego)
   ajustar()
 }
 

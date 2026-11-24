@@ -139,10 +139,9 @@ select.input { cursor: pointer; }
 .velo-enter-active .hoja, .velo-leave-active .hoja { transition: transform .2s ease, opacity .2s ease; }
 .velo-enter-from, .velo-leave-to { opacity: 0; }
 .velo-enter-from .hoja, .velo-leave-to .hoja { transform: scale(.95); opacity: 0; }
-/* El fondo del popup ocupa solo lo que se ve (si el teclado está abierto, queda encima de él) */
-.velo { top: var(--vv-arriba, 0px); bottom: auto; height: var(--vv-alto, 100dvh); }
-/* Con teclado: el popup sube al área libre, con aire arriba y abajo, y se desplaza por dentro si no cabe */
-.con-teclado .velo { place-items: start center !important; align-content: start !important; padding-top: 14px !important; padding-bottom: 14px !important; }
+/* Con teclado: el fondo oscuro sigue cubriendo toda la pantalla; solo el popup sube a la zona visible
+   (sobre el teclado), con aire arriba y abajo, y se desplaza por dentro si no cabe */
+.con-teclado .velo { place-items: start center !important; align-content: start !important; padding-top: calc(var(--vv-arriba, 0px) + 14px) !important; padding-bottom: 14px !important; }
 .con-teclado .hoja { max-height: calc(var(--vv-alto, 100dvh) - 28px) !important; overflow-y: auto; }
 @media (max-width: 640px) {
   /* Todo es popup centrado (nunca hoja desde abajo) */

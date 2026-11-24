@@ -141,8 +141,8 @@ const mostrar = computed(() => ciudadActual.value
       </div>
     </section>
 
-    <!-- Tendencias: al buscar, muestra lo que coincide con la búsqueda -->
-    <section class="seccion tend-sec">
+    <!-- Tendencias: al buscar, muestra lo que coincide; si no hay nada, la sección no aparece -->
+    <section v-if="lista.length" class="seccion tend-sec">
       <div class="contenedor">
         <div class="titulo-fila">
           <h2 class="titulo"><Icono nombre="tendencia" :tam="17" /> Tendencias<template v-if="catFiltro || buscando"><span class="titulo__q"> · {{ catFiltro ? catFiltro.nombre : consulta }}</span></template></h2>
@@ -159,7 +159,6 @@ const mostrar = computed(() => ciudadActual.value
               <Nota :valor="resumen(t.n).promedio" :decimales="1" tam="sm" />
             </RouterLink>
           </li>
-          <li v-if="!lista.length" class="res-vacio">Aún no hay opiniones sobre «{{ catFiltro ? catFiltro.nombre : consulta }}». ¡Sé el primero!</li>
         </ol>
         </Transition>
         <div v-if="hayMas" ref="finEl" class="cargando" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -210,6 +209,7 @@ const mostrar = computed(() => ciudadActual.value
 .op-res__t strong { font-size: 15px; color: var(--tinta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .op-res__t small { color: var(--suave); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .op-res__crear { color: var(--primario-700); font-weight: 600; margin-top: 4px; border-top: 1px solid var(--linea-suave); border-radius: 0 0 10px 10px; }
+.op-res__crear:first-child { border-top: 0; margin-top: 0; border-radius: 10px; }
 .op-res__crear span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .desp-enter-active, .desp-leave-active { transition: opacity .15s ease, transform .15s ease; }
 .desp-enter-from, .desp-leave-to { opacity: 0; transform: translateY(-4px); }
