@@ -112,7 +112,7 @@ const mostrar = computed(() => ciudadActual.value
         <!-- Opinar directo: se escribe aquí mismo, sin abrir antes otro buscador -->
         <div class="hero__cta op-campo" :class="{ activo: enfocado }">
           <span class="op-campo__ic"><Icono nombre="buscar" :tam="20" /></span>
-          <input v-model="q" class="op-campo__in" placeholder="Opina sobre:" aria-label="¿Sobre qué quieres opinar?" enterkeyhint="go"
+          <input v-model="q" class="op-campo__in" placeholder="Buscar" aria-label="¿Sobre qué quieres opinar?" enterkeyhint="go"
             @focus="enfocado = true" @blur="enfocado = false" @keydown.enter="alEnter" />
           <button v-if="q" type="button" class="op-campo__x" aria-label="Borrar" @mousedown.prevent @click="limpiar"><Icono nombre="cerrar" :tam="16" /></button>
           <!-- Sugerencias: lista compacta con su propio scroll, para que se siga viendo lo de abajo -->
@@ -138,7 +138,7 @@ const mostrar = computed(() => ciudadActual.value
           </div>
           </Transition>
         </div>
-        <p class="hero__frase">Tu opinión <b>ayuda</b> a otros<br />a decidir mejor.</p>
+        <p class="hero__frase">Tu opinión <b>ayuda</b> a otros a decidir mejor.</p>
       </div>
     </section>
 
@@ -188,13 +188,11 @@ const mostrar = computed(() => ciudadActual.value
 .hero__cta { height: 56px; padding: 0 40px; border-radius: 16px; font-size: 18px; box-shadow: 0 10px 24px -14px rgba(97, 20, 240, .6); }
 .hero__buscar { width: 100%; max-width: 520px; margin-top: 18px; text-align: left; }
 /* Campo «Opina ahora»: se escribe directo; mismo tamaño que el botón morado */
-.op-campo { position: relative; width: 100%; max-width: 440px; padding: 0 18px !important; display: flex; align-items: center; gap: 10px; background: #fff; border: 1.5px solid var(--linea); box-shadow: 0 8px 22px -16px rgba(20, 10, 60, .35) !important; text-align: left; cursor: text; transition: border-color .15s, box-shadow .15s; }
+.op-campo { position: relative; width: 100%; max-width: 520px; padding: 0 18px !important; display: flex; align-items: center; gap: 10px; background: #fff; border: 1.5px solid var(--linea); box-shadow: 0 8px 22px -16px rgba(20, 10, 60, .35) !important; text-align: left; cursor: text; transition: border-color .15s, box-shadow .15s; }
 /* Solo al tocarlo para escribir se pone morado */
 /* Frase debajo del buscador */
-.hero__frase { margin-top: 16px; font-size: 14px; line-height: 1.45; font-weight: 600; color: var(--suave); text-align: center; }
-.hero__frase b { color: var(--primario); font-weight: 800; }
-/* Celular: el buscador un poco más angosto que la pantalla */
-@media (max-width: 640px) { .hero__cta.op-campo { width: 88%; } }
+.hero__frase { margin-top: 14px; font-size: 14px; line-height: 1.45; font-weight: 400; color: var(--suave); text-align: center; }
+.hero__frase b { color: var(--primario); font-weight: 500; }
 .op-campo.activo { border-color: var(--primario); box-shadow: 0 0 0 4px var(--primario-100), 0 10px 24px -14px rgba(97, 20, 240, .6) !important; }
 .op-campo__ic { flex: none; display: grid; color: var(--suave); transition: color .15s; }
 .op-campo.activo .op-campo__ic { color: var(--primario); }
