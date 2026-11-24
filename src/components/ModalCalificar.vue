@@ -205,7 +205,8 @@ function terminar() {
       </div>
       <!-- Casilla simple (no obligatoria), debajo de Ciudad: solo al crear algo nuevo -->
       <label v-if="negocio && puedeEditar && !esPersona" class="sin-local">
-        <input type="checkbox" :checked="!!negocio.online" @change="toggleOnline" />
+        <input type="checkbox" class="sr" :checked="!!negocio.online" @change="toggleOnline" />
+        <span class="sin-local__caja" aria-hidden="true"><Icono nombre="check" :tam="13" :grosor="3" /></span>
         <span>No tiene local físico</span>
       </label>
 
@@ -226,15 +227,18 @@ function terminar() {
           @input="menc.alEscribir" @click="menc.detectar" @keyup.left="menc.detectar" @keyup.right="menc.detectar" @keydown="menc.tecla" @blur="menc.cerrar"></textarea>
         <ListaMenciones v-if="menc.mencion.value" arriba :items="menc.sugerencias.value" :activo="menc.idx.value" @activar="i => (menc.idx.value = i)" @elegir="menc.mencionar" />
         </div>
-        <small class="cont" :class="{ poco: restantes < 100 }">{{ restantes < 100 ? `Te quedan ${restantes} caracteres` : `${texto.length}/${MAX_OPINION}` }}</small>
-      </div>
-
-      <div v-if="negocio" class="fila">
-        <label class="foto">
-          <input type="file" accept="image/*" class="sr" @change="cargarFoto" />
-          <img v-if="fotoData" :src="fotoData" alt="Vista previa de la foto" />
-          <template v-else><Icono nombre="camara" :tam="18" /> Foto</template>
-        </label>
+        <!-- Debajo del campo: foto (opcional) a la izquierda y contador a la derecha -->
+        <div class="extras">
+          <label v-if="!fotoData" class="foto-btn">
+            <input type="file" accept="image/*" class="sr" @change="cargarFoto" />
+            <Icono nombre="camara" :tam="16" /> Agregar foto
+          </label>
+          <div v-else class="foto-prev">
+            <img :src="fotoData" alt="Vista previa de la foto" />
+            <button type="button" class="foto-prev__x" aria-label="Quitar foto" @click="fotoData = ''"><Icono nombre="cerrar" :tam="11" :grosor="3" /></button>
+          </div>
+          <small class="cont" :class="{ poco: restantes < 100 }">{{ restantes < 100 ? `Te quedan ${restantes} caracteres` : `${texto.length}/${MAX_OPINION}` }}</small>
+        </div>
       </div>
 
       <button v-if="negocio" class="btn btn-primario btn-lg btn-bloque" :disabled="!puedePublicar" @click="publicar">Publicar opinión</button>
@@ -259,8 +263,12 @@ function terminar() {
 .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .dos--solo { grid-template-columns: 1fr; }
 .fila-cat { display: grid; grid-template-columns: 1fr; }
-.sin-local { display: flex; align-items: center; gap: 8px; margin-top: -4px; font-size: 14px; color: var(--texto); cursor: pointer; user-select: none; }
-.sin-local input { width: 18px; height: 18px; margin: 0; accent-color: var(--primario); cursor: pointer; }
+.sin-local { display: inline-flex; align-items: center; gap: 9px; justify-self: start; margin-top: -6px; padding: 2px 0; font-size: 14px; font-weight: 500; color: var(--texto); cursor: pointer; user-select: none; }
+/* Casilla propia: cuadradito redondeado; marcada, morada con check blanco */
+.sin-local__caja { flex: none; width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid #c9c3d9; background: #fff; display: grid; place-items: center; color: transparent; transition: background .15s, border-color .15s; }
+.sin-local:hover .sin-local__caja { border-color: var(--primario); }
+.sin-local input:checked + .sin-local__caja { background: var(--primario); border-color: var(--primario); color: #fff; }
+.sin-local input:focus-visible + .sin-local__caja { box-shadow: 0 0 0 3px var(--primario-100, #ece4ff); }
 .fila-cat__cat { min-width: 0; }
 .fila-cat .sel__btn { height: 100%; min-height: 46px; }
 .online-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 46px; padding: 0 14px; border: 1px solid var(--linea); border-radius: 12px; background: #fff; color: var(--tinta); font-weight: 600; font-size: 14px; white-space: nowrap; cursor: pointer; }
@@ -308,6 +316,14 @@ function terminar() {
 .estrellas-xl .on svg { fill: var(--estrella); }
 .etq-nota { font-size: 15px; font-weight: 600; color: var(--tinta); min-height: 22px; }
 .cont { justify-self: end; color: var(--suave); font-size: 12.5px; }
+.extras { display: flex; align-items: center; gap: 10px; min-height: 36px; }
+.extras .cont { margin-left: auto; }
+/* Foto: píldora suave, sin borde punteado */
+.foto-btn { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 14px; border-radius: 99px; background: var(--primario-50); color: var(--primario-700); font-weight: 600; font-size: 13.5px; cursor: pointer; transition: background .15s; }
+.foto-btn:hover { background: var(--primario-100, #ece4ff); }
+.foto-prev { position: relative; width: 44px; height: 44px; }
+.foto-prev img { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; display: block; }
+.foto-prev__x { position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; border: 2px solid #fff; border-radius: 50%; background: var(--tinta); color: #fff; display: grid; place-items: center; padding: 0; cursor: pointer; }
 .cont.poco { color: var(--error); }
 .fila { display: flex; align-items: center; gap: 12px; }
 .nota-pub { color: var(--suave); font-size: 13px; line-height: 1.4; }
