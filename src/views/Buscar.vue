@@ -194,6 +194,7 @@ const ciudadesVisibles = computed(() => CIUDADES.filter(c => base.value.lista.so
               <option value="cerca" :disabled="!estado.ubicacion">Más cerca{{ estado.ubicacion ? '' : ' (activa ubicación)' }}</option>
               <option v-if="deLugares" value="precio">Menor precio</option>
             </select>
+            <svg class="res__orden-flecha" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 9l6 6 6-6" /></svg>
           </label>
         </div>
 
@@ -249,7 +250,12 @@ const ciudadesVisibles = computed(() => CIUDADES.filter(c => base.value.lista.so
 .res__n { color: var(--suave); margin-right: auto; }
 .res__n b { color: var(--tinta); }
 .res__orden { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px; border-radius: 99px; border: 1px solid var(--linea); background: #fff; color: var(--suave); font-size: 13.5px; }
-.res__orden select { border: 0; background: transparent; font: inherit; font-weight: 600; color: var(--tinta); outline: 0; cursor: pointer; max-width: 130px; }
+/* Sin el estilo nativo del navegador (borde y flecha propios), igual que el botón Filtros */
+.res__orden { position: relative; cursor: pointer; }
+.res__orden:hover { border-color: var(--primario-200); }
+.res__orden:focus-within { border-color: var(--primario); box-shadow: 0 0 0 3px var(--primario-100); }
+.res__orden select { -webkit-appearance: none; appearance: none; border: 0 !important; box-shadow: none !important; outline: 0 !important; background: transparent !important; height: 100%; padding: 0 18px 0 0; margin: 0; font: inherit; font-weight: 600; color: var(--tinta); cursor: pointer; max-width: 150px; border-radius: 0; }
+.res__orden-flecha { position: absolute; right: 10px; pointer-events: none; color: var(--suave); }
 @media (max-width: 860px) { .res__barra { flex-wrap: nowrap; gap: 8px; } .res__n { font-size: 13.5px; white-space: nowrap; } .res__orden { min-width: 0; flex: 0 1 auto; } .res__orden select { min-width: 0; width: 100%; } }
 @media (max-width: 420px) { .res__n-txt { display: none; } }
 .res__vista { display: flex; gap: 6px; }

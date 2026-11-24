@@ -1,11 +1,98 @@
 <script setup>
-// Inicio: logo de Opinea y un solo botón morado «Opina ahora», que abre «¿Qué quieres opinar?» (buscar o crear).
-// Sin buscador en la portada. La ubicación va junto a TENDENCIAS.
-import { computed } from 'vue'
+// Inicio: logo de Opinea y un campo para opinar directo: se escribe, se elige (o se crea) y se abre el popup ya con el lugar.
+// La ubicación va junto a TENDENCIAS.
+import { ref, computed, watch, onUnmounted } from 'vue'
 import Icono from '../components/Icono.vue'
 import Nota from '../components/Nota.vue'
 import { TENDENCIAS } from '../data/tendencias.js'
-import { estado, resumen, abrirCalificar, negocioPorId, ciudadActual, etiquetaUbicacion } from '../store.js'
+import { estado, resumen, abrirCalificar, negocioPorId, ciudadActual } from '../store.js'
+import { categoriaPorId, CATEGORIAS } from '../data/categorias.js'
+import { normalizar } from '../lib/buscar.js'
+
+// Campo «Opina ahora»: desde 2 letras sugiere lugares, temas y categorías.
+// Los resultados se pintan en lugar de Tendencias (con pestañas por categoría) y se puede crear lo que no existe.
+const q = ref('')
+const enfocado = ref(false)
+const consulta = computed(() => q.value.trim())
+const buscando = computed(() => normalizar(consulta.value).length >= 2)
+const porOpiniones = (a, b) => resumen(b).total - resumen(a).total
+// Coincide si alguna palabra empieza con lo escrito
+const empiezaPalabra = (texto, t) => (' ' + normalizar(texto).replace(/[^a-z0-9ñ]+/g, ' ')).includes(' ' + t)
+
+// Lugares y temas cuyo nombre coincide
+const porNombre = computed(() => {
+  const t = normalizar(consulta.value)
+  if (t.length < 2) return []
+  return estado.negocios.filter(n => empiezaPalabra(`${n.nombre} ${n.ciudad} ${n.distrito || ''}`, t))
+    .sort((a, b) => (normalizar(b.nombre).startsWith(t) - normalizar(a.nombre).startsWith(t)) || porOpiniones(a, b))
+})
+// Categorías que coinciden (p. ej. «resta» → Restaurante)
+const OPCIONES_CAT = CATEGORIAS.flatMap(c => c.subcategorias.map(sc => ({
+  key: c.id + '/' + sc.id, cat: c, sub: sc, nombre: sc.nombre,
+  buscar: [sc.nombre, ...(sc.palabras || [])].join(' ')
+})))
+const categoriasSug = computed(() => {
+  const t = normalizar(consulta.value)
+  if (t.length < 2) return []
+  const rango = o => normalizar(o.nombre).startsWith(t) ? 0 : normalizar(o.nombre).includes(t) ? 1 : 2
+  return OPCIONES_CAT.filter(o => empiezaPalabra(o.buscar, t)).sort((a, b) => rango(a) - rango(b)).slice(0, 4)
+})
+// Lo de una categoría: su opción concreta; si es la genérica (p. ej. «Restaurante»), toda la categoría
+const deCategoria = o => estado.negocios.filter(n => n.categoria === o.cat.id && (n.sub === o.sub.id || o.sub.id === o.cat.subcategorias.find(x => /varios|general/.test(x.id))?.id || o.cat.subcategorias.length === 1))
+
+// Categoría elegida en las sugerencias: Tendencias lista todo lo de esa categoría
+const catFiltro = ref(null)
+watch(q, v => { if (catFiltro.value && v !== catFiltro.value.nombre) catFiltro.value = null })
+function verCategoria(o) {
+  catFiltro.value = o
+  q.value = o.nombre
+  document.activeElement?.blur?.()
+}
+// Lo que muestra Tendencias: lo de siempre; al buscar, lo que coincide; con categoría, todo lo de esa categoría
+const listaCompleta = computed(() => {
+  if (catFiltro.value) return deCategoria(catFiltro.value).sort(porOpiniones).map(n => ({ id: n.id, n }))
+  return buscando.value ? resultados.value.map(n => ({ id: n.id, n })) : mostrar.value
+})
+// Pocos elementos para que la portada no tenga mucho scroll; al buscar, se cargan más al bajar (sin cambiar de página)
+const POR_TANDA = 5
+const cuantos = ref(POR_TANDA)
+watch([consulta, catFiltro], () => (cuantos.value = POR_TANDA))
+const lista = computed(() => listaCompleta.value.slice(0, Math.min(cuantos.value, 10)))
+// Como máximo 10 entradas al buscar (5 al inicio y 5 más al bajar)
+const MAX_ENTRADAS = 10
+const hayMas = computed(() => (catFiltro.value || buscando.value) && cuantos.value < MAX_ENTRADAS && listaCompleta.value.length > cuantos.value)
+// Al bajar: cuando el final de la lista se acerca, carga la siguiente tanda
+const finEl = ref(null)
+function alBajar() {
+  if (!hayMas.value || !finEl.value) return
+  if (finEl.value.getBoundingClientRect().top < window.innerHeight + 150) cuantos.value += POR_TANDA
+}
+window.addEventListener('scroll', alBajar, { passive: true })
+onUnmounted(() => window.removeEventListener('scroll', alBajar))
+const articulo = nombre => /a$|ía$|ión$|dad$/.test(normalizar(nombre).split(' ')[0]) && !/^dia/.test(normalizar(nombre)) ? 'una' : 'un'
+const resultados = computed(() => {
+  if (!buscando.value) return []
+  const vistos = new Set(), out = []
+  for (const n of [...porNombre.value, ...categoriasSug.value.flatMap(o => deCategoria(o).sort(porOpiniones))]) {
+    if (!vistos.has(n.id)) { vistos.add(n.id); out.push(n) }
+  }
+  return out.slice(0, 50)
+})
+const existeIgual = computed(() => porNombre.value.some(n => normalizar(n.nombre) === normalizar(consulta.value)))
+const tipoDe = n => { const c = categoriaPorId[n.categoria]; return c?.subcategorias.find(s => s.id === n.sub)?.nombre || c?.nombre || '' }
+const lugarDe = n => n.tipo === 'lugar' ? [n.distrito, n.ciudad].filter(Boolean).join(', ') : ''
+
+function opinarSobre(n) { abrirCalificar(n.id); q.value = '' }
+function opinarNuevo() { if (!buscando.value) return; abrirCalificar('', consulta.value, true); q.value = '' }
+// Categoría elegida: el popup abre de una con la categoría puesta; solo falta el nombre
+function opinarEnCategoria(o) { abrirCalificar('', '', false, o.cat.id, o.sub.id); q.value = '' }
+function limpiar() { q.value = '' }
+function alEnter() {
+  const p = porNombre.value[0]
+  if (p && normalizar(p.nombre) === normalizar(consulta.value)) opinarSobre(p)
+  else if (!porNombre.value.length && categoriasSug.value.length) opinarEnCategoria(categoriasSug.value[0])
+  else opinarNuevo()
+}
 
 const tendencias = computed(() => TENDENCIAS.map(t => ({ ...t, n: negocioPorId(t.id) })).filter(t => t.n))
 
@@ -14,8 +101,6 @@ const mostrar = computed(() => ciudadActual.value
   ? estado.negocios.filter(n => n.tipo === 'lugar' && n.ciudad === ciudadActual.value)
     .sort((a, b) => resumen(b).total - resumen(a).total).slice(0, 6).map(n => ({ id: n.id, n }))
   : tendencias.value)
-// Abre el selector de ubicación de la cabecera (Perú, departamento, ciudad)
-function pedirUbicacion() { window.dispatchEvent(new Event('abrir-ubicacion')) }
 
 </script>
 
@@ -24,19 +109,47 @@ function pedirUbicacion() { window.dispatchEvent(new Event('abrir-ubicacion')) }
     <section class="hero">
       <div class="contenedor hero__in">
         <img src="/logo.svg" alt="Opinea" class="hero__logo" width="260" height="58" />
-        <!-- Un solo botón: abre el buscador de «¿Qué quieres calificar?» (buscar o crear) -->
-        <button class="btn btn-primario hero__cta" @click="abrirCalificar()"><img src="/logo-icono.svg" alt="" class="hero__icono" width="22" height="22" /> Opina ahora</button>
+        <!-- Opinar directo: se escribe aquí mismo, sin abrir antes otro buscador -->
+        <div class="hero__cta op-campo" :class="{ activo: enfocado }">
+          <span class="op-campo__ic"><Icono nombre="buscar" :tam="20" /></span>
+          <input v-model="q" class="op-campo__in" placeholder="Opina sobre:" aria-label="¿Sobre qué quieres opinar?" enterkeyhint="go"
+            @focus="enfocado = true" @blur="enfocado = false" @keydown.enter="alEnter" />
+          <button v-if="q" type="button" class="op-campo__x" aria-label="Borrar" @mousedown.prevent @click="limpiar"><Icono nombre="cerrar" :tam="16" /></button>
+          <!-- Sugerencias: lista compacta con su propio scroll, para que se siga viendo lo de abajo -->
+          <Transition name="desp">
+          <div v-if="enfocado && buscando && !catFiltro" class="op-res">
+            <template v-if="categoriasSug.length">
+              <p class="op-res__tit">Categorías</p>
+              <button v-for="o in categoriasSug" :key="o.key" type="button" class="op-res__item op-res__item--cat" @mousedown.prevent @click="verCategoria(o)">
+                <span class="op-res__t"><strong>{{ o.nombre }}</strong><small>Ver todo en {{ o.nombre }}</small></span>
+                <Icono nombre="der" :tam="15" />
+              </button>
+            </template>
+            <template v-if="porNombre.length">
+              <p class="op-res__tit">Lugares y temas</p>
+              <button v-for="n in porNombre.slice(0, 5)" :key="n.id" type="button" class="op-res__item" @mousedown.prevent @click="opinarSobre(n)">
+                <span class="op-res__t"><strong>{{ n.nombre }}</strong><small>{{ tipoDe(n) }}<template v-if="lugarDe(n)"> · {{ lugarDe(n) }}</template></small></span>
+                <Icono nombre="der" :tam="15" />
+              </button>
+            </template>
+            <button v-if="!existeIgual" type="button" class="op-res__item op-res__crear" @mousedown.prevent @click="opinarNuevo">
+              <Icono nombre="mas" :tam="17" /> <span>Opinar sobre “<b>{{ consulta }}</b>”</span>
+            </button>
+          </div>
+          </Transition>
+        </div>
       </div>
     </section>
 
+    <!-- Tendencias: al buscar, muestra lo que coincide con la búsqueda -->
     <section class="seccion tend-sec">
       <div class="contenedor">
         <div class="titulo-fila">
-          <h2 class="titulo"><Icono nombre="tendencia" :tam="20" /> Tendencias<span class="coma">,</span></h2>
-          <button class="ubi-link" title="Cambiar ubicación" @click="pedirUbicacion"><Icono nombre="ubicacion" :tam="14" /> {{ etiquetaUbicacion || 'Elegir ubicación' }} <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 9l6 6 6-6" /></svg></button>
+          <h2 class="titulo"><Icono nombre="tendencia" :tam="17" /> Tendencias<template v-if="catFiltro || buscando"><span class="titulo__q"> · {{ catFiltro ? catFiltro.nombre : consulta }}</span></template></h2>
         </div>
-        <ol class="tend">
-          <li v-for="(t, k) in mostrar" :key="t.id" class="tend__item">
+        <Transition name="cambio" mode="out-in">
+        <ol :key="catFiltro ? 'cat' + catFiltro.key : buscando ? 'res' : 'tend'" class="tend">
+          <li v-for="(t, k) in lista" :key="t.id" class="tend__item">
             <RouterLink :to="`/negocio/${t.id}`" class="tend__link">
               <span class="tend__n">{{ k + 1 }}</span>
               <span class="tend__t">
@@ -46,7 +159,10 @@ function pedirUbicacion() { window.dispatchEvent(new Event('abrir-ubicacion')) }
               <Nota :valor="resumen(t.n).promedio" :decimales="1" tam="sm" />
             </RouterLink>
           </li>
+          <li v-if="!lista.length" class="res-vacio">Aún no hay opiniones sobre «{{ catFiltro ? catFiltro.nombre : consulta }}». ¡Sé el primero!</li>
         </ol>
+        </Transition>
+        <div v-if="hayMas" ref="finEl" class="cargando" aria-hidden="true"><span></span><span></span><span></span></div>
       </div>
     </section>
 
@@ -54,10 +170,11 @@ function pedirUbicacion() { window.dispatchEvent(new Event('abrir-ubicacion')) }
 </template>
 
 <style scoped>
-.hero { padding: 64px 0 36px; text-align: center; }
+/* Logo + campo al centro de la pantalla; Tendencias queda más abajo */
+.hero { min-height: calc(44dvh - 68px); display: grid; align-content: center; padding: 40px 0 8px; text-align: center; }
 /* Tendencias más abajo, con aire respecto al botón */
-.tend-sec { padding-top: 36px; }
-@media (max-width: 640px) { .tend-sec { padding-top: 32px; } }
+.tend-sec { padding-top: 28px; }
+@media (max-width: 640px) { .tend-sec { padding-top: 24px; } }
 .hero__in { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; }
 .hero__logo { height: clamp(44px, 6vw, 60px); width: auto; margin-bottom: 26px; }
 .hero__icono { filter: brightness(0) invert(1); }
@@ -70,9 +187,58 @@ function pedirUbicacion() { window.dispatchEvent(new Event('abrir-ubicacion')) }
 @media (prefers-reduced-motion: reduce) { .hero__in > * { animation: none; } }
 .hero__cta { height: 56px; padding: 0 40px; border-radius: 16px; font-size: 18px; box-shadow: 0 10px 24px -14px rgba(97, 20, 240, .6); }
 .hero__buscar { width: 100%; max-width: 520px; margin-top: 18px; text-align: left; }
+/* Campo «Opina ahora»: se escribe directo; mismo tamaño que el botón morado */
+.op-campo { position: relative; width: 100%; max-width: 520px; padding: 0 18px !important; display: flex; align-items: center; gap: 10px; background: #fff; border: 1.5px solid var(--linea); box-shadow: 0 8px 22px -16px rgba(20, 10, 60, .35) !important; text-align: left; cursor: text; transition: border-color .15s, box-shadow .15s; }
+/* Solo al tocarlo para escribir se pone morado */
+.op-campo.activo { border-color: var(--primario); box-shadow: 0 0 0 4px var(--primario-100), 0 10px 24px -14px rgba(97, 20, 240, .6) !important; }
+.op-campo__ic { flex: none; display: grid; color: var(--suave); transition: color .15s; }
+.op-campo.activo .op-campo__ic { color: var(--primario); }
+.op-campo__in { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; font: inherit; font-size: 17px; font-weight: 600; color: var(--tinta); }
+.op-campo__in:focus, .op-campo__in:focus-visible { outline: 0 !important; box-shadow: none !important; border: 0 !important; }
+.op-campo__in::placeholder { color: var(--suave); font-weight: 500; opacity: 1; }
+.op-campo__x { flex: none; width: 30px; height: 30px; margin-right: -6px; border: 0; border-radius: 50%; background: none; color: var(--suave); display: grid; place-items: center; cursor: pointer; }
+.op-campo__x:hover { background: var(--linea-suave); color: var(--tinta); }
+/* Sugerencias: tarjeta compacta con scroll propio (no tapa toda la pantalla) */
+.op-res { position: absolute; z-index: 20; left: -2px; right: -2px; top: calc(100% + 8px); max-height: min(260px, 36dvh); overflow-y: auto; overscroll-behavior: contain; padding: 10px 8px 8px; background: #fff; border: 1px solid var(--linea); border-radius: 16px; box-shadow: 0 18px 40px -18px rgba(20, 10, 60, .35); display: grid; gap: 2px; text-align: left; }
+.op-res__tit { margin: 6px 0 4px 10px; font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--suave); }
+.op-res__tit:first-child { margin-top: 0; }
+.op-res__item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 0; border-radius: 10px; background: none; font: inherit; text-align: left; cursor: pointer; color: var(--suave); }
+.op-res__item:hover { background: var(--primario-50); }
+.op-res__item--cat { background: var(--fondo); margin-bottom: 2px; }
+.op-res__item--cat strong { color: var(--primario-700) !important; }
+.op-res__t { flex: 1; min-width: 0; display: grid; }
+.op-res__t strong { font-size: 15px; color: var(--tinta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.op-res__t small { color: var(--suave); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.op-res__crear { color: var(--primario-700); font-weight: 600; margin-top: 4px; border-top: 1px solid var(--linea-suave); border-radius: 0 0 10px 10px; }
+.op-res__crear span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.desp-enter-active, .desp-leave-active { transition: opacity .15s ease, transform .15s ease; }
+.desp-enter-from, .desp-leave-to { opacity: 0; transform: translateY(-4px); }
+/* Cargando más al bajar: tres puntitos discretos */
+.cargando { display: flex; justify-content: center; gap: 6px; padding: 18px 0 6px; }
+.cargando span { width: 6px; height: 6px; border-radius: 50%; background: var(--primario-200); animation: punto 1s infinite ease-in-out; }
+.cargando span:nth-child(2) { animation-delay: .15s; }
+.cargando span:nth-child(3) { animation-delay: .3s; }
+@keyframes punto { 0%, 80%, 100% { opacity: .3; } 40% { opacity: 1; } }
+.ver-todos { display: flex; align-items: center; justify-content: center; gap: 4px; margin-top: 12px; padding: 10px; color: var(--primario-700); font-weight: 700; font-size: 14.5px; }
+.titulo__q { color: var(--primario-700); font-weight: 700; }
+/* Resultados: categorías como chips (abren el popup con la categoría puesta) y lista con el diseño de Tendencias */
+.cats { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.cats__chip { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px; border: 1px solid var(--primario-200); border-radius: 99px; background: #fff; color: var(--primario-700); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; transition: background .15s; }
+.cats__chip:hover { background: var(--primario-50); }
+/* Cambio suave entre Tendencias y resultados */
+.cambio-enter-active, .cambio-leave-active { transition: opacity .18s ease, transform .18s ease; }
+.cambio-enter-from { opacity: 0; transform: translateY(6px); }
+.cambio-leave-to { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .cambio-enter-active, .cambio-leave-active { transition: none; } }
+button.tend__link { width: 100%; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; color: inherit; }
+.tend__ic { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--primario-50); color: var(--primario); }
+.res-accion { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; height: 48px; margin: 14px 0 0; border: 1.5px dashed var(--primario-200); border-radius: 14px; background: #fff; color: var(--primario-700); font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; }
+.res-accion:hover { background: var(--primario-50); }
+.res-vacio { color: var(--suave); text-align: center; padding: 22px 16px; list-style: none; }
 
-.titulo { display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 800; margin-bottom: 12px; }
-.titulo svg { color: var(--primario); }
+.titulo { display: flex; align-items: center; gap: 7px; font-size: 16px; font-weight: 600; color: var(--suave); margin-bottom: 12px; }
+/* Título tenue: gris y sin tanto peso, para que el protagonista sea el buscador */
+.titulo svg { color: var(--suave); }
 .titulo-fila { display: flex; align-items: baseline; justify-content: flex-start; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
 .coma { margin-left: -4px; color: var(--suave); font-weight: 800; }
 .titulo-fila .titulo { margin-bottom: 0; }
@@ -98,7 +264,7 @@ function pedirUbicacion() { window.dispatchEvent(new Event('abrir-ubicacion')) }
 .carrusel { grid-auto-columns: minmax(290px, 1fr); }
 
 @media (max-width: 640px) {
-  .hero { padding: 32px 0 24px; }
+  .hero { min-height: calc(40dvh - 60px); padding: 28px 0 4px; }
   .hero__cta { width: 100%; }
 }
 </style>

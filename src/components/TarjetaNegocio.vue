@@ -20,7 +20,7 @@ const distTxt = d => d < 1 ? `${Math.round(d * 1000)} m` : `${d.toFixed(1)} km`
   <RouterLink :to="`/negocio/${negocio.id}`" class="tn" :class="`tn--${modo}`">
     <span class="tn__ic"><Icono :nombre="cat.icono" :tam="26" /></span>
     <div class="tn__info">
-      <h3>{{ negocio.nombre }} <Icono v-if="negocio.verificado" nombre="verificado" :tam="16" class="tn__ok" /></h3>
+      <h3>{{ negocio.nombre }}</h3>
       <p class="tn__op">Opiniones · <span>{{ r.total.toLocaleString('es-PE') }}</span></p>
       <p class="tn__meta">
         {{ sub?.nombre || cat.nombre }}<template v-if="esLugar"> · {{ negocio.ciudad }}</template><template v-if="km != null"> · {{ distTxt(km) }}</template>

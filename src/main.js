@@ -6,6 +6,21 @@ import './assets/estilos.css'
 
 createApp(App).use(router).mount('#app')
 
+// Teclado del celular: los popups se acomodan al área visible (encima del teclado, con aire)
+// --vv-alto / --vv-arriba = alto y posición de lo que realmente se ve; «con-teclado» cuando el teclado está abierto
+const vv = window.visualViewport
+if (vv) {
+  const raiz = document.documentElement
+  const ajustar = () => {
+    raiz.style.setProperty('--vv-alto', vv.height + 'px')
+    raiz.style.setProperty('--vv-arriba', vv.offsetTop + 'px')
+    raiz.classList.toggle('con-teclado', window.innerHeight - vv.height > 120)
+  }
+  vv.addEventListener('resize', ajustar)
+  vv.addEventListener('scroll', ajustar)
+  ajustar()
+}
+
 // La app instalada en el celular guarda una copia para funcionar sin internet.
 // Para que vea los cambios apenas se publican, buscamos una versión nueva cada vez que se abre
 // (o vuelve del segundo plano) y cada hora; si hay una, se instala y la página se recarga sola.

@@ -94,7 +94,7 @@ async function compartir() {
     <header class="det__cab">
       <span class="det__icono"><Icono :nombre="cat.icono" :tam="30" /></span>
       <div class="det__info">
-        <h1>{{ n.nombre }} <Icono v-if="n.verificado" nombre="verificado" :tam="22" class="det__ok" /></h1>
+        <h1>{{ n.nombre }}</h1>
         <p class="det__op">Opiniones · <span>{{ r.total.toLocaleString('es-PE') }}</span>
           <!-- Ordenar: solo el ícono, junto al conteo. Cada toque alterna mayor↔menor -->
           <button v-if="opiniones.length > 1" class="det__orden-ic" :aria-label="`Ordenar: ${ORDENES[orden]}. Tocar para cambiar`" :title="ORDENES[orden]" @click="alternarOrden"><Icono nombre="ordenar" :tam="17" /></button>

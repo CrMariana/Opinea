@@ -8,6 +8,7 @@ import TextoMenciones from '../components/TextoMenciones.vue'
 import Estrellas from '../components/Estrellas.vue'
 import TarjetaNegocio from '../components/TarjetaNegocio.vue'
 import Interruptor from '../components/Interruptor.vue'
+import SelectorFecha from '../components/SelectorFecha.vue'
 import { categoriaPorId } from '../data/categorias.js'
 import { estado, misResenas, negocioPorId, alternarEnPerfil, alternarComentarios, avisar } from '../store.js'
 import { conPunto, textoReal } from '../lib/texto.js'
@@ -70,6 +71,12 @@ function cambiarVisibilidad(r) {
   avisar(r.enPerfil === false ? 'Oculta de tu perfil' : 'Visible en tu perfil')
 }
 const fecha = iso => new Date(iso).toLocaleDateString('es-PE', { day: 'numeric', month: 'short', year: 'numeric' })
+// Nombres escritos todo en mayúsculas se muestran como «Mariana Cristóbal» (más legible)
+const bonito = t => {
+  const v = (t || '').trim()
+  if (!v || v !== v.toUpperCase() || v === v.toLowerCase()) return v
+  return v.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase())
+}
 </script>
 
 <template>
@@ -77,7 +84,7 @@ const fecha = iso => new Date(iso).toLocaleDateString('es-PE', { day: 'numeric',
     <section class="cab" :class="{ 'cab--form': configurando }">
       <span v-if="!configurando" class="av"><img v-if="estado.usuario?.foto" :src="estado.usuario.foto" alt="Foto de perfil" /><template v-else>{{ inicial }}</template></span>
       <div v-if="estado.usuario && !configurando" class="quien">
-        <h1>{{ estado.usuario.nombre }}<span v-if="estado.usuario.apellido">&nbsp;{{ estado.usuario.apellido }}</span></h1>
+        <h1>{{ [bonito(estado.usuario.nombre), bonito(estado.usuario.apellido)].filter(Boolean).join(' ') }}</h1>
         <p v-if="estado.usuario.bio" class="bio">{{ estado.usuario.bio }}</p>
       </div>
       <form v-else class="nombre" @submit.prevent="guardar">
@@ -96,9 +103,9 @@ const fecha = iso => new Date(iso).toLocaleDateString('es-PE', { day: 'numeric',
             <input v-model="apellido" class="input" placeholder="Tu apellido" />
           </label>
         </div>
-        <label class="etq">Fecha de nacimiento
-          <input v-model="nacimiento" type="date" class="input" :max="new Date().toISOString().slice(0, 10)" />
-        </label>
+        <div class="etq">Fecha de nacimiento
+          <SelectorFecha v-model="nacimiento" :max="new Date().toISOString().slice(0, 10)" placeholder="Elige tu fecha" aria="Fecha de nacimiento" />
+        </div>
         <label class="etq">Descripción breve
           <textarea v-model="bio" class="input" :maxlength="MAX_BIO" rows="2" placeholder="Describe quién eres en pocas palabras"></textarea>
         </label>
@@ -112,7 +119,7 @@ const fecha = iso => new Date(iso).toLocaleDateString('es-PE', { day: 'numeric',
     </section>
 
     <div class="chips tabs">
-      <button class="tab-texto" :class="{ activo: pestana === 'opiniones' }" @click="pestana = 'opiniones'">Mis opiniones ({{ mias.length }})</button>
+      <h2 class="sec-titulo"><Icono nombre="chat" :tam="17" /> Mis opiniones <span class="sec-titulo__n">· {{ mias.length }}</span></h2>
     </div>
 
     <div v-if="pestana === 'opiniones'">
@@ -176,7 +183,8 @@ const fecha = iso => new Date(iso).toLocaleDateString('es-PE', { day: 'numeric',
 .stats span { padding: 6px 12px; border-radius: 99px; background: var(--fondo); color: var(--suave); font-size: 13.5px; }
 .stats b { color: var(--tinta); font-weight: 800; margin-right: 2px; }
 .quien { flex: 1; min-width: 0; padding-right: 48px; }
-.cab h1 { font-size: 26px; font-weight: 800; min-width: 0; overflow-wrap: anywhere; line-height: 1.15; }
+/* Nombre: solo se corta entre palabras (nunca a mitad de una) */
+.cab h1 { font-size: 22px; font-weight: 800; min-width: 0; overflow-wrap: break-word; word-break: normal; hyphens: manual; line-height: 1.2; }
 .bio { overflow-wrap: anywhere; }
 .av { min-width: 0; }
 @media (max-width: 420px) { .cab { gap: 12px; padding: 18px; } .av { width: 60px; height: 60px; font-size: 24px; } .cab h1 { font-size: 22px; } .config { top: 12px; right: 12px; } }
@@ -214,6 +222,10 @@ const fecha = iso => new Date(iso).toLocaleDateString('es-PE', { day: 'numeric',
 .op__cosa small { display: block; color: var(--suave); font-size: 12.5px; }
 .op__nota { display: inline-flex; align-items: center; gap: 4px; flex: none; color: var(--estrella); font-weight: 800; font-size: 16px; }
 .op__nota svg { color: var(--estrella); }
+/* Título de sección con el mismo estilo tenue de «Tendencias» */
+.sec-titulo { display: flex; align-items: center; gap: 7px; margin: 0; font-size: 16px; font-weight: 600; color: var(--suave); }
+.sec-titulo svg { color: var(--suave); }
+.sec-titulo__n { font-weight: 500; }
 .tab-texto { flex: none; white-space: nowrap; border: 0; background: none; padding: 6px 2px; color: var(--suave); font-weight: 600; text-decoration: underline; text-underline-offset: 5px; text-decoration-color: var(--linea); cursor: pointer; }
 .tab-texto.activo { color: var(--tinta); text-decoration-color: var(--tinta); }
 .conteo { color: var(--suave); font-size: 14px; margin: 0 0 0 auto; align-self: center; white-space: nowrap; }

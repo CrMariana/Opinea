@@ -64,6 +64,8 @@ const resumido = computed(() => {
 })
 // Foto: se ve con «Ver foto» en un popup, no ocupa espacio en el feed (pedido del CEO)
 const verFoto = ref(false)
+// Fotos de la opinión (las antiguas solo tenían una)
+const listaFotos = computed(() => o.value.fotos?.length ? o.value.fotos : (o.value.foto ? [o.value.foto] : []))
 const escLarga = e => { if (e.key === 'Escape') { verCompleta.value = false; verFoto.value = false } }
 watch([verCompleta, verFoto], ([a, b]) => {
   document.documentElement.style.overflow = a || b ? 'hidden' : ''
@@ -141,7 +143,7 @@ function guardar() {
     <div v-if="textoFinal && (desborda || expandido)" class="op__masw">
       <button class="op__mas" :aria-expanded="expandido" @click="verMas">{{ expandido ? 'Ver menos' : 'Ver más' }}</button>
     </div>
-    <button v-if="o.foto" class="op__verfoto" @click="verFoto = true"><Icono nombre="imagen" :tam="16" /> Ver foto</button>
+    <button v-if="listaFotos.length" class="op__verfoto" @click="verFoto = true"><Icono nombre="imagen" :tam="16" /> {{ listaFotos.length > 1 ? `Ver fotos (${listaFotos.length})` : 'Ver foto' }}</button>
 
     <div class="op__acc">
       <button :class="{ on: util, apagado: reaccionesCerradas }" :aria-pressed="util" aria-label="Marcar como útil" @click="reaccionesCerradas ? intentarReaccion() : alternarMeGusta(o)">
@@ -215,7 +217,9 @@ function guardar() {
         <div v-if="verFoto" class="velo" @click.self="verFoto = false">
           <div class="hoja foto-hoja" role="dialog" aria-modal="true" aria-label="Foto de la opinión">
             <button class="com__x foto-x" aria-label="Cerrar" @click="verFoto = false"><Icono nombre="cerrar" :tam="18" /></button>
-            <img :src="o.foto" alt="Foto de la opinión" />
+            <div class="foto-lista">
+              <img v-for="(f, i) in listaFotos" :key="i" :src="f" :alt="`Foto ${i + 1} de la opinión`" />
+            </div>
           </div>
         </div>
       </Transition>
@@ -312,10 +316,16 @@ function guardar() {
 .op__txt { min-height: calc(2 * 1.45em); margin: 0; }
 .op__txt.clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .op__masw { margin-top: -4px; }
-.op__verfoto { justify-self: start; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--linea); background: #fff; color: var(--primario-700); font-weight: 600; font-size: 14px; cursor: pointer; }
-.op__verfoto:hover { border-color: var(--primario-200); background: var(--primario-50); }
+.op__verfoto { justify-self: start; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--linea); background: #fff; color: var(--texto); font-weight: 600; font-size: 14px; cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
+/* Gris neutro (no deshabilitado); al tocarlo se pinta morado */
+.op__verfoto svg { color: var(--suave); transition: color .15s; }
+.op__verfoto:hover { border-color: #cfcadd; color: var(--tinta); }
+.op__verfoto:active, .op__verfoto:focus-visible { background: var(--primario-50); border-color: var(--primario-200); color: var(--primario-700); }
+.op__verfoto:active svg, .op__verfoto:focus-visible svg { color: var(--primario); }
 .foto-hoja { position: relative; max-width: 560px; padding: 12px; }
 .foto-hoja img { display: block; width: 100%; max-height: 80dvh; object-fit: contain; border-radius: 12px; }
+/* Varias fotos: una debajo de otra, con scroll dentro del popup */
+.foto-lista { display: grid; gap: 10px; max-height: calc(100dvh - 80px); overflow-y: auto; overscroll-behavior: contain; }
 .foto-x { position: absolute; top: 20px; right: 20px; z-index: 2; box-shadow: var(--sombra-sm); background: rgba(255, 255, 255, .92); }
 .op__acc { display: flex; align-items: center; gap: 4px; margin-top: 2px; }
 .op__acc button { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 6px 8px; margin-left: -8px; border-radius: 8px; font-size: 15px; font-weight: 500; color: var(--texto); cursor: pointer; }

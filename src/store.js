@@ -135,14 +135,14 @@ export const etiquetaUbicacion = computed(() => estado.ubicacion?.etiqueta || ci
 // ---------- Acciones ----------
 export const negocioPorId = id => estado.negocios.find(n => n.id === id)
 
-export function agregarResena(negocioId, { estrellas, texto, aspectos, foto, enPerfil = true, menciones = [] }) {
+export function agregarResena(negocioId, { estrellas, texto, aspectos, foto, fotos = [], enPerfil = true, menciones = [] }) {
   const n = negocioPorId(negocioId)
   if (!n) return null
   const r = {
     id: `${negocioId}-u${Date.now()}`,
     autor: estado.usuario?.nombre || 'Tú',
     color: '#6114f0',
-    estrellas, texto, aspectos, foto: foto || null, menciones,
+    estrellas, texto, aspectos, foto: foto || null, fotos: fotos.length ? fotos : (foto ? [foto] : []), menciones,
     fecha: new Date().toISOString(), likes: 0, propia: true, comentarios: [], guardados: 0,
     enPerfil // si es false, no se lista en el perfil público (sigue visible en la página del negocio)
   }
@@ -220,9 +220,11 @@ export function alternarReacciones(resena) {
 }
 
 // ---------- Popup "Calificar" ----------
-export const modalCalificar = reactive({ abierto: false, id: '', nuevo: '' })
-export function abrirCalificar(id = '', nuevo = '') {
-  Object.assign(modalCalificar, { abierto: true, id: String(id || ''), nuevo: String(nuevo || '') })
+export const modalCalificar = reactive({ abierto: false, id: '', nuevo: '', crear: false, cat: '', sub: '' })
+// crear = true: el popup abre con lo escrito ya creado (desde el campo del inicio)
+// cat/sub: el popup abre con esa categoría ya elegida; solo falta escribir el nombre
+export function abrirCalificar(id = '', nuevo = '', crear = false, cat = '', sub = '') {
+  Object.assign(modalCalificar, { abierto: true, id: String(id || ''), nuevo: String(nuevo || ''), crear: !!crear, cat: cat || '', sub: sub || '' })
 }
 export function cerrarCalificar() { modalCalificar.abierto = false }
 

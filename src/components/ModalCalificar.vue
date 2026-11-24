@@ -6,6 +6,7 @@ import { useRouter } from 'vue-router'
 import Icono from './Icono.vue'
 import TarjetaPublicada from './TarjetaPublicada.vue'
 import ListaMenciones from './ListaMenciones.vue'
+import RecortarFoto from './RecortarFoto.vue'
 import { usarMenciones } from '../lib/menciones.js'
 import { estado, negocioPorId, agregarResena, crearNegocio, avisar, ciudadActual, modalCalificar, cerrarCalificar, resumen, MAX_OPINION } from '../store.js'
 import { categoriaPorId, CATEGORIAS, CIUDADES } from '../data/categorias.js'
@@ -16,35 +17,80 @@ const alTeclear = e => { if (e.key === 'Escape') cerrarCalificar() }
 const campoQ = ref(null)
 onMounted(() => {
   window.addEventListener('keydown', alTeclear); document.documentElement.style.overflow = 'hidden'
+  // Desde el campo del inicio: lo escrito llega ya creado
+  if (!negocio.value && modalCalificar.crear && consulta.value.length >= 2) crear()
+  // Con categoría elegida de antemano: el formulario completo de una vez; solo falta escribir el nombre
+  else if (!negocio.value && preCat) crearBorrador()
+  if (borrador.value) nextTick(() => campoNombre.value?.focus())
   // El teclado aparece de frente, sin tener que tocar el campo otra vez
   if (!negocio.value) nextTick(() => campoQ.value?.focus())
 })
-onUnmounted(() => { window.removeEventListener('keydown', alTeclear); document.documentElement.style.overflow = '' })
+onUnmounted(() => {
+  window.removeEventListener('keydown', alTeclear); document.documentElement.style.overflow = ''
+  // Si se creó algo en este popup y se cerró sin publicar, no queda guardado
+  if (recienCreado.value && !seGuardo) quitarCreado(recienCreado.value)
+})
 
 // Lugar o tema
 const negocio = ref(modalCalificar.id ? negocioPorId(modalCalificar.id) || null : null)
 const q = ref(modalCalificar.nuevo)
 const consulta = computed(() => q.value.trim())
+// Categoría elegida desde el inicio (p. ej. «Restaurante»): ya viene puesta, solo falta el nombre
+const preCat = modalCalificar.cat ? categoriaPorId[modalCalificar.cat] || null : null
+const preSub = preCat ? preCat.subcategorias.find(x => x.id === modalCalificar.sub) || null : null
+const preNombre = preSub?.nombre || preCat?.nombre || ''
 const encontrados = computed(() => {
   const t = normalizar(consulta.value)
   if (t.length < 2) return []
-  return estado.negocios.filter(n => normalizar(`${n.nombre} ${n.ciudad}`).includes(t))
+  return estado.negocios.filter(n => (!preCat || n.categoria === preCat.id) && normalizar(`${n.nombre} ${n.ciudad}`).includes(t))
     .sort((a, b) => resumen(b).total - resumen(a).total).slice(0, 5)
 })
 const existeIgual = computed(() => encontrados.value.some(n => normalizar(n.nombre) === normalizar(consulta.value)))
 const meta = n => n.tipo === 'lugar' ? `${n.distrito ? n.distrito + ', ' : ''}${n.ciudad}` : 'Tema'
 const tipo = n => categoriaPorId[n.categoria].nombre
 
-function elegir(n) { negocio.value = n; q.value = '' }
+function elegir(n) {
+  if (borrador.value && recienCreado.value) { quitarCreado(recienCreado.value); recienCreado.value = null; borrador.value = false }
+  negocio.value = n; q.value = ''
+}
+function quitarCreado(id) {
+  const i = estado.negocios.findIndex(n => n.id === id && !n.resenas.length)
+  if (i >= 0) estado.negocios.splice(i, 1)
+}
+// Borrador: lugar nuevo con la categoría ya puesta y el nombre por escribir
+const borrador = ref(false)
+const campoNombre = ref(null)
+let seGuardo = false
+function crearBorrador() {
+  const cat = preCat || categoriaPorId.vida
+  negocio.value = crearNegocio({
+    nombre: '', categoria: cat.id, sub: preSub?.id || cat.subcategorias[0].id,
+    ciudad: estado.permisoUbicacion === 'concedido' ? estado.ubicacion?.ciudad || '' : '', distrito: ''
+  })
+  // Sin categoría de antemano: «Buscar categoría» hasta que elija una
+  negocio.value.categoriaElegida = !!preCat
+  recienCreado.value = negocio.value.id
+  borrador.value = true
+}
+// Mientras escribe el nombre, si ya existe algo igual se lo sugerimos (para no duplicar)
+const yaExisten = computed(() => {
+  if (!borrador.value) return []
+  const t = normalizar((negocio.value?.nombre || '').trim())
+  if (t.length < 2) return []
+  return estado.negocios.filter(n => n.id !== negocio.value.id && normalizar(n.nombre).includes(t))
+    .sort((a, b) => resumen(b).total - resumen(a).total).slice(0, 3)
+})
 function crear() {
   const a = analizar(consulta.value)
-  const cat = a.categoria || categoriaPorId.vida
+  const cat = preCat || a.categoria || categoriaPorId.vida
+  const sub = preCat ? (preSub?.id || cat.subcategorias[0].id) : (a.sub?.id || cat.subcategorias[0].id)
   negocio.value = crearNegocio({
-    nombre: consulta.value, categoria: cat.id, sub: a.sub?.id || cat.subcategorias[0].id,
-    ciudad: a.ciudad || ciudadActual.value || 'Lima', distrito: ''
+    nombre: consulta.value, categoria: cat.id, sub,
+    // Solo se completa sola si dio permiso de ubicación (o si el nombre trae la ciudad); si no, «Buscar ubicación»
+    ciudad: a.ciudad || (estado.permisoUbicacion === 'concedido' ? estado.ubicacion?.ciudad || '' : ''), distrito: ''
   })
-  // Lo nuevo siempre empieza con «Buscar categoría» (sin sugerencia) hasta que la persona elija una
-  negocio.value.categoriaElegida = false
+  // Lo nuevo empieza con «Buscar categoría» (sin sugerencia), salvo que ya venga elegida desde el inicio
+  negocio.value.categoriaElegida = preCat ? true : false
   recienCreado.value = negocio.value.id
   q.value = ''
 }
@@ -79,7 +125,13 @@ const categoriasFiltradas = computed(() => {
 })
 const subSel = computed(() => catSel.value.subcategorias.find(s => s.id === negocio.value?.sub))
 const ciudadesFiltradas = computed(() => CIUDADES.filter(c => normalizar(c).includes(normalizar(filtro.value))))
-function abrir(cual) { filtro.value = ''; abierto.value = abierto.value === cual ? null : cual }
+const campoFiltro = ref(null)
+function abrir(cual) {
+  filtro.value = ''
+  abierto.value = abierto.value === cual ? null : cual
+  // El campo pasa a ser el buscador y queda listo para escribir
+  if (abierto.value) nextTick(() => campoFiltro.value?.focus())
+}
 function elegirCategoria(op) { cambiarCategoria(op.catId); negocio.value.sub = op.subId; abierto.value = null }
 function elegirCiudad(c) { negocio.value.ciudad = c; abierto.value = null }
 function toggleOnline() { negocio.value.online = !negocio.value.online; abierto.value = null }
@@ -100,39 +152,47 @@ const etiquetas = computed(() => esLugar.value
 
 // Opinión y foto
 const texto = ref('')
-const fotoData = ref('')
+// Hasta 3 fotos por opinión
+const MAX_FOTOS = 3
+const fotos = ref([])
 const enPerfil = ref(estado.mostrarEnPerfilPorDefecto)
 const restantes = computed(() => MAX_OPINION - texto.value.length)
-const puedePublicar = computed(() => !!negocio.value && estrellas.value > 0 && negocio.value.categoriaElegida !== false)
+const puedePublicar = computed(() => !!negocio.value && estrellas.value > 0 && negocio.value.categoriaElegida !== false && (negocio.value.nombre || '').trim().length >= 2)
 
 // Menciones con @ (como en Facebook): desde 3 caracteres sugiere páginas de Opinea
 const campoTxt = ref(null)
 const menc = usarMenciones(texto, campoTxt, { max: MAX_OPINION })
 
+// Se pueden elegir varias a la vez (máx. 3); cada una pasa por «Recortar» antes de agregarse
+const colaFotos = ref([]) // URLs de las fotos por recortar
+const totalCola = ref(0)
 function cargarFoto(e) {
-  const archivo = e.target.files?.[0]
-  if (!archivo) return
-  const img = new Image()
-  img.onload = () => {
-    const max = 900, k = Math.min(1, max / Math.max(img.width, img.height))
-    const c = document.createElement('canvas'); c.width = img.width * k; c.height = img.height * k
-    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height)
-    fotoData.value = c.toDataURL('image/jpeg', 0.72)
-    URL.revokeObjectURL(img.src)
-  }
-  img.src = URL.createObjectURL(archivo)
+  const archivos = [...(e.target.files || [])].slice(0, MAX_FOTOS - fotos.value.length)
+  if (e.target.files?.length > archivos.length) avisar(`Puedes subir hasta ${MAX_FOTOS} fotos`)
+  colaFotos.value = archivos.map(a => URL.createObjectURL(a))
+  totalCola.value = colaFotos.value.length
+  e.target.value = ''
 }
+const pasoRecorte = computed(() => totalCola.value > 1 ? `${totalCola.value - colaFotos.value.length + 1} de ${totalCola.value}` : '')
+function siguienteFoto() { URL.revokeObjectURL(colaFotos.value.shift()) }
+function fotoRecortada(dataUrl) {
+  if (fotos.value.length < MAX_FOTOS) fotos.value.push(dataUrl)
+  siguienteFoto()
+}
+function quitarFoto(i) { fotos.value.splice(i, 1) }
 
 // Al publicar mostramos el popup para compartir; al cerrarlo, vamos al lugar
 const publicado = ref(null)
 function publicar() {
   if (!puedePublicar.value) return
+  if (borrador.value) negocio.value.nombre = negocio.value.nombre.trim()
+  seGuardo = true
   // Tomamos lo que realmente hay en el campo (en iOS el autocorrector o el dictado pueden no haberlo guardado aún)
   if (campoTxt.value) texto.value = campoTxt.value.value
   const r = agregarResena(negocio.value.id, {
     estrellas: estrellas.value,
     texto: texto.value.trim().slice(0, MAX_OPINION),
-    aspectos: null, foto: fotoData.value, enPerfil: enPerfil.value,
+    aspectos: null, foto: fotos.value[0] || '', fotos: [...fotos.value], enPerfil: enPerfil.value,
     menciones: menc.vigentes()
   })
   if (r) { avisar('¡Gracias! Tu opinión ayuda a otros'); publicado.value = { r, n: negocio.value } }
@@ -155,7 +215,8 @@ function terminar() {
       <!-- Lugar o tema: se busca, o se escribe para crearlo -->
       <div class="campo">
         <template v-if="!negocio">
-          <input ref="campoQ" v-model="q" class="input" placeholder="Tu opinión ayuda a otros" aria-label="Lugar o tema" @keydown.enter="encontrados[0] ? elegir(encontrados[0]) : consulta.length >= 2 && crear()" />
+          <span v-if="preCat" class="precat"><Icono :nombre="preCat.icono" :tam="15" /> {{ preNombre }}</span>
+          <input ref="campoQ" v-model="q" class="input" :placeholder="preCat ? `Nombre del lugar o tema (${preNombre.toLowerCase()})` : 'Tu opinión ayuda a otros'" aria-label="Lugar o tema" @keydown.enter="encontrados[0] ? elegir(encontrados[0]) : consulta.length >= 2 && crear()" />
           <div v-if="consulta.length >= 2" class="cal__res">
             <button v-if="!existeIgual" class="crear" @click="crear">
               <Icono nombre="mas" :tam="17" /> <span>Crear “<b>{{ consulta }}</b>”</span>
@@ -169,6 +230,17 @@ function terminar() {
             </button>
           </div>
         </template>
+        <!-- Borrador: el nombre se escribe aquí; si ya existe, se sugiere -->
+        <template v-else-if="borrador">
+          <input ref="campoNombre" v-model="negocio.nombre" class="input" :placeholder="negocio.categoriaElegida === false ? '¿Sobre qué opinas? Escribe el nombre' : `Nombre (${(subSel?.nombre || catSel.nombre).toLowerCase()})`" aria-label="Nombre del lugar o tema" maxlength="80" />
+          <div v-if="yaExisten.length" class="cal__res">
+            <p class="ya">¿Es alguno de estos?</p>
+            <button v-for="n in yaExisten" :key="n.id" class="item" @mousedown.prevent @click="elegir(n)">
+              <span class="item__t"><strong>{{ n.nombre }}</strong><small>{{ tipo(n) }} · {{ meta(n) }}</small></span>
+              <span class="item__n">{{ resumen(n).total.toLocaleString('es-PE') }} <Icono nombre="der" :tam="14" /></span>
+            </button>
+          </div>
+        </template>
         <div v-else class="elegido">
           <span class="elegido__n">{{ negocio.nombre }}</span>
         </div>
@@ -178,13 +250,18 @@ function terminar() {
       <!-- Fila: categoría (izquierda) y ubicación online (derecha). Con online activo, la categoría se bloquea -->
       <div v-if="negocio && puedeEditar" class="fila-cat">
         <div class="sel fila-cat__cat">
-          <button class="sel__btn" :disabled="!puedeEditar" @click="abrir('cat')">
+          <!-- Un solo campo: al abrirlo, el mismo botón se convierte en el buscador -->
+          <div v-if="abierto === 'cat'" class="sel__btn sel__btn--busca">
+            <Icono nombre="buscar" :tam="16" />
+            <input ref="campoFiltro" v-model="filtro" :placeholder="negocio.categoriaElegida === false ? 'Buscar categoría' : (subSel?.nombre || catSel.nombre)" aria-label="Buscar categoría" @keydown.esc.stop="abierto = null" />
+            <button type="button" class="sel__cerrar" aria-label="Cerrar lista" @click="abierto = null"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 15l6-6 6 6" /></svg></button>
+          </div>
+          <button v-else class="sel__btn" :disabled="!puedeEditar" @click="abrir('cat')">
             <Icono :nombre="negocio.categoriaElegida === false ? 'buscar' : catSel.icono" :tam="16" /> <span>{{ negocio.categoriaElegida === false ? 'Buscar categoría' : (subSel?.nombre || catSel.nombre) }}</span>
             <svg v-if="puedeEditar" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6" /></svg>
           </button>
-          <ul v-if="abierto === 'cat'" class="sel__lista">
-            <li class="sel__filtro"><input v-model="filtro" placeholder="Buscar categoría" aria-label="Buscar categoría" /></li>
-            <li v-for="op in categoriasFiltradas" :key="op.key"><button :class="{ on: negocio.categoriaElegida !== false && op.catId === negocio.categoria && op.subId === negocio.sub }" @click="elegirCategoria(op)">{{ op.nombre }}</button></li>
+          <ul v-if="abierto === 'cat' && filtro.trim()" class="sel__lista">
+            <li v-for="op in categoriasFiltradas" :key="op.key"><button @mousedown.prevent :class="{ on: negocio.categoriaElegida !== false && op.catId === negocio.categoria && op.subId === negocio.sub }" @click="elegirCategoria(op)">{{ op.nombre }}</button></li>
               <li v-if="!categoriasFiltradas.length" class="sel__vacio">Sin resultados</li>
           </ul>
         </div>
@@ -193,13 +270,18 @@ function terminar() {
       <div v-if="negocio && puedeEditar && !negocio.online && !esPersona" class="campo campo--ancho">
         <span class="etiq">Ubicación</span>
         <div class="sel">
-          <button class="sel__btn" :disabled="!puedeEditar" @click="abrir('ciudad')">
-            <span>{{ negocio.ciudad }}</span>
+          <div v-if="abierto === 'ciudad'" class="sel__btn sel__btn--busca">
+            <Icono nombre="buscar" :tam="16" />
+            <input ref="campoFiltro" v-model="filtro" :placeholder="negocio.ciudad || 'Buscar ubicación'" aria-label="Buscar ubicación" @keydown.esc.stop="abierto = null" />
+            <button type="button" class="sel__cerrar" aria-label="Cerrar lista" @click="abierto = null"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 15l6-6 6 6" /></svg></button>
+          </div>
+          <button v-else class="sel__btn" :class="{ 'sel__btn--vacio': !negocio.ciudad }" :disabled="!puedeEditar" @click="abrir('ciudad')">
+            <Icono v-if="!negocio.ciudad" nombre="buscar" :tam="16" /> <span>{{ negocio.ciudad || 'Buscar ubicación' }}</span>
             <svg v-if="puedeEditar" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6" /></svg>
           </button>
-          <ul v-if="abierto === 'ciudad'" class="sel__lista">
-            <li class="sel__filtro"><input v-model="filtro" placeholder="Buscar ubicación…" aria-label="Buscar ubicación" /></li>
-            <li v-for="c in ciudadesFiltradas" :key="c"><button :class="{ on: c === negocio.ciudad }" @click="elegirCiudad(c)">{{ c }}</button></li>
+          <ul v-if="abierto === 'ciudad' && filtro.trim()" class="sel__lista">
+            <li v-for="c in ciudadesFiltradas" :key="c"><button @mousedown.prevent :class="{ on: c === negocio.ciudad }" @click="elegirCiudad(c)">{{ c }}</button></li>
+            <li v-if="!ciudadesFiltradas.length" class="sel__vacio">Sin resultados</li>
           </ul>
         </div>
       </div>
@@ -229,20 +311,23 @@ function terminar() {
         </div>
         <!-- Debajo del campo: foto (opcional) a la izquierda y contador a la derecha -->
         <div class="extras">
-          <label v-if="!fotoData" class="foto-btn">
-            <input type="file" accept="image/*" class="sr" @change="cargarFoto" />
-            <Icono nombre="camara" :tam="16" /> Agregar foto
-          </label>
-          <div v-else class="foto-prev">
-            <img :src="fotoData" alt="Vista previa de la foto" />
-            <button type="button" class="foto-prev__x" aria-label="Quitar foto" @click="fotoData = ''"><Icono nombre="cerrar" :tam="11" :grosor="3" /></button>
+          <!-- Miniaturas de las fotos elegidas (cada una con su ✕) -->
+          <div v-for="(f, i) in fotos" :key="i" class="foto-prev">
+            <img :src="f" :alt="`Foto ${i + 1}`" />
+            <button type="button" class="foto-prev__x" :aria-label="`Quitar foto ${i + 1}`" @click="quitarFoto(i)"><Icono nombre="cerrar" :tam="11" :grosor="3" /></button>
           </div>
+          <label v-if="fotos.length < MAX_FOTOS" class="foto-btn" :class="{ 'foto-btn--mini': fotos.length }" :aria-label="fotos.length ? 'Agregar otra foto' : 'Agregar foto'">
+            <input type="file" accept="image/*" multiple class="sr" @change="cargarFoto" />
+            <Icono nombre="camara" :tam="16" /> <template v-if="!fotos.length">Agregar foto</template><template v-else>{{ fotos.length }}/{{ MAX_FOTOS }}</template>
+          </label>
           <small class="cont" :class="{ poco: restantes < 100 }">{{ restantes < 100 ? `Te quedan ${restantes} caracteres` : `${texto.length}/${MAX_OPINION}` }}</small>
         </div>
       </div>
 
       <button v-if="negocio" class="btn btn-primario btn-lg btn-bloque" :disabled="!puedePublicar" @click="publicar">Publicar opinión</button>
     </div>
+    <!-- Recortar cada foto elegida antes de agregarla -->
+    <RecortarFoto v-if="colaFotos.length" :key="colaFotos[0]" :src="colaFotos[0]" :paso="pasoRecorte" @listo="fotoRecortada" @cancelar="siguienteFoto" />
     <!-- Tras publicar: popup para compartir la opinión -->
     <TarjetaPublicada v-if="publicado" :opinion="publicado.r" :negocio="publicado.n" @cerrar="terminar" />
   </div>
@@ -255,6 +340,9 @@ function terminar() {
 .cal__x { flex: none; width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--linea-suave); color: var(--texto); display: grid; place-items: center; cursor: pointer; }
 .cal__x:hover { background: var(--linea); }
 .campo { display: grid; gap: 6px; }
+/* Categoría que ya viene elegida desde el inicio */
+.ya { margin: 2px 4px 4px; font-size: 12.5px; font-weight: 700; color: var(--suave); }
+.precat { justify-self: start; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 99px; background: var(--primario-50); color: var(--primario-700); font-size: 13.5px; font-weight: 700; }
 /* Campo de opinión: las sugerencias de @ salen justo encima */
 .txt-wrap { position: relative; }
 .txt-wrap textarea { width: 100%; }
@@ -288,6 +376,12 @@ function terminar() {
 .sel__btn svg { flex: none; color: var(--suave); }
 .sel__btn:disabled { background: var(--fondo); cursor: default; }
 .sel__btn:disabled svg { display: none; }
+/* Abierto: el mismo campo es el buscador (no se repite otro dentro de la lista) */
+.sel__btn--busca { cursor: text; border-color: var(--primario); box-shadow: 0 0 0 3px var(--primario-100); }
+.sel__btn--busca input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; font: inherit; font-size: 16px; font-weight: 600; color: var(--tinta); }
+.sel__btn--busca input:focus, .sel__btn--busca input:focus-visible { outline: 0 !important; box-shadow: none !important; border: 0 !important; background: transparent !important; }
+.sel__btn--busca input::placeholder { color: var(--suave); font-weight: 500; }
+.sel__cerrar { flex: none; width: 30px; height: 30px; margin-right: -6px; border: 0; border-radius: 8px; background: none; color: var(--suave); display: grid; place-items: center; cursor: pointer; }
 .sel__lista { position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 5; margin: 0; padding: 6px; list-style: none; max-height: 220px; overflow-y: auto; background: #fff; border: 1px solid var(--linea); border-radius: 12px; box-shadow: var(--sombra-md); }
 .sel__lista button { width: 100%; min-height: 44px; padding: 7px 12px; border: 0; border-radius: 8px; background: none; color: var(--tinta); font-size: 15px; text-align: left; cursor: pointer; }
 .sel__lista button:hover { background: var(--primario-50); }
@@ -319,9 +413,15 @@ function terminar() {
 .extras { display: flex; align-items: center; gap: 10px; min-height: 36px; }
 .extras .cont { margin-left: auto; }
 /* Foto: píldora suave, sin borde punteado */
-.foto-btn { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 14px; border-radius: 99px; background: var(--primario-50); color: var(--primario-700); font-weight: 600; font-size: 13.5px; cursor: pointer; transition: background .15s; }
-.foto-btn:hover { background: var(--primario-100, #ece4ff); }
-.foto-prev { position: relative; width: 44px; height: 44px; }
+.foto-btn { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--linea); background: #fff; color: var(--texto); font-weight: 600; font-size: 13.5px; cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
+/* Gris neutro (no deshabilitado); al tocarlo se pinta morado */
+.foto-btn svg { color: var(--suave); transition: color .15s; }
+.foto-btn:hover { border-color: #cfcadd; color: var(--tinta); }
+.foto-btn:active, .foto-btn:focus-within { background: var(--primario-50); border-color: var(--primario-200); color: var(--primario-700); }
+.foto-btn:active svg, .foto-btn:focus-within svg { color: var(--primario); }
+.foto-prev { position: relative; flex: none; width: 44px; height: 44px; }
+.foto-btn--mini { padding: 0 11px; }
+.extras { flex-wrap: wrap; row-gap: 8px; }
 .foto-prev img { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; display: block; }
 .foto-prev__x { position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; border: 2px solid #fff; border-radius: 50%; background: var(--tinta); color: #fff; display: grid; place-items: center; padding: 0; cursor: pointer; }
 .cont.poco { color: var(--error); }
