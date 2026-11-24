@@ -37,6 +37,9 @@ const foto = ref(estado.usuario?.foto || '')
 const mias = computed(() => misResenas())
 const publicas = computed(() => mias.value.filter(x => x.resena.enPerfil !== false))
 const privadas = computed(() => mias.value.filter(x => x.resena.enPerfil === false))
+// «Ocultos»: las opiniones ocultas del perfil se ven aparte
+const verOcultos = ref(false)
+const lista = computed(() => verOcultos.value ? privadas.value : publicas.value)
 const seguidos = computed(() => estado.siguiendo.map(negocioPorId).filter(Boolean))
 const inicial = computed(() => (estado.usuario?.nombre || '?')[0].toUpperCase())
 
@@ -115,17 +118,18 @@ const bonito = t => {
           <button class="btn btn-primario">Guardar</button>
         </div>
       </form>
-      <button v-if="!configurando" class="config" aria-label="Configurar perfil" title="Configurar perfil" @click="configurando = true"><Icono nombre="tuerca" :tam="20" /></button>
+      <button v-if="!configurando" class="config" aria-label="Configurar perfil" title="Configurar perfil" @click="configurando = true"><Icono nombre="tuerca" :tam="17" /></button>
     </section>
 
     <div class="chips tabs">
-      <h2 class="sec-titulo"><Icono nombre="chat" :tam="17" /> Mis opiniones <span class="sec-titulo__n">· {{ mias.length }}</span></h2>
+      <button type="button" class="sec-titulo sec-tab" :class="{ on: !verOcultos }" @click="verOcultos = false"><Icono nombre="chat" :tam="17" /> Mis opiniones <span class="sec-titulo__n">· {{ publicas.length }}</span></button>
+      <button type="button" class="sec-tab ocultos" :class="{ on: verOcultos }" @click="verOcultos = !verOcultos"><Icono nombre="ojo" :tam="16" /> Ocultos <span class="sec-titulo__n">· {{ privadas.length }}</span></button>
     </div>
 
     <div v-if="pestana === 'opiniones'">
-      <div v-if="mias.length" class="pubs">
+      <div v-if="lista.length" class="pubs">
         <!-- Publicaciones compactas: ícono de la categoría, nombre, fecha, estrellas y texto -->
-        <article v-for="{ resena: o, negocio: n } in mias" :key="o.id" class="pub" :class="{ oculta: o.enPerfil === false }" @click="irA($event, n, o)">
+        <article v-for="{ resena: o, negocio: n } in lista" :key="o.id" class="pub" :class="{ oculta: o.enPerfil === false }" @click="irA($event, n, o)">
           <span class="pub__ic" :style="{ background: (categoriaPorId[n.categoria]?.color || '#6114f0') + '14', color: categoriaPorId[n.categoria]?.color || 'var(--primario)' }">
             <Icono :nombre="categoriaPorId[n.categoria]?.icono || 'estrella'" :tam="20" />
           </span>
@@ -148,6 +152,14 @@ const bonito = t => {
             <small v-if="o.enPerfil === false" class="pub__oculta">Oculta de tu perfil</small>
           </div>
         </article>
+      </div>
+      <div v-else-if="verOcultos" class="vacio">
+        <Icono nombre="ojoOff" :tam="32" />
+        <p class="vacio__txt">No tienes opiniones ocultas.</p>
+      </div>
+      <div v-else-if="mias.length" class="vacio">
+        <Icono nombre="ojoOff" :tam="32" />
+        <p class="vacio__txt">Todas tus opiniones están ocultas. Míralas en «Ocultos».</p>
       </div>
       <div v-else class="vacio">
         <Icono nombre="estrella" :tam="36" />
@@ -190,7 +202,7 @@ const bonito = t => {
 @media (max-width: 420px) { .cab { gap: 12px; padding: 18px; } .av { width: 60px; height: 60px; font-size: 24px; } .cab h1 { font-size: 22px; } .config { top: 12px; right: 12px; } }
 .cab p { color: var(--suave); }
 .bio { color: var(--texto) !important; margin: 2px 0 4px; }
-.config { position: absolute; top: 16px; right: 16px; width: 40px; height: 40px; border: 0; border-radius: 12px; background: none; color: var(--texto); display: grid; place-items: center; cursor: pointer; }
+.config { position: absolute; top: 14px; right: 14px; width: 34px; height: 34px; border: 0; border-radius: 12px; background: none; color: var(--texto); display: grid; place-items: center; cursor: pointer; }
 .config:hover { background: var(--linea-suave); }
 .cab--form { display: block; }
 .nombre { flex: 1; display: grid; gap: 16px; padding-right: 44px; }
@@ -226,6 +238,13 @@ const bonito = t => {
 .sec-titulo { display: flex; align-items: center; gap: 7px; margin: 0; font-size: 16px; font-weight: 600; color: var(--suave); }
 .sec-titulo svg { color: var(--suave); }
 .sec-titulo__n { font-weight: 500; }
+/* Pestañas «Mis opiniones» y «Ocultos» */
+.sec-tab { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 12px; margin: 0; border: 0; border-radius: 99px; background: none; font: inherit; font-size: 15px; font-weight: 600; color: var(--suave); cursor: pointer; }
+.sec-tab:first-child { padding-left: 2px; }
+.sec-tab svg { color: currentColor; }
+.sec-tab.on { color: var(--tinta); }
+.sec-tab.ocultos { background: #fff; box-shadow: 0 0 0 1px var(--linea), 0 1px 2px rgba(20, 10, 60, .05); }
+.sec-tab.ocultos.on { background: var(--primario-50); color: var(--primario-700); box-shadow: 0 0 0 1px var(--primario-200); }
 .tab-texto { flex: none; white-space: nowrap; border: 0; background: none; padding: 6px 2px; color: var(--suave); font-weight: 600; text-decoration: underline; text-underline-offset: 5px; text-decoration-color: var(--linea); cursor: pointer; }
 .tab-texto.activo { color: var(--tinta); text-decoration-color: var(--tinta); }
 .conteo { color: var(--suave); font-size: 14px; margin: 0 0 0 auto; align-self: center; white-space: nowrap; }
