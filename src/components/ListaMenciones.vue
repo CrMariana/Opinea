@@ -24,7 +24,10 @@ const opiniones = n => { const t = resumen(n).total; return `${t.toLocaleString(
 
 <style scoped>
 .menc { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 6px; list-style: none; background: #fff; border: 1px solid var(--linea); border-radius: 14px; box-shadow: var(--sombra-lg); display: grid; gap: 2px; }
-.menc--arriba { top: auto; bottom: calc(100% + 6px); }
+.menc--arriba { top: auto; bottom: calc(100% + 10px); }
+/* Globo de texto: colita que apunta al campo donde se escribe */
+.menc::after { content: ''; position: absolute; left: 24px; top: -7px; width: 12px; height: 12px; background: #fff; border-left: 1px solid var(--linea); border-top: 1px solid var(--linea); transform: rotate(45deg); }
+.menc--arriba::after { top: auto; bottom: -7px; border: 0; border-right: 1px solid var(--linea); border-bottom: 1px solid var(--linea); }
 .menc__item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px; border: 0; border-radius: 10px; background: none; text-align: left; cursor: pointer; font: inherit; }
 .menc__item.on { background: var(--primario-50); box-shadow: inset 0 0 0 1.5px var(--primario-200); }
 .menc__ic { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--primario-50); color: var(--primario); }

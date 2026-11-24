@@ -224,7 +224,7 @@ function terminar() {
         <div class="txt-wrap">
         <textarea ref="campoTxt" :value="texto" class="input" :maxlength="MAX_OPINION" rows="4" placeholder="Tu opinión ayuda a otros a tomar mejores decisiones. Usa @ para etiquetar."
           @input="menc.alEscribir" @click="menc.detectar" @keyup.left="menc.detectar" @keyup.right="menc.detectar" @keydown="menc.tecla" @blur="menc.cerrar"></textarea>
-        <ListaMenciones v-if="menc.mencion.value" :items="menc.sugerencias.value" :activo="menc.idx.value" @activar="i => (menc.idx.value = i)" @elegir="menc.mencionar" />
+        <ListaMenciones v-if="menc.mencion.value" arriba :items="menc.sugerencias.value" :activo="menc.idx.value" @activar="i => (menc.idx.value = i)" @elegir="menc.mencionar" />
         </div>
         <small class="cont" :class="{ poco: restantes < 100 }">{{ restantes < 100 ? `Te quedan ${restantes} caracteres` : `${texto.length}/${MAX_OPINION}` }}</small>
       </div>
@@ -251,6 +251,9 @@ function terminar() {
 .cal__x { flex: none; width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--linea-suave); color: var(--texto); display: grid; place-items: center; cursor: pointer; }
 .cal__x:hover { background: var(--linea); }
 .campo { display: grid; gap: 6px; }
+/* Campo de opinión: las sugerencias de @ salen justo encima */
+.txt-wrap { position: relative; }
+.txt-wrap textarea { width: 100%; }
 .etiq { font-size: 14px; font-weight: 700; color: var(--tinta); }
 .etiq small { font-weight: 500; color: var(--suave); }
 .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
