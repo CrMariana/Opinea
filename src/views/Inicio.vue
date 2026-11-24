@@ -133,7 +133,7 @@ const mostrar = computed(() => ciudadActual.value
               </button>
             </template>
             <button v-if="!existeIgual" type="button" class="op-res__item op-res__crear" @mousedown.prevent @click="opinarNuevo">
-              <Icono nombre="mas" :tam="17" /> <span>Opinar sobre “<b>{{ consulta }}</b>”</span>
+              <Icono nombre="mas" :tam="18" /> <span>Crear “{{ consulta }}”</span> <Icono nombre="flecha" :tam="18" class="op-res__flecha" />
             </button>
           </div>
           </Transition>
@@ -191,8 +191,11 @@ const mostrar = computed(() => ciudadActual.value
 .op-campo { position: relative; width: 100%; max-width: 520px; padding: 0 18px !important; display: flex; align-items: center; gap: 10px; background: #fff; border: 1.5px solid var(--linea); box-shadow: 0 8px 22px -16px rgba(20, 10, 60, .35) !important; text-align: left; cursor: text; transition: border-color .15s, box-shadow .15s; }
 /* Solo al tocarlo para escribir se pone morado */
 /* Frase debajo del buscador */
-.hero__frase { margin-top: 14px; font-size: 14px; line-height: 1.45; font-weight: 400; color: var(--suave); text-align: center; }
-.hero__frase b { color: var(--primario); font-weight: 500; }
+/* Como la línea de Google bajo su buscador: texto pequeño, gris y una palabra en color */
+/* El buscador (y su lista de sugerencias) siempre por encima de la frase */
+.hero__cta.op-campo { z-index: 30; }
+.hero__frase { position: relative; z-index: 0; margin-top: 18px; font-size: 12.5px; line-height: 1.4; font-weight: 400; color: #70757A; text-align: center; letter-spacing: .01em; }
+.hero__frase b { color: var(--primario); font-weight: 400; }
 .op-campo.activo { border-color: var(--primario); box-shadow: 0 0 0 4px var(--primario-100), 0 10px 24px -14px rgba(97, 20, 240, .6) !important; }
 .op-campo__ic { flex: none; display: grid; color: var(--suave); transition: color .15s; }
 .op-campo.activo .op-campo__ic { color: var(--primario); }
@@ -212,9 +215,11 @@ const mostrar = computed(() => ciudadActual.value
 .op-res__t { flex: 1; min-width: 0; display: grid; }
 .op-res__t strong { font-size: 15px; color: var(--tinta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .op-res__t small { color: var(--suave); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.op-res__crear { color: var(--primario-700); font-weight: 600; margin-top: 4px; border-top: 1px solid var(--linea-suave); border-radius: 0 0 10px 10px; }
-.op-res__crear:first-child { border-top: 0; margin-top: 0; border-radius: 10px; }
-.op-res__crear span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.op-res__crear { margin-top: 6px; min-height: 50px; padding: 0 16px !important; gap: 12px !important; border-radius: 12px !important; background: var(--primario-50) !important; color: var(--primario-700) !important; font-weight: 700; font-size: 15px; }
+.op-res__crear:first-child { margin-top: 0; }
+.op-res__crear:hover { background: var(--primario-100) !important; }
+.op-res__crear span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.op-res__flecha { flex: none; }
 .desp-enter-active, .desp-leave-active { transition: opacity .15s ease, transform .15s ease; }
 .desp-enter-from, .desp-leave-to { opacity: 0; transform: translateY(-4px); }
 /* Cargando más al bajar: tres puntitos discretos */

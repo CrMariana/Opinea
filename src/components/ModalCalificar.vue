@@ -219,7 +219,7 @@ function terminar() {
           <input ref="campoQ" v-model="q" class="input" :placeholder="preCat ? `Nombre del lugar o tema (${preNombre.toLowerCase()})` : 'Tu opinión ayuda a otros'" aria-label="Lugar o tema" @keydown.enter="encontrados[0] ? elegir(encontrados[0]) : consulta.length >= 2 && crear()" />
           <div v-if="consulta.length >= 2" class="cal__res">
             <button v-if="!existeIgual" class="crear" @click="crear">
-              <Icono nombre="mas" :tam="17" /> <span>Crear “<b>{{ consulta }}</b>”</span>
+              <Icono nombre="mas" :tam="18" /> <span>Crear “{{ consulta }}”</span> <Icono nombre="flecha" :tam="18" class="crear__flecha" />
             </button>
             <button v-for="n in encontrados" :key="n.id" class="item" @mousedown.prevent @click="elegir(n)">
               <span class="item__t">
@@ -392,7 +392,9 @@ function terminar() {
 .sel__lista button.on { background: var(--primario-50); color: var(--primario-700); font-weight: 700; }
 /* Resultados: altura fija con desplazamiento, para que se vean arriba del teclado en celular */
 .cal__res { display: grid; gap: 8px; max-height: 190px; overflow-y: auto; padding: 2px; }
-.crear { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--primario-100); background: var(--primario-50); color: var(--primario-700); font-weight: 600; font-size: 15px; cursor: pointer; text-align: left; }
+.crear { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 0 16px; border-radius: 12px; border: 0; background: var(--primario-50); color: var(--primario-700); font-weight: 700; font-size: 15px; cursor: pointer; text-align: left; }
+.crear:hover { background: var(--primario-100); }
+.crear__flecha { flex: none; }
 .crear span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .item { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--linea); background: #fff; text-align: left; cursor: pointer; }
 .item:hover { border-color: var(--primario-200); }
