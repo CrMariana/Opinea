@@ -21,7 +21,7 @@ const comentEl = ref(null)
 const comentLargo = ref(false)
 const comentAbierto = ref(false)
 // Ciudad del lugar; si es online (o no tiene ciudad, como los temas), no se muestra nada
-const ciudad = !props.negocio.online && props.negocio.categoria !== 'personas' ? (props.negocio.ciudad || '') : ''
+const ciudad = !props.negocio.online && !cat.sinUbicacion ? (props.negocio.ciudad || '') : ''
 const enlace = `${location.origin}/negocio/${props.negocio.id}`
 
 // Celular: menú nativo de compartir. Computadora (sin ese menú): copia el enlace.

@@ -7,8 +7,10 @@ import { PAISES } from '../data/ubicaciones.js'
 import { elegirUbicacion, avisar } from '../store.js'
 
 const emit = defineEmits(['cerrar'])
-const paso = ref('pais') // pais | departamento | distrito
-const pais = ref(null)
+// Con un solo país (Perú) no se pregunta el país: se empieza por el departamento
+const unPais = PAISES.length === 1
+const paso = ref(unPais ? 'departamento' : 'pais') // pais | departamento | distrito
+const pais = ref(unPais ? PAISES[0] : null)
 const depto = ref(null)
 
 const departamentos = computed(() => pais.value?.departamentos || [])
@@ -54,10 +56,10 @@ function confirmar(opciones) {
 function atras() {
   q.value = ''
   if (paso.value === 'distrito') paso.value = 'departamento'
-  else if (paso.value === 'departamento') paso.value = 'pais'
+  else if (paso.value === 'departamento' && !unPais) paso.value = 'pais'
 }
 
-const titulo = computed(() => ({ pais: 'Elige tu país', departamento: 'Elige tu departamento', distrito: 'Elige tu distrito' })[paso.value])
+const titulo = computed(() => ({ pais: 'Elige tu país', departamento: 'Elige tu ubicación', distrito: 'Elige tu distrito' })[paso.value])
 
 const alTeclear = e => { if (e.key === 'Escape') emit('cerrar') }
 onMounted(() => { window.addEventListener('keydown', alTeclear); document.documentElement.style.overflow = 'hidden' })
@@ -68,14 +70,14 @@ onUnmounted(() => { window.removeEventListener('keydown', alTeclear); document.d
   <div class="velo" @click.self="emit('cerrar')">
     <div class="hoja sel" role="dialog" aria-modal="true" aria-labelledby="selTitulo">
       <div class="sel__cab">
-        <button v-if="paso !== 'pais'" class="sel__atras" aria-label="Atrás" @click="atras"><Icono nombre="izq" :tam="18" /></button>
+        <button v-if="paso === 'distrito' || (paso === 'departamento' && !unPais)" class="sel__atras" aria-label="Atrás" @click="atras"><Icono nombre="izq" :tam="18" /></button>
         <h2 id="selTitulo">{{ titulo }}</h2>
         <button class="sel__x" aria-label="Cerrar" @click="emit('cerrar')"><Icono nombre="cerrar" :tam="16" /></button>
       </div>
 
       <div class="sel__busca">
         <Icono nombre="buscar" :tam="16" />
-        <input v-model="q" :placeholder="paso === 'pais' ? 'Buscar ubicación' : 'Buscar ' + (paso === 'departamento' ? 'departamento' : 'distrito')" aria-label="Buscar ubicación" />
+        <input v-model="q" :placeholder="paso === 'distrito' ? 'Buscar distrito' : 'Buscar ubicación'" aria-label="Buscar ubicación" />
       </div>
 
       <!-- Búsqueda global: departamentos y distritos que coinciden -->
@@ -124,9 +126,11 @@ onUnmounted(() => { window.removeEventListener('keydown', alTeclear); document.d
 .sel__cab h2 { flex: 1; font-size: 19px; font-weight: 800; }
 .sel__atras, .sel__x { flex: none; width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--linea-suave); color: var(--texto); display: grid; place-items: center; cursor: pointer; }
 .sel__atras:hover, .sel__x:hover { background: var(--linea); }
-.sel__lista { list-style: none; margin: 0; padding: 0; overflow-y: auto; display: grid; gap: 6px; }
-.sel__op { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border: 1px solid var(--linea); border-radius: 12px; background: #fff; color: var(--tinta); font-weight: 600; font-size: 15px; text-align: left; cursor: pointer; }
-.sel__op:hover { border-color: var(--primario-200); background: var(--primario-50); }
+.sel__lista { list-style: none; margin: 0; padding: 0; overflow-y: auto; display: grid; gap: 0; }
+/* Opciones como lista simple con separadores: no parecen otro buscador */
+.sel__lista li + li { border-top: 1px solid var(--linea-suave); }
+.sel__op { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 13px 4px; border: 0; border-radius: 0; background: none; color: var(--tinta); font-weight: 600; font-size: 15px; text-align: left; cursor: pointer; }
+.sel__op:hover { color: var(--primario-700); }
 .sel__op svg { color: var(--suave); flex: none; }
 .sel__op--todo { color: var(--primario-700); }
 .sel__op--todo svg { color: var(--primario); }

@@ -60,7 +60,8 @@ const catSel = computed(() => categoriaPorId[negocio.value?.categoria] || catego
 const recienCreado = ref(null)
 const puedeEditar = computed(() => !!negocio.value && negocio.value.id === recienCreado.value)
 // Personas (figura pública, autor, influencer…) no tienen ubicación ni local
-const esPersona = computed(() => negocio.value?.categoria === 'personas' && negocio.value?.categoriaElegida !== false)
+// Categorías sin ubicación (personas, números de celular)
+const esPersona = computed(() => !!categoriaPorId[negocio.value?.categoria]?.sinUbicacion && negocio.value?.categoriaElegida !== false)
 // Listas desplegables propias (5 opciones visibles, el resto se desplaza)
 const abierto = ref(null)
 const filtro = ref('')
@@ -149,7 +150,6 @@ function terminar() {
     <div v-if="!publicado" class="hoja cal" role="dialog" aria-modal="true" aria-labelledby="calTitulo">
       <div class="cal__cab">
         <h2 id="calTitulo">Tu opinión</h2>
-        <button class="cal__x" aria-label="Cerrar" @click="cerrarCalificar"><Icono nombre="cerrar" :tam="16" /></button>
       </div>
 
       <!-- Lugar o tema: se busca, o se escribe para crearlo -->
@@ -171,7 +171,6 @@ function terminar() {
         </template>
         <div v-else class="elegido">
           <span class="elegido__n">{{ negocio.nombre }}</span>
-          <button class="cambiar" @click="cambiarLugar">Cambiar</button>
         </div>
       </div>
 
@@ -223,7 +222,7 @@ function terminar() {
       <div v-if="negocio" class="campo campo--txt">
         <span class="etiq">Opinión <small>(opcional)</small></span>
         <div class="txt-wrap">
-        <textarea ref="campoTxt" :value="texto" class="input" :maxlength="MAX_OPINION" rows="4" placeholder="¿Cómo fue tu experiencia? Usa @ para etiquetar"
+        <textarea ref="campoTxt" :value="texto" class="input" :maxlength="MAX_OPINION" rows="4" placeholder="Tu opinión ayuda a otros a tomar mejores decisiones. Usa @ para etiquetar."
           @input="menc.alEscribir" @click="menc.detectar" @keyup.left="menc.detectar" @keyup.right="menc.detectar" @keydown="menc.tecla" @blur="menc.cerrar"></textarea>
         <ListaMenciones v-if="menc.mencion.value" :items="menc.sugerencias.value" :activo="menc.idx.value" @activar="i => (menc.idx.value = i)" @elegir="menc.mencionar" />
         </div>
@@ -236,7 +235,6 @@ function terminar() {
           <img v-if="fotoData" :src="fotoData" alt="Vista previa de la foto" />
           <template v-else><Icono nombre="camara" :tam="18" /> Foto</template>
         </label>
-        <p class="nota-pub">Después puedes ocultarla o cerrar comentarios desde los tres puntos de tu opinión.</p>
       </div>
 
       <button v-if="negocio" class="btn btn-primario btn-lg btn-bloque" :disabled="!puedePublicar" @click="publicar">Publicar opinión</button>

@@ -294,7 +294,7 @@ export const CATEGORIAS = [
     fotos: []
   },
   {
-    id: 'personas', tipo: 'tema', nombre: 'Personas', icono: 'usuario', color: '#6114f0',
+    id: 'personas', tipo: 'tema', sinUbicacion: true, nombre: 'Personas', icono: 'usuario', color: '#6114f0',
     lema: 'Figuras públicas, autores, influencers y más',
     palabras: ['persona', 'personaje', 'famoso', 'famosa', 'celebridad'],
     subcategorias: [
@@ -303,6 +303,33 @@ export const CATEGORIAS = [
       { id: 'influencer', nombre: 'Influencer', palabras: ['influencer', 'youtuber', 'tiktoker', 'creador de contenido', 'streamer'] },
       { id: 'politico', nombre: 'Político', palabras: ['politico', 'politica', 'congresista', 'alcalde', 'ministro', 'candidato'] },
       { id: 'empresario', nombre: 'Empresario', palabras: ['empresario', 'empresaria', 'emprendedor', 'ceo'] }
+    ],
+    aspectos: [], fotos: []
+  },
+  {
+    id: 'numeros', tipo: 'tema', sinUbicacion: true, nombre: 'Número de celular', icono: 'telefono', color: '#6114f0',
+    lema: 'Opina sobre un número: estafas, spam o confiable',
+    palabras: ['numero', 'celular', 'telefono', 'whatsapp', 'llamada', 'estafa', 'spam', 'extorsion'],
+    subcategorias: [
+      { id: 'numero-celular', nombre: 'Número de celular', palabras: ['numero de celular', 'numero', 'celular', 'telefono', 'whatsapp', 'llamada', 'estafa', 'spam', 'extorsion'] }
+    ],
+    aspectos: [], fotos: []
+  },
+  {
+    id: 'buscando', tipo: 'tema', nombre: 'Estoy buscando', icono: 'buscar', color: '#6114f0',
+    lema: 'Pide recomendaciones a la comunidad',
+    palabras: ['estoy buscando', 'busco', 'buscando', 'recomienden', 'recomendacion', 'necesito'],
+    subcategorias: [
+      { id: 'estoy-buscando', nombre: 'Estoy buscando', palabras: ['estoy buscando', 'busco', 'buscando', 'recomienden', 'recomendacion', 'necesito', 'donde encuentro'] }
+    ],
+    aspectos: [], fotos: []
+  },
+  {
+    id: 'consulta-online', tipo: 'tema', sinUbicacion: true, nombre: 'Consulta online', icono: 'chat', color: '#6114f0',
+    lema: 'Médicos, abogados, psicólogos y asesores por internet',
+    palabras: ['consulta online', 'consulta virtual', 'online', 'virtual', 'videollamada', 'telemedicina', 'asesoria online'],
+    subcategorias: [
+      { id: 'consulta-online', nombre: 'Consulta online', palabras: ['consulta online', 'consulta virtual', 'online', 'virtual', 'videollamada', 'telemedicina', 'medico online', 'abogado online', 'psicologo online', 'asesoria online'] }
     ],
     aspectos: [], fotos: []
   }
