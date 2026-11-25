@@ -343,13 +343,43 @@ export const ATRIBUTOS = {
   tarjeta: 'Acepta tarjeta', vegano: 'Opciones veganas', ninos: 'Zona para niños', spa: 'Spa'
 }
 
-export const CIUDADES = ['Lima', 'Cusco', 'Arequipa', 'Trujillo', 'Piura', 'Máncora', 'Paracas', 'Iquitos', 'Chiclayo', 'Cañete', 'Puno', 'Huaraz']
+export const CIUDADES = ['Lima', 'Cusco', 'Arequipa', 'Trujillo', 'Piura', 'Máncora', 'Paracas', 'Iquitos', 'Chiclayo', 'Cañete', 'Puno', 'Huaraz', 'Abancay', 'Ayacucho', 'Cajamarca', 'Cerro de Pasco', 'Chachapoyas', 'Huancavelica', 'Huancayo', 'Huánuco', 'Ica', 'Moquegua', 'Pucallpa', 'Puerto Maldonado', 'Tacna', 'Tarapoto', 'Tumbes']
+
+// Ícono propio de cada tipo (p. ej. «Libro» → libro, «Serie» → tv). Si falta, se usa el de la categoría.
+const ICONO_SUB = {
+  dias: 'calendario', clima: 'sol', ciudad: 'edificio', platos: 'plato', bebidas: 'vaso',
+  cine: 'pelicula', series: 'tv', musica: 'musica', libros: 'libro', digital: 'celular', futbol: 'balon', debates: 'chat', peru: 'montana',
+  hoteles: 'edificio', hostales: 'cama', resorts: 'palmera', apart: 'edificio', lodges: 'arbol', hostels: 'mochila', glamping: 'carpa',
+  cevicherias: 'pescado', pollerias: 'pollo', chifas: 'plato', criolla: 'plato', parrillas: 'llama', pizzerias: 'pizza', nikkei: 'pescado',
+  vegetariano: 'hoja', 'restaurantes-varios': 'cubiertos', picanterias: 'llama', anticucherias: 'llama', hamburgueserias: 'hamburguesa',
+  'comida-rapida': 'hamburguesa', sangucherias: 'pan', menu: 'plato',
+  cafeterias: 'cafe', pastelerias: 'torta', panaderias: 'pan', heladerias: 'helado',
+  bares: 'copa', discotecas: 'musica', cervecerias: 'cerveza', penas: 'musica', karaokes: 'microfono',
+  clinicas: 'hospital', dentistas: 'diente', farmacias: 'pastilla', laboratorios: 'matraz', consultorios: 'estetoscopio', hospitales: 'hospital',
+  postas: 'salud', 'centros-salud': 'salud', opticas: 'lentes', psicologos: 'chat', fisioterapia: 'salud',
+  salones: 'tijera', barberias: 'tijera', spas: 'hoja', unas: 'tijera',
+  gyms: 'pesa', yoga: 'hoja', canchas: 'balon',
+  colegios: 'escuela', nidos: 'escuela', academias: 'libro', idiomas: 'globo', universidades: 'birrete', institutos: 'birrete',
+  'escuelas-manejo': 'auto', 'educacion-general': 'libro',
+  supermercados: 'carrito', ropa: 'camiseta', tecnologia: 'chip', ferreterias: 'martillo', mercados: 'carrito', bodegas: 'bolsa',
+  librerias: 'libro', mueblerias: 'sofa', celulares: 'celular',
+  tours: 'brujula', agencias: 'maleta', aventura: 'montana', veterinarias: 'huella', petshops: 'huella',
+  talleres: 'llave', lavanderias: 'lavadora', hogar: 'inicio', 'talleres-mecanicos': 'llave', 'talleres-soldadura': 'rayo', 'lavado-autos': 'auto',
+  llanterias: 'llanta', carpinterias: 'martillo', cerrajerias: 'llave', gasfiteria: 'gota', electricistas: 'rayo', imprentas: 'documento',
+  abogados: 'balanza', notarias: 'documento', inmobiliarias: 'inicio', costura: 'tijera', 'servicio-profesional': 'maletin',
+  buses: 'bus', autos: 'auto', taxis: 'auto', mototaxis: 'auto', grifos: 'grifo', carga: 'camion',
+  municipalidades: 'edificio', comisarias: 'escudo', bancos: 'banco', entidades: 'edificio',
+  'figura-publica': 'estrella', autor: 'libro', influencer: 'camara', politico: 'microfono', empresario: 'maletin',
+  'numero-celular': 'telefono', 'estoy-buscando': 'buscar', 'consulta-online': 'chat'
+}
+for (const c of CATEGORIAS) for (const s of c.subcategorias) s.icono ||= ICONO_SUB[s.id] || c.icono
 
 export const categoriaPorId = Object.fromEntries(CATEGORIAS.map(c => [c.id, c]))
 export const subcategoria = (catId, subId) => categoriaPorId[catId]?.subcategorias.find(s => s.id === subId)
 // Lo que se muestra de una página: su tipo concreto (p. ej. «Libro») y su ícono (el de la subcategoría si tiene uno propio)
 export const tipoDe = n => n ? subcategoria(n.categoria, n.sub)?.nombre || categoriaPorId[n.categoria]?.nombre || '' : ''
-export const iconoDe = n => n ? subcategoria(n.categoria, n.sub)?.icono || categoriaPorId[n.categoria]?.icono || 'estrella' : 'estrella'
+// Ícono de una página: el que eligió quien la creó (Lucide) o el de su tipo/categoría
+export const iconoDe = n => n ? n.icono || subcategoria(n.categoria, n.sub)?.icono || categoriaPorId[n.categoria]?.icono || 'estrella' : 'estrella'
 
 export const TEMAS = CATEGORIAS.filter(c => c.tipo === 'tema')
 export const LUGARES = CATEGORIAS.filter(c => c.tipo === 'lugar')

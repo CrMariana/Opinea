@@ -1,11 +1,12 @@
 <script setup>
-// Popup «Compartir»: redes sociales como sugerencia, copiar enlace, compartir como imagen y más opciones del celular.
+// Popup «Compartir»: redes sociales como sugerencia, copiar enlace y descargar la opinión como imagen (directo, sin pasos extra).
 import { onMounted, onUnmounted } from 'vue'
 import Icono from './Icono.vue'
 import { avisar } from '../store.js'
+import { datosTarjeta, tarjetaComoArchivo, descargar } from '../lib/tarjeta.js'
 
 const props = defineProps({ opinion: { type: Object, required: true }, negocio: { type: Object, required: true } })
-const emit = defineEmits(['cerrar', 'imagen'])
+const emit = defineEmits(['cerrar'])
 
 const enlace = `${location.origin}/negocio/${props.negocio.id}`
 const texto = `Mira esta opinión sobre ${props.negocio.nombre} en Opinea`
@@ -16,20 +17,29 @@ const redes = [
   { id: 'x', nombre: 'X', sigla: 'X', color: '#111111', url: `https://twitter.com/intent/tweet?text=${t}&url=${u}` },
   { id: 'tg', nombre: 'Telegram', sigla: 'TG', color: '#2AABEE', url: `https://t.me/share/url?url=${u}&text=${t}` }
 ]
-const puedeNativo = typeof navigator !== 'undefined' && !!navigator.share
 
 function abrirRed(r) { window.open(r.url, '_blank', 'noopener'); emit('cerrar') }
 async function copiar() {
   try { await navigator.clipboard.writeText(enlace); avisar('Enlace copiado') } catch { avisar('No se pudo copiar el enlace') }
   emit('cerrar')
 }
-async function masOpciones() {
-  try { await navigator.share({ title: props.negocio.nombre, text: texto, url: enlace }); emit('cerrar') } catch { /* cancelado */ }
+// La imagen se prepara al abrir el popup, así el toque en «Descargar imagen» la baja al instante
+let archivo = null
+const preparando = tarjetaComoArchivo(datosTarjeta(props.opinion, props.negocio)).then(a => (archivo = a))
+async function descargarImagen() {
+  if (!archivo) await preparando
+  descargar(archivo)
+  avisar('Imagen descargada')
+  emit('cerrar')
 }
 
 const alTeclear = e => { if (e.key === 'Escape') emit('cerrar') }
 onMounted(() => { window.addEventListener('keydown', alTeclear); document.documentElement.style.overflow = 'hidden' })
-onUnmounted(() => { window.removeEventListener('keydown', alTeclear); document.documentElement.style.overflow = '' })
+onUnmounted(() => {
+  window.removeEventListener('keydown', alTeclear); document.documentElement.style.overflow = ''
+  // Se libera después, para no cortar una descarga en curso
+  preparando.then(a => setTimeout(() => URL.revokeObjectURL(a.url), 60000))
+})
 </script>
 
 <template>
@@ -51,8 +61,7 @@ onUnmounted(() => { window.removeEventListener('keydown', alTeclear); document.d
 
         <div class="comp__acc">
           <button class="comp__op" @click="copiar"><Icono nombre="enlace" :tam="18" /> Copiar enlace</button>
-          <button class="comp__op" @click="emit('imagen')"><Icono nombre="imagen" :tam="18" /> Compartir como imagen</button>
-          <button v-if="puedeNativo" class="comp__op" @click="masOpciones"><Icono nombre="compartirRedes" :tam="18" /> Más opciones</button>
+          <button class="comp__op" @click="descargarImagen"><Icono nombre="descargar" :tam="18" /> Descargar imagen</button>
         </div>
       </div>
     </div>

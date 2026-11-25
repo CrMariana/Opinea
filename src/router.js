@@ -9,6 +9,8 @@ const routes = [
   // /calificar no es una página: abre el popup (ver beforeEach)
   { path: '/calificar/:id?', name: 'calificar', component: () => import('./views/Inicio.vue') },
   { path: '/perfil', name: 'perfil', component: () => import('./views/Perfil.vue') },
+  // Perfil público de otra persona (por ahora se identifica por su nombre)
+  { path: '/persona/:nombre', name: 'persona', component: () => import('./views/Persona.vue'), props: true },
   // Interna: tarjetas 1080×1080 para anuncios en carrusel de Meta
   { path: '/anuncios', name: 'anuncios', component: () => import('./views/Anuncios.vue') },
   { path: '/:pathMatch(.*)*', redirect: '/' }

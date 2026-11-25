@@ -11,6 +11,7 @@ import Interruptor from '../components/Interruptor.vue'
 import SelectorFecha from '../components/SelectorFecha.vue'
 import RecortarFoto from '../components/RecortarFoto.vue'
 import CompartirOpinion from '../components/CompartirOpinion.vue'
+import Carrusel from '../components/Carrusel.vue'
 import { categoriaPorId, tipoDe, iconoDe } from '../data/categorias.js'
 import { estado, misResenas, negocioPorId, alternarEnPerfil, alternarComentarios, avisar } from '../store.js'
 import { conPunto, textoReal } from '../lib/texto.js'
@@ -31,6 +32,10 @@ const limpiarBio = t => t.replace(SIN_ENLACES, '').slice(0, MAX_BIO)
 const pestana = ref('opiniones')
 // Sin perfil creado, o con ?config=1 desde la tarjeta de perfil: abrimos directo la configuración
 const configurando = ref(!estado.usuario || useRoute().query.config === '1')
+// Al configurar: oferta de verificación del perfil por 1 año; al tocarla se muestra el flyer
+const verVerificar = ref(false)
+const flyerFalta = ref(false)
+const FLYER = '/flyer-verificacion.jpg' // poner el flyer en public/ con este nombre
 const nombre = ref(estado.usuario?.nombre || '')
 const apellido = ref(estado.usuario?.apellido || '')
 const nacimiento = ref(estado.usuario?.nacimiento || '')
@@ -114,7 +119,10 @@ const bonito = t => {
         <p v-if="!estado.usuario">Así firmaremos tus opiniones.</p>
         <label class="foto-cambiar">
           <span class="foto-cambiar__av"><img v-if="foto" :src="foto" alt="" /><template v-else>{{ (nombre || '?')[0].toUpperCase() }}</template></span>
-          <span>Cambiar foto</span>
+          <span class="foto-cambiar__txt">
+            <span class="foto-cambiar__accion"><Icono nombre="camara" :tam="18" /> {{ foto ? 'Cambiar foto' : 'Subir foto' }}</span>
+            <small>Una foto tuya genera mayor confianza al momento de compartir tu opinión.</small>
+          </span>
           <input type="file" accept="image/*" class="sr" @change="cambiarFoto" />
         </label>
         <RecortarFoto v-if="porRecortar" :src="porRecortar" circular @listo="fotoRecortada" @cancelar="cerrarRecorte" />
@@ -141,7 +149,22 @@ const bonito = t => {
       <button v-if="!configurando" class="config" aria-label="Configurar perfil" title="Configurar perfil" @click="configurando = true"><Icono nombre="tuerca" :tam="17" /></button>
     </section>
 
-    <div v-if="estado.usuario && !configurando" class="nivel">
+    <!-- Verificación del perfil (solo en Configurar perfil) -->
+    <div v-if="estado.usuario && configurando" class="verif">
+      <button type="button" class="verif__btn" :aria-expanded="verVerificar" @click="verVerificar = !verVerificar">
+        <Icono nombre="verificado" :tam="22" />
+        <span>¿Te gustaría verificar tu perfil por 01 año?</span>
+        <Icono nombre="der" :tam="18" class="verif__flecha" :class="{ abierto: verVerificar }" />
+      </button>
+      <Transition name="cambio">
+        <div v-if="verVerificar" class="verif__flyer">
+          <img v-if="!flyerFalta" :src="FLYER" alt="Verifica tu perfil en Opinea por 1 año" @error="flyerFalta = true" />
+          <p v-else class="verif__vacio">Aquí va el flyer de verificación.</p>
+        </div>
+      </Transition>
+    </div>
+
+    <div v-if="estado.usuario && !configurando && mias.length" class="nivel">
       <span class="nivel__ic"><Icono nombre="medalla" :tam="26" /></span>
       <div><strong>{{ nivel }}</strong><p>Tus opiniones ayudan a más personas.</p></div>
     </div>
@@ -151,12 +174,14 @@ const bonito = t => {
       <button type="button" role="tab" class="tab" :class="{ on: verOcultos }" :aria-selected="verOcultos" @click="verOcultos = true">Ocultos<span v-if="privadas.length" class="tab__n">{{ privadas.length }}</span></button>
     </div>
 
+    <!-- Al configurar solo se ve el formulario: las opiniones se ocultan -->
+    <template v-if="!configurando">
     <div v-if="pestana === 'opiniones'">
       <div v-if="lista.length" class="pubs">
         <!-- Publicaciones compactas: ícono de la categoría, nombre, fecha, estrellas y texto -->
         <article v-for="{ resena: o, negocio: n } in lista" :key="o.id" class="pub" :class="{ oculta: o.enPerfil === false }" @click="irA($event, n, o)">
-          <span class="pub__mini" :style="fotoDe(o) ? null : { background: (categoriaPorId[n.categoria]?.color || '#6114f0') + '14', color: categoriaPorId[n.categoria]?.color || 'var(--primario)' }">
-            <img v-if="fotoDe(o)" :src="fotoDe(o)" alt="" loading="lazy" />
+          <span class="pub__mini" :class="{ 'pub__mini--foto': fotoDe(o) }" :style="fotoDe(o) ? null : { background: (categoriaPorId[n.categoria]?.color || '#6114f0') + '14', color: categoriaPorId[n.categoria]?.color || 'var(--primario)' }">
+            <Carrusel v-if="fotoDe(o)" :fotos="o.fotos?.length ? o.fotos : [fotoDe(o)]" />
             <Icono v-else :nombre="iconoDe(n)" :tam="30" />
           </span>
           <div class="pub__cuerpo">
@@ -164,12 +189,14 @@ const bonito = t => {
               <RouterLink :to="`/negocio/${n.id}`" class="pub__nombre">{{ n.nombre }}</RouterLink>
               <span class="pub__nota">{{ Number(o.estrellas).toFixed(1) }} <Icono nombre="estrella" :tam="15" :relleno="true" /></span>
             </div>
-            <p class="pub__meta">{{ tipoDe(n) }}<template v-if="lugarDe(n)"> · {{ lugarDe(n) }}</template> · {{ fecha(o.fecha) }}</p>
-            <p v-if="textoReal(o.texto)" class="pub__texto" :class="{ corto: !expandidos[o.id] && textoReal(o.texto).length > 140 }"><TextoMenciones :texto="conPunto(textoReal(o.texto))" :menciones="o.menciones" /></p>
-            <button v-if="textoReal(o.texto).length > 140" class="pub__mas" @click="expandidos[o.id] = !expandidos[o.id]">{{ expandidos[o.id] ? 'Ver menos' : 'Ver más' }}</button>
+            <p class="pub__meta"><b>{{ tipoDe(n) }}</b><template v-if="lugarDe(n)"> · {{ lugarDe(n) }}</template> · {{ fecha(o.fecha) }}</p>
+            <p v-if="textoReal(o.texto)" class="pub__texto" :class="{ corto: !expandidos[o.id] && textoReal(o.texto).length > 70 }"><TextoMenciones :texto="conPunto(textoReal(o.texto))" :menciones="o.menciones" /></p>
+            <p v-else class="pub__texto" aria-hidden="true"></p>
+            <!-- Siempre ocupa su lugar (invisible si no hace falta) para que todas las tarjetas midan igual -->
+            <button class="pub__mas" :style="textoReal(o.texto).length > 70 ? null : { visibility: 'hidden' }" :tabindex="textoReal(o.texto).length > 70 ? 0 : -1" @click="expandidos[o.id] = !expandidos[o.id]">{{ expandidos[o.id] ? 'Ver menos' : 'Ver más' }}</button>
             <small v-if="o.enPerfil === false" class="pub__oculta">Oculta de tu perfil</small>
             <div class="pub__acc">
-              <span class="pub__dato" title="Útil"><Icono nombre="pulgar" :tam="18" /> {{ o.likes || 0 }}</span>
+              <span class="pub__dato" title="Útil"><Icono nombre="estrella" :tam="18" /> {{ o.likes || 0 }}</span>
               <span class="pub__dato" title="Comentarios"><Icono nombre="chat" :tam="18" /> {{ (o.comentarios || []).length }}</span>
               <button class="pub__btn" aria-label="Compartir" title="Compartir" @click="compartiendo = { o, n }"><Icono nombre="compartirRedes" :tam="18" /></button>
               <div class="pub__menu-wrap">
@@ -213,12 +240,21 @@ const bonito = t => {
         ayuda="Puedes cambiarlo en cada opinión al publicarla o después con el ícono del ojo." />
       <p class="nota"><Icono nombre="escudo" :tam="16" /> Las opiniones ocultas siguen apareciendo en su página, pero no se listan en tu perfil público.</p>
     </div>
+    </template>
 
     <CompartirOpinion v-if="compartiendo" :opinion="compartiendo.o" :negocio="compartiendo.n" @cerrar="compartiendo = null" />
   </div>
 </template>
 
 <style scoped>
+.verif { margin-bottom: 18px; }
+.verif__btn { width: 100%; display: flex; align-items: center; gap: 12px; padding: 16px 18px; border: 1px solid var(--primario-200); border-radius: 18px; background: var(--primario-50); color: var(--primario-700); font-size: 15.5px; font-weight: 700; text-align: left; cursor: pointer; }
+.verif__btn span { flex: 1; }
+.verif__flecha { transition: transform .2s; }
+.verif__flecha.abierto { transform: rotate(90deg); }
+.verif__flyer { margin-top: 12px; }
+.verif__flyer img { display: block; width: 100%; border-radius: 18px; box-shadow: var(--sombra-md); }
+.verif__vacio { padding: 40px 18px; border: 1px dashed var(--linea); border-radius: 18px; text-align: center; color: var(--suave); }
 .perfil { padding-top: 26px; padding-bottom: 40px; max-width: 900px; }
 .cab { display: flex; align-items: center; gap: 20px; margin-bottom: 18px; position: relative; padding: 4px 0; }
 .cab--form { background: #fff; border-radius: 20px; border: 1px solid var(--linea-suave); box-shadow: var(--sombra-md); padding: 22px 24px; }
@@ -262,6 +298,9 @@ const bonito = t => {
 .etq { display: grid; gap: 6px; font-size: 13.5px; color: var(--suave); font-weight: 600; }
 .foto-cambiar { display: flex; align-items: center; gap: 14px; cursor: pointer; color: var(--primario-700); font-weight: 700; }
 .foto-cambiar__av { width: 84px; height: 84px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: var(--degradado); color: #fff; font-weight: 800; font-size: 30px; flex: none; box-shadow: 0 0 0 5px var(--primario-50); }
+.foto-cambiar__txt { display: grid; gap: 4px; min-width: 0; }
+.foto-cambiar__accion { display: inline-flex; align-items: center; gap: 6px; }
+.foto-cambiar__txt small { color: var(--suave); font-weight: 500; font-size: 13px; line-height: 1.4; }
 .foto-cambiar__av img { width: 100%; height: 100%; object-fit: cover; }
 .sr { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .nombre textarea { resize: none; }
@@ -313,9 +352,10 @@ const bonito = t => {
 .pub:hover { background: var(--fondo); }
 
 .pub.oculta { opacity: .65; }
-.pub__mini { width: 88px; height: 88px; flex: none; border-radius: 14px; overflow: hidden; display: grid; place-items: center; }
+.pub__mini { width: 88px; height: 118px; align-self: flex-start; flex: none; border-radius: 14px; overflow: hidden; display: grid; place-items: center; }
 .pub__mini img { width: 100%; height: 100%; object-fit: cover; }
-@media (max-width: 420px) { .pub__mini { width: 72px; height: 72px; } .pub { gap: 12px; padding: 14px; } }
+/* Miniatura vertical 3:4 (con foto o con ícono): todas las tarjetas tienen la misma estructura */
+@media (max-width: 420px) { .pub__mini { width: 72px; height: 96px; } .pub { gap: 12px; padding: 14px; } }
 .pub__nota { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 99px; background: var(--primario-50); font-weight: 800; font-size: 14.5px; color: var(--tinta); }
 .pub__nota svg { color: var(--primario); }
 .pub__acc { display: flex; align-items: center; gap: 18px; margin-top: 6px; color: var(--suave); }
@@ -326,14 +366,15 @@ const bonito = t => {
 .pub__cuerpo { flex: 1; min-width: 0; display: grid; gap: 4px; }
 .pub__cab { display: flex; align-items: flex-start; gap: 8px; }
 .pub__nombre { flex: 1; min-width: 0; font-weight: 700; font-size: 15.5px; color: var(--tinta); overflow-wrap: anywhere; white-space: normal; line-height: 1.3; }
-.pub__meta { color: var(--suave); font-size: 13px; }
+.pub__meta { color: var(--suave); font-size: 13px; margin-top: -4px; }
+.pub__meta b { color: var(--primario-700); font-weight: 700; }
 .pub__estrellas { display: flex; gap: 1px; flex: none; font-size: 15px; line-height: 1; color: #d9d9e3; }
 /* Puntaje: estrellas y debajo el número, alineados a la derecha */
 .pub__puntaje { flex: none; align-self: flex-start; }
 .pub__num { font-size: 18px; font-weight: 800; line-height: 1; color: var(--tinta); }
 .pub__estrellas .on { color: var(--estrella); }
-.pub__texto { color: var(--texto); font-size: 15px; line-height: 1.45; margin-top: 2px; overflow-wrap: anywhere; }
-.pub__texto.corto { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.pub__texto { color: var(--texto); font-size: 15px; line-height: 1.45; margin-top: 2px; overflow-wrap: anywhere; min-height: 2.9em; }
+.pub__texto.corto { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .pub__mas { justify-self: start; border: 0; background: none; padding: 0; color: var(--primario); font-weight: 700; font-size: 14px; cursor: pointer; }
 .pub__oculta { color: var(--suave); font-weight: 600; }
 .pub__menu-wrap { position: relative; flex: none; }

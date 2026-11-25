@@ -7,6 +7,7 @@ import Icono from './Icono.vue'
 import TarjetaPublicada from './TarjetaPublicada.vue'
 import ListaMenciones from './ListaMenciones.vue'
 import RecortarFoto from './RecortarFoto.vue'
+import SelectorIcono from './SelectorIcono.vue'
 import { usarMenciones } from '../lib/menciones.js'
 import { estado, negocioPorId, agregarResena, crearNegocio, avisar, ciudadActual, modalCalificar, cerrarCalificar, resumen, MAX_OPINION } from '../store.js'
 import { categoriaPorId, CATEGORIAS, CIUDADES, tipoDe, iconoDe } from '../data/categorias.js'
@@ -109,12 +110,17 @@ const puedeEditar = computed(() => !!negocio.value && negocio.value.id === recie
 // Personas (figura pública, autor, influencer…) no tienen ubicación ni local
 // Categorías sin ubicación (personas, números de celular)
 const esPersona = computed(() => !!categoriaPorId[negocio.value?.categoria]?.sinUbicacion && negocio.value?.categoriaElegida !== false)
+// Ubicación y «Solo atiende online»: solo para lugares (o mientras aún no se elige categoría). Un libro o una serie no tienen ubicación
+const pideUbicacion = computed(() => esLugar.value || negocio.value?.categoriaElegida === false)
 // Listas desplegables propias (5 opciones visibles, el resto se desplaza)
 const abierto = ref(null)
+// Ícono de la página: automático según el tipo; quien la crea puede cambiarlo por uno de Lucide
+const verIconos = ref(false)
+function elegirIcono(d) { negocio.value.icono = d || undefined; verIconos.value = false }
 const filtro = ref('')
 // Opciones concretas (Cevicherías, Talleres mecánicos, Postas…): se busca por su nombre, su categoría y palabras clave
 const OPCIONES = CATEGORIAS.flatMap(c => c.subcategorias.map(s => ({
-  key: c.id + '/' + s.id, catId: c.id, subId: s.id, nombre: s.nombre, grupo: c.nombre,
+  key: c.id + '/' + s.id, catId: c.id, subId: s.id, nombre: s.nombre, grupo: c.nombre, icono: s.icono || c.icono,
   buscar: normalizar([s.nombre, c.nombre, ...(s.palabras || [])].join(' '))
 })))
 const categoriasFiltradas = computed(() => {
@@ -258,7 +264,7 @@ function terminar() {
           <span v-if="!puedeEditar" class="elegido__meta">
             <span><Icono :nombre="iconoDe(negocio)" :tam="14" /> {{ tipoDe(negocio) }}</span>
             <span v-if="esLugar && !negocio.online && (negocio.ciudad || negocio.distrito)"><Icono nombre="ubicacion" :tam="14" /> {{ [negocio.distrito, negocio.ciudad].filter(Boolean).join(', ') }}</span>
-            <span v-else-if="negocio.online"><Icono nombre="globo" :tam="14" /> Online</span>
+            <span v-else-if="negocio.online"><Icono nombre="globo" :tam="14" /> Online · {{ [negocio.distrito, negocio.ciudad].filter(Boolean).join(', ') || 'Todo el Perú' }}</span>
           </span>
         </div>
       </div>
@@ -266,6 +272,10 @@ function terminar() {
       <!-- Categoría y ciudad (aparecen al elegir el lugar) -->
       <!-- Fila: categoría (izquierda) y ubicación online (derecha). Con online activo, la categoría se bloquea -->
       <div v-if="negocio && puedeEditar" class="fila-cat">
+        <button v-if="negocio.categoriaElegida !== false" type="button" class="ic-btn" aria-label="Cambiar ícono" title="Cambiar ícono" @click="abierto = null; verIconos = true">
+          <Icono :nombre="iconoDe(negocio)" :tam="20" />
+          <span class="ic-btn__lapiz"><Icono nombre="lapiz" :tam="10" :grosor="2.6" /></span>
+        </button>
         <div class="sel fila-cat__cat">
           <!-- Un solo campo: al abrirlo, el mismo botón se convierte en el buscador -->
           <div v-if="abierto === 'cat'" class="sel__btn sel__btn--busca">
@@ -274,26 +284,26 @@ function terminar() {
             <button type="button" class="sel__cerrar" aria-label="Cerrar lista" @click="abierto = null"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 15l6-6 6 6" /></svg></button>
           </div>
           <button v-else class="sel__btn" :disabled="!puedeEditar" @click="abrir('cat')">
-            <Icono :nombre="negocio.categoriaElegida === false ? 'buscar' : catSel.icono" :tam="16" /> <span>{{ negocio.categoriaElegida === false ? 'Buscar categoría' : (subSel?.nombre || catSel.nombre) }}</span>
+            <Icono :nombre="negocio.categoriaElegida === false ? 'buscar' : (subSel?.icono || catSel.icono)" :tam="16" /> <span>{{ negocio.categoriaElegida === false ? 'Buscar categoría' : (subSel?.nombre || catSel.nombre) }}</span>
             <svg v-if="puedeEditar" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6" /></svg>
           </button>
           <ul v-if="abierto === 'cat' && filtro.trim()" class="sel__lista">
-            <li v-for="op in categoriasFiltradas" :key="op.key"><button @mousedown.prevent :class="{ on: negocio.categoriaElegida !== false && op.catId === negocio.categoria && op.subId === negocio.sub }" @click="elegirCategoria(op)">{{ op.nombre }}</button></li>
+            <li v-for="op in categoriasFiltradas" :key="op.key"><button @mousedown.prevent :class="{ on: negocio.categoriaElegida !== false && op.catId === negocio.categoria && op.subId === negocio.sub }" @click="elegirCategoria(op)"><Icono :nombre="op.icono" :tam="16" /> {{ op.nombre }}</button></li>
               <li v-if="!categoriasFiltradas.length" class="sel__vacio">Sin resultados</li>
           </ul>
         </div>
       </div>
-      <!-- Ubicación: solo al crear algo nuevo con local físico -->
-      <div v-if="negocio && puedeEditar && !negocio.online && !esPersona" class="campo campo--ancho">
-        <span class="etiq">Ubicación</span>
+      <!-- Ubicación: al crear algo nuevo. Si solo atiende online, es la ciudad donde opera (opcional; vacío = todo el Perú) -->
+      <div v-if="negocio && puedeEditar && pideUbicacion" class="campo campo--ancho">
+        <span class="etiq">{{ negocio.online ? 'Ciudad donde atiende' : 'Ubicación' }}<small v-if="negocio.online" class="opc"> (opcional)</small></span>
         <div class="sel">
           <div v-if="abierto === 'ciudad'" class="sel__btn sel__btn--busca">
             <Icono nombre="buscar" :tam="16" />
-            <input ref="campoFiltro" v-model="filtro" :placeholder="ubicacionTxt || 'Buscar ciudad o distrito'" aria-label="Buscar ubicación" @keydown.esc.stop="abierto = null" />
+            <input ref="campoFiltro" v-model="filtro" :placeholder="ubicacionTxt || (negocio.online ? 'Todo el Perú' : 'Buscar ciudad o distrito')" aria-label="Buscar ubicación" @keydown.esc.stop="abierto = null" />
             <button type="button" class="sel__cerrar" aria-label="Cerrar lista" @click="abierto = null"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 15l6-6 6 6" /></svg></button>
           </div>
           <button v-else class="sel__btn" :class="{ 'sel__btn--vacio': !negocio.ciudad }" :disabled="!puedeEditar" @click="abrir('ciudad')">
-            <Icono v-if="!negocio.ciudad" nombre="buscar" :tam="16" /> <span>{{ ubicacionTxt || 'Buscar ubicación' }}</span>
+            <Icono v-if="!negocio.ciudad" nombre="buscar" :tam="16" /> <span>{{ ubicacionTxt || (negocio.online ? 'Todo el Perú' : 'Buscar ubicación') }}</span>
             <svg v-if="puedeEditar" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6" /></svg>
           </button>
           <ul v-if="abierto === 'ciudad' && filtro.trim()" class="sel__lista">
@@ -303,10 +313,10 @@ function terminar() {
         </div>
       </div>
       <!-- Casilla simple (no obligatoria), debajo de Ciudad: solo al crear algo nuevo -->
-      <label v-if="negocio && puedeEditar && !esPersona" class="sin-local">
+      <label v-if="negocio && puedeEditar && pideUbicacion" class="sin-local">
         <input type="checkbox" class="sr" :checked="!!negocio.online" @change="toggleOnline" />
         <span class="sin-local__caja" aria-hidden="true"><Icono nombre="check" :tam="13" :grosor="3" /></span>
-        <span>No tiene local físico</span>
+        <span>Solo atiende online <small class="opc">(sin local físico)</small></span>
       </label>
 
       <!-- Calificación: bloque central, protagonista -->
@@ -343,6 +353,8 @@ function terminar() {
 
       <button v-if="negocio" class="btn btn-primario btn-lg btn-bloque" :disabled="!puedePublicar" @click="publicar">Publicar opinión</button>
     </div>
+    <!-- Elegir ícono (Lucide) de la página nueva -->
+    <SelectorIcono v-if="verIconos" :actual="negocio?.icono || ''" :sugerencia="subSel?.nombre || catSel.nombre" @elegir="elegirIcono" @cerrar="verIconos = false" />
     <!-- Recortar cada foto elegida antes de agregarla -->
     <RecortarFoto v-if="colaFotos.length" :key="colaFotos[0]" :src="colaFotos[0]" :paso="pasoRecorte" @listo="fotoRecortada" @cancelar="siguienteFoto" />
     <!-- Tras publicar: popup para compartir la opinión -->
@@ -367,7 +379,11 @@ function terminar() {
 .etiq small { font-weight: 500; color: var(--suave); }
 .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .dos--solo { grid-template-columns: 1fr; }
-.fila-cat { display: grid; grid-template-columns: 1fr; }
+.fila-cat { display: flex; gap: 8px; }
+.fila-cat__cat { flex: 1; }
+.ic-btn { position: relative; flex: none; width: 48px; min-height: 46px; display: grid; place-items: center; border: 1px solid var(--linea); border-radius: 12px; background: #fff; color: var(--primario-700); cursor: pointer; }
+.ic-btn:hover { border-color: var(--primario-200); background: var(--primario-50); }
+.ic-btn__lapiz { position: absolute; right: -5px; bottom: -5px; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; background: var(--primario); color: #fff; box-shadow: 0 0 0 2px #fff; }
 .sin-local { display: inline-flex; align-items: center; gap: 9px; justify-self: start; margin-top: -6px; padding: 2px 0; font-size: 14px; font-weight: 500; color: var(--texto); cursor: pointer; user-select: none; }
 /* Casilla propia: cuadradito redondeado; marcada, morada con check blanco */
 .sin-local__caja { flex: none; width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid #c9c3d9; background: #fff; display: grid; place-items: center; color: transparent; transition: background .15s, border-color .15s; }
@@ -400,7 +416,7 @@ function terminar() {
 .sel__btn--busca input::placeholder { color: var(--suave); font-weight: 500; }
 .sel__cerrar { flex: none; width: 30px; height: 30px; margin-right: -6px; border: 0; border-radius: 8px; background: none; color: var(--suave); display: grid; place-items: center; cursor: pointer; }
 .sel__lista { position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 5; margin: 0; padding: 6px; list-style: none; max-height: 220px; overflow-y: auto; background: #fff; border: 1px solid var(--linea); border-radius: 12px; box-shadow: var(--sombra-md); }
-.sel__lista button { width: 100%; min-height: 44px; padding: 7px 12px; border: 0; border-radius: 8px; background: none; color: var(--tinta); font-size: 15px; text-align: left; cursor: pointer; }
+.sel__lista button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 7px 12px; border: 0; border-radius: 8px; background: none; color: var(--tinta); font-size: 15px; text-align: left; cursor: pointer; }
 .sel__lista button:hover { background: var(--primario-50); }
 .sel__filtro { position: sticky; top: 0; background: #fff; padding-bottom: 6px; list-style: none; }
 .sel__filtro input { width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--linea); border-radius: 10px; font: inherit; font-size: 14.5px; color: var(--tinta); }

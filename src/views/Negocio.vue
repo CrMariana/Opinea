@@ -100,7 +100,8 @@ async function compartir() {
           <!-- Ordenar: solo el ícono, junto al conteo. Cada toque alterna mayor↔menor -->
           <button v-if="opiniones.length > 1" class="det__orden-ic" :aria-label="`Ordenar: ${ORDENES[orden]}. Tocar para cambiar`" :title="ORDENES[orden]" @click="alternarOrden"><Icono nombre="ordenar" :tam="17" /></button>
         </p>
-        <p v-if="esLugar" class="det__meta"><Icono nombre="ubicacion" :tam="16" /> {{ [n.distrito, n.ciudad, 'Perú'].filter(Boolean).join(', ') }}</p>
+        <p v-if="esLugar && n.online" class="det__meta"><Icono nombre="globo" :tam="16" /> Online · {{ [n.distrito, n.ciudad].filter(Boolean).join(', ') || 'Todo el Perú' }}</p>
+        <p v-else-if="esLugar" class="det__meta"><Icono nombre="ubicacion" :tam="16" /> {{ [n.distrito, n.ciudad, 'Perú'].filter(Boolean).join(', ') }}</p>
       </div>
       <div class="det__nota"><Nota :valor="r.promedio" tam="lg" :decimales="1" /></div>
     </header>

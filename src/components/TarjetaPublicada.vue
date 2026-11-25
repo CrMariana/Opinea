@@ -90,7 +90,7 @@ onUnmounted(() => { window.removeEventListener('keydown', alTeclear); document.d
 /* Texto pequeño y justificado (sin «escalera»), 3 líneas; abierto crece con scroll interno */
 .tpub__coment { margin: 0; text-align: center; color: var(--texto); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .tpub__coment.abierto { display: block; -webkit-line-clamp: unset; max-height: 42dvh; overflow-y: auto; padding-right: 4px; }
-.tpub__vermas { justify-self: start; border: 0; background: none; padding: 0; color: var(--primario); font-weight: 700; font-size: 13px; cursor: pointer; }
+.tpub__vermas { justify-self: center; border: 0; background: none; padding: 0; color: var(--primario); font-weight: 700; font-size: 13px; cursor: pointer; }
 .tpub__dom span { color: var(--suave); font-size: 11.5px; font-weight: 600; line-height: 1; padding-bottom: 1px; }
 
 /* Compartir discreto: botón translúcido con borde fino */

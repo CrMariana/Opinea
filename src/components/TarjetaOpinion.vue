@@ -3,12 +3,12 @@
 // Texto largo (pedido del CEO): hasta CORTE_VER_MAS se ve completo; hasta CORTE_POPUP se abre con «Ver más»;
 // si es más largo, «Leer opinión completa» abre un popup. Nunca es infinito: el máximo es MAX_OPINION.
 import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
+import { useRouter } from 'vue-router'
 import Icono from './Icono.vue'
 import Nota from './Nota.vue'
 import TextoMenciones from './TextoMenciones.vue'
 import ListaMenciones from './ListaMenciones.vue'
 import { usarMenciones } from '../lib/menciones.js'
-import TarjetaCompartir from './TarjetaCompartir.vue'
 import CompartirOpinion from './CompartirOpinion.vue'
 import { conPunto, textoReal } from '../lib/texto.js'
 import { estado, alternarMeGusta, alternarLista, comentar, avisar, alternarEnPerfil, alternarComentarios, CORTE_VER_MAS, CORTE_POPUP } from '../store.js'
@@ -72,14 +72,15 @@ watch([verCompleta, verFoto], ([a, b]) => {
   a || b ? window.addEventListener('keydown', escLarga) : window.removeEventListener('keydown', escLarga)
 })
 
-// Compartir como imagen (tarjeta para redes)
-const verTarjeta = ref(false)
+// Compartir: popup con redes, copiar enlace y descargar imagen
 const negocio = computed(() => props.sobre || estado.negocios.find(n => n.resenas.includes(o.value) || n.resenas.some(r => r.id === o.value.id)))
 // Mi historial en este lugar o tema: todas mis opiniones sobre lo mismo, de la más reciente a la más antigua
 const misDelLugar = computed(() => (negocio.value?.resenas || []).filter(r => r.propia).sort((a, b) => b.fecha.localeCompare(a.fecha)))
-// Perfil de la persona: cuántas opiniones ha hecho en toda la app
-const verAutor = ref(false)
-const opinionesDeAutor = computed(() => estado.negocios.reduce((s, n) => s + n.resenas.filter(r => r.autor === o.value.autor).length, 0))
+// Mi tarjeta agrupa todas mis opiniones aquí: muestra el promedio de todas (p. ej. 5 y 1 → 3.0)
+const miPromedio = computed(() => o.value.propia && misDelLugar.value.length > 1 ? misDelLugar.value.reduce((s, r) => s + r.estrellas, 0) / misDelLugar.value.length : 0)
+// Tocar el nombre lleva al perfil: el mío o el público de esa persona
+const router = useRouter()
+const irAPerfil = () => router.push(o.value.propia ? '/perfil' : `/persona/${encodeURIComponent(o.value.autor)}`)
 const verCompartir = ref(false)
 const verHistorial = ref(false)
 
@@ -129,12 +130,14 @@ function guardar() {
 <template>
   <article class="op" :id="`op-${o.id}`">
     <div class="op__cab">
-      <span class="op__av">{{ iniciales(o.autor) }}</span>
+      <!-- Avatar: en mis opiniones, mi foto de perfil; tocarlo también abre el perfil -->
+      <button type="button" class="op__av" :aria-label="`Ver perfil de ${o.autor}`" @click="irAPerfil"><img v-if="o.propia && estado.usuario?.foto" :src="estado.usuario.foto" alt="" /><template v-else>{{ iniciales(o.autor) }}</template></button>
       <div class="op__quien">
-        <strong><button class="op__autor" :aria-label="`Ver perfil de ${o.autor}`" @click="verAutor = true">{{ o.autor }}</button><span v-if="o.propia" class="op__tu">Tú</span></strong>
+        <strong><button class="op__autor" :aria-label="`Ver perfil de ${o.autor}`" @click="irAPerfil">{{ o.autor }}</button><span v-if="o.propia" class="op__tu">Tú</span></strong>
         <small>{{ fecha(o.fecha) }}</small>
       </div>
-      <Nota :valor="o.estrellas" tam="md" />
+      <Nota v-if="miPromedio" :valor="miPromedio" tam="md" :decimales="1" :title="`Promedio de tus ${misDelLugar.length} opiniones`" />
+      <Nota v-else :valor="o.estrellas" tam="md" />
     </div>
 
     <RouterLink v-if="sobre" :to="`/negocio/${sobre.id}`" class="op__sobre">sobre <b>{{ sobre.nombre }}</b></RouterLink>
@@ -174,22 +177,7 @@ function guardar() {
       </div>
     </div>
 
-    <TarjetaCompartir v-if="verTarjeta" :opinion="o" :negocio="negocio" @cerrar="verTarjeta = false" />
-    <CompartirOpinion v-if="verCompartir && negocio" :opinion="o" :negocio="negocio" @cerrar="verCompartir = false" @imagen="verCompartir = false; verTarjeta = true" />
-
-    <!-- Perfil de la persona: solo cuántas opiniones ha realizado -->
-    <Teleport to="body">
-      <Transition name="velo">
-        <div v-if="verAutor" class="velo" @click.self="verAutor = false">
-          <div class="hoja autor" role="dialog" aria-modal="true" aria-label="Perfil">
-            <button class="com__x autor__x" aria-label="Cerrar" @click="verAutor = false"><Icono nombre="cerrar" :tam="18" /></button>
-            <span class="autor__av">{{ iniciales(o.autor) }}</span>
-            <h2>{{ o.autor }}</h2>
-            <p class="autor__n"><b>{{ opinionesDeAutor }}</b> {{ opinionesDeAutor === 1 ? 'opinión realizada' : 'opiniones realizadas' }}</p>
-          </div>
-        </div>
-      </Transition>
-    </Teleport>
+    <CompartirOpinion v-if="verCompartir && negocio" :opinion="o" :negocio="negocio" @cerrar="verCompartir = false" />
 
     <!-- Mi historial sobre este lugar o tema, de la más reciente a la más antigua -->
     <Teleport to="body">
@@ -304,7 +292,8 @@ function guardar() {
 <style scoped>
 .op { background: #fff; border-radius: 16px; padding: 16px 18px; display: grid; gap: 8px; align-content: start; }
 .op__cab { display: flex; align-items: center; gap: 12px; }
-.op__av { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--linea-suave); color: var(--suave); font-weight: 600; font-size: 15px; }
+.op__av img { width: 100%; height: 100%; object-fit: cover; }
+.op__av { padding: 0; border: 0; cursor: pointer; overflow: hidden; width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--linea-suave); color: var(--suave); font-weight: 600; font-size: 15px; }
 .op__quien { flex: 1; display: grid; min-width: 0; }
 .op__quien strong { font-size: 16px; color: var(--tinta); display: flex; align-items: center; gap: 6px; }
 .op__quien small { color: var(--suave); font-size: 13px; }
@@ -336,12 +325,6 @@ function guardar() {
 .op__acc .apagado { opacity: .45; }
 .op__autor { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--tinta); cursor: pointer; text-align: left; }
 .op__autor:hover { text-decoration: underline; color: var(--primario-700); }
-.autor { max-width: 320px; text-align: center; display: grid; justify-items: center; gap: 10px; padding: 28px 24px; position: relative; }
-.autor__x { position: absolute; top: 14px; right: 14px; }
-.autor__av { width: 80px; height: 80px; border-radius: 50%; display: grid; place-items: center; background: var(--degradado); color: #fff; font-weight: 800; font-size: 28px; box-shadow: 0 0 0 5px var(--primario-50); }
-.autor h2 { font-size: 20px; font-weight: 800; }
-.autor__n { color: var(--suave); font-size: 15px; }
-.autor__n b { color: var(--tinta); font-size: 22px; font-weight: 800; }
 .op__menu { position: relative; margin-left: auto; }
 .op__puntos { border: 0; background: none; padding: 6px; border-radius: 8px; color: var(--suave); cursor: pointer; display: grid; place-items: center; }
 .op__puntos:hover { background: var(--linea-suave); }

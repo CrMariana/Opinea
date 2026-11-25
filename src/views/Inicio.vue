@@ -44,11 +44,14 @@ const categoriasSug = computed(() => {
 const mismoDistrito = (a, b) => normalizar(a || '') === normalizar(b || '') || (normalizar(b) === 'santiago de surco' && normalizar(a) === 'surco')
 function segunUbicacion(lista) {
   if (!ciudadActual.value) return lista
-  const enCiudad = lista.filter(n => n.tipo !== 'lugar' || n.ciudad === ciudadActual.value)
+  // Online sin ciudad atiende en todo el Perú: aparece en cualquier ubicación
+  const enCiudad = lista.filter(n => n.tipo !== 'lugar' || n.ciudad === ciudadActual.value || (n.online && !n.ciudad))
   if (!distritoActual.value) return enCiudad
-  const enDistrito = enCiudad.filter(n => n.tipo !== 'lugar' || mismoDistrito(n.distrito, distritoActual.value))
+  const enDistrito = enCiudad.filter(n => n.tipo !== 'lugar' || (n.online && !n.distrito) || mismoDistrito(n.distrito, distritoActual.value))
   return enDistrito.some(n => n.tipo === 'lugar') ? enDistrito : enCiudad
 }
+// Lo que coincide por nombre, pero solo de la ubicación elegida (en Moquegua no salen lugares de Chorrillos)
+const porNombreAqui = computed(() => segunUbicacion(porNombre.value))
 const lugarTxt = computed(() => distritoActual.value || ciudadActual.value)
 const deCategoria = o => segunUbicacion(estado.negocios).filter(n => n.categoria === o.cat.id && (n.sub === o.sub.id || o.sub.id === o.cat.subcategorias.find(x => /varios|general/.test(x.id))?.id || o.cat.subcategorias.length === 1))
 
@@ -85,14 +88,14 @@ const articulo = nombre => /a$|ía$|ión$|dad$/.test(normalizar(nombre).split(' 
 const resultados = computed(() => {
   if (!buscando.value) return []
   const vistos = new Set(), out = []
-  for (const n of [...porNombre.value, ...categoriasSug.value.flatMap(o => deCategoria(o).sort(porOpiniones))]) {
+  for (const n of [...porNombreAqui.value,...categoriasSug.value.flatMap(o => deCategoria(o).sort(porOpiniones))]) {
     if (!vistos.has(n.id)) { vistos.add(n.id); out.push(n) }
   }
   return out.slice(0, 50)
 })
 const existeIgual = computed(() => porNombre.value.some(n => normalizar(n.nombre) === normalizar(consulta.value)))
 const tipoDe = n => { const c = categoriaPorId[n.categoria]; return c?.subcategorias.find(s => s.id === n.sub)?.nombre || c?.nombre || '' }
-const lugarDe = n => n.tipo === 'lugar' ? [n.distrito, n.ciudad].filter(Boolean).join(', ') : ''
+const lugarDe = n => n.tipo !== 'lugar' ? '' : n.online ? 'Online · ' + ([n.distrito, n.ciudad].filter(Boolean).join(', ') || 'Todo el Perú') : [n.distrito, n.ciudad].filter(Boolean).join(', ')
 
 // Una página que ya existe: se entra a ella (ahí se puede leer y opinar)
 const router = useRouter()
@@ -139,9 +142,9 @@ const mostrar = computed(() => ciudadActual.value
                 <Icono nombre="der" :tam="15" />
               </button>
             </template>
-            <template v-if="porNombre.length">
+            <template v-if="porNombreAqui.length">
               <p class="op-res__tit">Lugares y temas</p>
-              <button v-for="n in porNombre.slice(0, 5)" :key="n.id" type="button" class="op-res__item" @mousedown.prevent @click="irAPagina(n)">
+              <button v-for="n in porNombreAqui.slice(0, 5)" :key="n.id" type="button" class="op-res__item" @mousedown.prevent @click="irAPagina(n)">
                 <span class="op-res__t"><strong>{{ n.nombre }}</strong><small>{{ tipoDe(n) }}<template v-if="lugarDe(n)"> · {{ lugarDe(n) }}</template></small></span>
                 <Icono nombre="der" :tam="15" />
               </button>
@@ -179,6 +182,13 @@ const mostrar = computed(() => ciudadActual.value
         <div v-if="hayMas" ref="finEl" class="cargando" aria-hidden="true"><span></span><span></span><span></span></div>
       </div>
     </section>
+    <!-- Ubicación sin nada todavía (p. ej. Moquegua): se avisa en vez de mostrar lugares de otra ciudad -->
+    <section v-else-if="lugarTxt" class="seccion tend-sec">
+      <div class="contenedor">
+        <h2 class="titulo"><Icono nombre="tendencia" :tam="17" /> Tendencias<span class="titulo__q"> · {{ lugarTxt }}</span></h2>
+        <p class="tend-vacio">Aún no hay opiniones<template v-if="catFiltro || buscando"> de «{{ catFiltro ? catFiltro.nombre : consulta }}»</template> en {{ lugarTxt }}. ¡Sé la primera persona en opinar!</p>
+      </div>
+    </section>
 
   </div>
 </template>
@@ -188,6 +198,7 @@ const mostrar = computed(() => ciudadActual.value
 .hero { min-height: calc(44dvh - 68px); display: grid; align-content: center; padding: 40px 0 8px; text-align: center; }
 /* Tendencias más abajo, con aire respecto al botón */
 .tend-sec { padding-top: 28px; }
+.tend-vacio { margin-top: 12px; padding: 22px 18px; border: 1px dashed var(--linea); border-radius: 14px; color: var(--suave); text-align: center; font-size: 15px; }
 @media (max-width: 640px) { .tend-sec { padding-top: 24px; } }
 .hero__in { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; }
 .hero__logo { height: clamp(44px, 6vw, 60px); width: auto; margin-bottom: 26px; }

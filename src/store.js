@@ -4,6 +4,7 @@
 import { reactive, computed, watch } from 'vue'
 import { negociosIniciales } from './data/negocios.js'
 import { categoriaPorId, CIUDADES } from './data/categorias.js'
+import { DEPARTAMENTOS } from './data/ubicaciones.js'
 
 const CLAVE = 'opinea_v2'
 const VERSION_DATOS = 3 // v3: tendencias del momento y opiniones largas de ejemplo
@@ -70,14 +71,23 @@ watch(estado, val => {
 }, { deep: true })
 
 // ---------- Cálculos ----------
+// Nota de un lugar o tema: el promedio de sus opiniones.
+// Si una persona opinó varias veces, primero se promedian sus notas (su historial) y eso cuenta como un solo voto.
+// `total` es la cantidad de opiniones publicadas; `conteo` reparte todas las notas de 1 a 5.
 export function resumen(n) {
-  const base = n.historico.reduce((a, b) => a + b, 0)
-  const extra = n.resenas.filter(r => r.propia)
-  const conteo = [...n.historico]
-  extra.forEach(r => conteo[r.estrellas - 1]++)
-  const total = base + extra.length
-  const suma = conteo.reduce((s, c, i) => s + c * (i + 1), 0)
-  return { total, promedio: total ? suma / total : 0, conteo }
+  const resenas = n.resenas || []
+  const conteo = [0, 0, 0, 0, 0]
+  const porPersona = new Map()
+  for (const r of resenas) {
+    conteo[r.estrellas - 1]++
+    const quien = r.propia ? 'yo' : 'de:' + r.autor // «de:» evita confundir a alguien llamado «yo» conmigo
+    const p = porPersona.get(quien) || { suma: 0, n: 0 }
+    p.suma += r.estrellas; p.n++
+    porPersona.set(quien, p)
+  }
+  const votos = [...porPersona.values()].map(p => p.suma / p.n)
+  const promedio = votos.length ? votos.reduce((a, b) => a + b, 0) / votos.length : 0
+  return { total: resenas.length, promedio, conteo }
 }
 
 export function distanciaKm(n) {
@@ -89,7 +99,9 @@ export function distanciaKm(n) {
   return 2 * R * Math.asin(Math.sqrt(a))
 }
 
-export const ciudadActual = computed(() => estado.ubicacion?.ciudad || estado.ciudadPreferida || '')
+// Ubicaciones guardadas antes sin ciudad (p. ej. «Moquegua»): se deduce la capital por el nombre del departamento
+const ciudadDeEtiqueta = e => DEPARTAMENTOS.find(d => d.nombre === (e || '').split(', ').pop())?.ciudad || ''
+export const ciudadActual = computed(() => estado.ubicacion?.ciudad || estado.ciudadPreferida || ciudadDeEtiqueta(estado.ubicacion?.etiqueta))
 
 export function ciudadMasCercana(lat, lng) {
   let mejor = 'Lima', d = Infinity

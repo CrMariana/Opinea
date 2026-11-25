@@ -16,7 +16,7 @@ function redondeado(ctx, x, y, w, h, r) {
 }
 function icono(ctx, nombre, x, y, tam, color, relleno = false) {
   ctx.save(); ctx.translate(x, y); ctx.scale(tam / 24, tam / 24)
-  const p = new Path2D(ICONOS[nombre] || ICONOS.estrella)
+  const p = new Path2D(ICONOS[nombre] || (/[0-9]/.test(nombre || '') ? nombre : ICONOS.estrella))
   ctx.lineWidth = 1.9; ctx.lineCap = 'round'; ctx.lineJoin = 'round'
   if (relleno) { ctx.fillStyle = color; ctx.fill(p) } else { ctx.strokeStyle = color; ctx.stroke(p) }
   ctx.restore()
@@ -56,7 +56,7 @@ export function datosTarjeta(opinion, negocio) {
     nombre: negocio.nombre,
     tipo: sub?.nombre || cat.nombre,
     ubicacion: negocio.tipo === 'lugar' ? [negocio.distrito, negocio.ciudad, 'Perú'].filter(Boolean).join(', ') : '',
-    icono: sub?.icono || cat.icono,
+    icono: negocio.icono || sub?.icono || cat.icono,
     nota: opinion.estrellas,
     cita: conPunto(textoReal(opinion.texto))
   }
