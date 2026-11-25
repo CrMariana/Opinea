@@ -125,11 +125,13 @@ export function elegirCiudad(ciudad) {
 }
 
 // Elegida en el selector (país → departamento → distrito). `ciudad` filtra; `etiqueta` es lo que se muestra
-export function elegirUbicacion({ ciudad = '', etiqueta = '' }) {
+export function elegirUbicacion({ ciudad = '', etiqueta = '', distrito = '' }) {
   estado.ciudadPreferida = ciudad
   const coords = COORDS[ciudad] || null
-  estado.ubicacion = { lat: coords ? coords[0] : null, lng: coords ? coords[1] : null, ciudad, etiqueta: etiqueta || ciudad, precisa: false }
+  estado.ubicacion = { lat: coords ? coords[0] : null, lng: coords ? coords[1] : null, ciudad, distrito, etiqueta: etiqueta || ciudad, precisa: false }
 }
+// Distrito elegido en el selector (p. ej. «Miraflores»); vacío si eligió todo el departamento
+export const distritoActual = computed(() => estado.ubicacion?.distrito || '')
 export const etiquetaUbicacion = computed(() => estado.ubicacion?.etiqueta || ciudadActual.value)
 
 // ---------- Acciones ----------

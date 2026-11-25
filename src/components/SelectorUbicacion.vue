@@ -35,7 +35,7 @@ const resultados = computed(() => {
 function elegirResultado(r) {
   if (r.tipo === 'pais') return confirmar({ ciudad: '', etiqueta: r.texto })
   if (r.tipo === 'depto') return confirmar({ ciudad: r.depto.ciudad, etiqueta: r.depto.nombre })
-  return confirmar({ ciudad: r.depto.ciudad, etiqueta: `${r.distrito}, ${r.depto.nombre}` })
+  return confirmar({ ciudad: r.depto.ciudad, distrito: r.distrito, etiqueta: `${r.distrito}, ${r.depto.nombre}` })
 }
 
 function elegirPais(p) { pais.value = p; paso.value = 'departamento' }
@@ -46,7 +46,7 @@ function elegirDepto(d) {
   paso.value = 'distrito'
 }
 function elegirDistrito(distrito) {
-  confirmar({ ciudad: depto.value.ciudad, etiqueta: `${distrito}, ${depto.value.nombre}` })
+  confirmar({ ciudad: depto.value.ciudad, distrito, etiqueta: `${distrito}, ${depto.value.nombre}` })
 }
 function confirmar(opciones) {
   elegirUbicacion(opciones)

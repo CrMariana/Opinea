@@ -9,7 +9,9 @@ import Estrellas from '../components/Estrellas.vue'
 import TarjetaNegocio from '../components/TarjetaNegocio.vue'
 import Interruptor from '../components/Interruptor.vue'
 import SelectorFecha from '../components/SelectorFecha.vue'
-import { categoriaPorId } from '../data/categorias.js'
+import RecortarFoto from '../components/RecortarFoto.vue'
+import CompartirOpinion from '../components/CompartirOpinion.vue'
+import { categoriaPorId, tipoDe, iconoDe } from '../data/categorias.js'
 import { estado, misResenas, negocioPorId, alternarEnPerfil, alternarComentarios, avisar } from '../store.js'
 import { conPunto, textoReal } from '../lib/texto.js'
 
@@ -19,7 +21,7 @@ const expandidos = ref({})
 function accion(fn, o) { fn(o); menuId.value = null }
 const router = useRouter()
 // Tocar una publicación lleva directo a esa opinión en su lugar (el menú de tres puntos no navega)
-function irA(e, n, o) { if (e.target.closest('.pub__menu-wrap')) return; router.push(`/negocio/${n.id}#op-${o.id}`) }
+function irA(e, n, o) { if (e.target.closest('.pub__menu-wrap, .pub__mas, a, button')) return; router.push(`/negocio/${n.id}#op-${o.id}`) }
 
 // Descripción corta y sin enlaces (no es promocional)
 const MAX_BIO = 120
@@ -41,22 +43,34 @@ const privadas = computed(() => mias.value.filter(x => x.resena.enPerfil === fal
 const verOcultos = ref(false)
 const lista = computed(() => verOcultos.value ? privadas.value : publicas.value)
 const seguidos = computed(() => estado.siguiendo.map(negocioPorId).filter(Boolean))
+// Resumen del perfil: cuántas opiniones y el promedio de estrellas que da
+const promedio = computed(() => mias.value.length ? (mias.value.reduce((s, x) => s + x.resena.estrellas, 0) / mias.value.length).toFixed(1) : '0.0')
+const nivel = computed(() => mias.value.length >= 10 ? 'Opinador destacado' : mias.value.length ? 'Opinador activo' : 'Nuevo en Opinea')
+// Miniatura: la foto de la opinión; si no tiene, el ícono de la categoría
+const fotoDe = o => o.fotos?.[0] || o.foto || ''
+const lugarDe = n => n.tipo === 'lugar' ? [n.distrito, n.ciudad].filter(Boolean).join(', ') : ''
+const compartiendo = ref(null)
 const inicial = computed(() => (estado.usuario?.nombre || '?')[0].toUpperCase())
 
-// Foto de perfil: se reduce a 256 px para que pese poco
+// Foto de perfil: primero se recorta (marco redondo) y luego se reduce a 256 px para que pese poco
+const porRecortar = ref('')
 function cambiarFoto(e) {
   const archivo = e.target.files?.[0]
+  e.target.value = ''
   if (!archivo) return
+  porRecortar.value = URL.createObjectURL(archivo)
+}
+function cerrarRecorte() { URL.revokeObjectURL(porRecortar.value); porRecortar.value = '' }
+function fotoRecortada(dataUrl) {
+  cerrarRecorte()
   const img = new Image()
   img.onload = () => {
-    const lado = 256, k = Math.min(lado / img.width, lado / img.height)
-    const w = img.width * k, h = img.height * k
+    const lado = 256, l = Math.min(img.width, img.height)
     const c = document.createElement('canvas'); c.width = lado; c.height = lado
-    c.getContext('2d').drawImage(img, (lado - w) / 2, (lado - h) / 2, w, h)
+    c.getContext('2d').drawImage(img, (img.width - l) / 2, (img.height - l) / 2, l, l, 0, 0, lado, lado)
     foto.value = c.toDataURL('image/jpeg', 0.85)
-    URL.revokeObjectURL(img.src)
   }
-  img.src = URL.createObjectURL(archivo)
+  img.src = dataUrl
 }
 
 function guardar() {
@@ -89,6 +103,11 @@ const bonito = t => {
       <div v-if="estado.usuario && !configurando" class="quien">
         <h1>{{ [bonito(estado.usuario.nombre), bonito(estado.usuario.apellido)].filter(Boolean).join(' ') }}</h1>
         <p v-if="estado.usuario.bio" class="bio">{{ estado.usuario.bio }}</p>
+        <div class="cifras">
+          <div class="cifra"><span class="cifra__v"><Icono nombre="chat" :tam="22" /> {{ mias.length }}</span><small>Opiniones</small></div>
+          <span class="cifra__sep"></span>
+          <div class="cifra"><span class="cifra__v"><Icono nombre="estrella" :tam="22" :relleno="true" class="cifra__est" /> {{ promedio }}</span><small>Promedio</small></div>
+        </div>
       </div>
       <form v-else class="nombre" @submit.prevent="guardar">
         <h1>{{ estado.usuario ? 'Configurar perfil' : 'Crea tu perfil' }}</h1>
@@ -98,6 +117,7 @@ const bonito = t => {
           <span>Cambiar foto</span>
           <input type="file" accept="image/*" class="sr" @change="cambiarFoto" />
         </label>
+        <RecortarFoto v-if="porRecortar" :src="porRecortar" circular @listo="fotoRecortada" @cancelar="cerrarRecorte" />
         <div class="dos">
           <label class="etq">Nombre
             <input v-model="nombre" class="input" placeholder="Tu nombre" />
@@ -121,23 +141,37 @@ const bonito = t => {
       <button v-if="!configurando" class="config" aria-label="Configurar perfil" title="Configurar perfil" @click="configurando = true"><Icono nombre="tuerca" :tam="17" /></button>
     </section>
 
-    <div class="chips tabs">
-      <button type="button" class="sec-titulo sec-tab" :class="{ on: !verOcultos }" @click="verOcultos = false"><Icono nombre="chat" :tam="17" /> Mis opiniones <span class="sec-titulo__n">· {{ publicas.length }}</span></button>
-      <button type="button" class="sec-tab ocultos" :class="{ on: verOcultos }" @click="verOcultos = !verOcultos"><Icono nombre="ojo" :tam="16" /> Ocultos <span class="sec-titulo__n">· {{ privadas.length }}</span></button>
+    <div v-if="estado.usuario && !configurando" class="nivel">
+      <span class="nivel__ic"><Icono nombre="medalla" :tam="26" /></span>
+      <div><strong>{{ nivel }}</strong><p>Tus opiniones ayudan a más personas.</p></div>
+    </div>
+
+    <div v-if="!configurando" class="tabs" role="tablist">
+      <button type="button" role="tab" class="tab" :class="{ on: !verOcultos }" :aria-selected="!verOcultos" @click="verOcultos = false">Mis opiniones</button>
+      <button type="button" role="tab" class="tab" :class="{ on: verOcultos }" :aria-selected="verOcultos" @click="verOcultos = true">Ocultos<span v-if="privadas.length" class="tab__n">{{ privadas.length }}</span></button>
     </div>
 
     <div v-if="pestana === 'opiniones'">
       <div v-if="lista.length" class="pubs">
         <!-- Publicaciones compactas: ícono de la categoría, nombre, fecha, estrellas y texto -->
         <article v-for="{ resena: o, negocio: n } in lista" :key="o.id" class="pub" :class="{ oculta: o.enPerfil === false }" @click="irA($event, n, o)">
-          <span class="pub__ic" :style="{ background: (categoriaPorId[n.categoria]?.color || '#6114f0') + '14', color: categoriaPorId[n.categoria]?.color || 'var(--primario)' }">
-            <Icono :nombre="categoriaPorId[n.categoria]?.icono || 'estrella'" :tam="20" />
+          <span class="pub__mini" :style="fotoDe(o) ? null : { background: (categoriaPorId[n.categoria]?.color || '#6114f0') + '14', color: categoriaPorId[n.categoria]?.color || 'var(--primario)' }">
+            <img v-if="fotoDe(o)" :src="fotoDe(o)" alt="" loading="lazy" />
+            <Icono v-else :nombre="iconoDe(n)" :tam="30" />
           </span>
           <div class="pub__cuerpo">
             <div class="pub__cab">
               <RouterLink :to="`/negocio/${n.id}`" class="pub__nombre">{{ n.nombre }}</RouterLink>
-              <!-- Mismo estilo de la app: número y una estrella -->
-              <span class="pub__puntaje"><Nota :valor="o.estrellas" tam="md" /></span>
+              <span class="pub__nota">{{ Number(o.estrellas).toFixed(1) }} <Icono nombre="estrella" :tam="15" :relleno="true" /></span>
+            </div>
+            <p class="pub__meta">{{ tipoDe(n) }}<template v-if="lugarDe(n)"> · {{ lugarDe(n) }}</template> · {{ fecha(o.fecha) }}</p>
+            <p v-if="textoReal(o.texto)" class="pub__texto" :class="{ corto: !expandidos[o.id] && textoReal(o.texto).length > 140 }"><TextoMenciones :texto="conPunto(textoReal(o.texto))" :menciones="o.menciones" /></p>
+            <button v-if="textoReal(o.texto).length > 140" class="pub__mas" @click="expandidos[o.id] = !expandidos[o.id]">{{ expandidos[o.id] ? 'Ver menos' : 'Ver más' }}</button>
+            <small v-if="o.enPerfil === false" class="pub__oculta">Oculta de tu perfil</small>
+            <div class="pub__acc">
+              <span class="pub__dato" title="Útil"><Icono nombre="pulgar" :tam="18" /> {{ o.likes || 0 }}</span>
+              <span class="pub__dato" title="Comentarios"><Icono nombre="chat" :tam="18" /> {{ (o.comentarios || []).length }}</span>
+              <button class="pub__btn" aria-label="Compartir" title="Compartir" @click="compartiendo = { o, n }"><Icono nombre="compartirRedes" :tam="18" /></button>
               <div class="pub__menu-wrap">
                 <button class="pub__puntos" aria-label="Opciones de mi publicación" @click="menuId = menuId === o.id ? null : o.id"><Icono nombre="puntos" :tam="18" /></button>
                 <div v-if="menuId === o.id" class="pub__menu">
@@ -146,10 +180,6 @@ const bonito = t => {
                 </div>
               </div>
             </div>
-            <p class="pub__meta">{{ categoriaPorId[n.categoria]?.nombre }} · {{ fecha(o.fecha) }}</p>
-            <p v-if="textoReal(o.texto)" class="pub__texto" :class="{ corto: !expandidos[o.id] && textoReal(o.texto).length > 140 }"><TextoMenciones :texto="conPunto(textoReal(o.texto))" :menciones="o.menciones" /></p>
-            <button v-if="textoReal(o.texto).length > 140" class="pub__mas" @click="expandidos[o.id] = !expandidos[o.id]">{{ expandidos[o.id] ? 'Ver menos' : 'Ver más' }}</button>
-            <small v-if="o.enPerfil === false" class="pub__oculta">Oculta de tu perfil</small>
           </div>
         </article>
       </div>
@@ -184,13 +214,15 @@ const bonito = t => {
       <p class="nota"><Icono nombre="escudo" :tam="16" /> Las opiniones ocultas siguen apareciendo en su página, pero no se listan en tu perfil público.</p>
     </div>
 
+    <CompartirOpinion v-if="compartiendo" :opinion="compartiendo.o" :negocio="compartiendo.n" @cerrar="compartiendo = null" />
   </div>
 </template>
 
 <style scoped>
 .perfil { padding-top: 26px; padding-bottom: 40px; max-width: 900px; }
-.cab { display: flex; align-items: center; gap: 18px; margin-bottom: 22px; position: relative; background: #fff; border-radius: 20px; border: 1px solid var(--linea-suave); box-shadow: var(--sombra-md); padding: 22px 24px; }
-.av { width: 76px; height: 76px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 30px; font-weight: 800; color: #fff; background: var(--degradado); box-shadow: 0 0 0 5px var(--primario-50), 0 10px 24px -10px rgba(97, 20, 240, .6); }
+.cab { display: flex; align-items: center; gap: 20px; margin-bottom: 18px; position: relative; padding: 4px 0; }
+.cab--form { background: #fff; border-radius: 20px; border: 1px solid var(--linea-suave); box-shadow: var(--sombra-md); padding: 22px 24px; }
+.av { width: 96px; height: 96px; overflow: hidden; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 30px; font-weight: 800; color: #fff; background: var(--degradado); box-shadow: 0 0 0 5px var(--primario-50), 0 10px 24px -10px rgba(97, 20, 240, .6); }
 .stats { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .stats span { padding: 6px 12px; border-radius: 99px; background: var(--fondo); color: var(--suave); font-size: 13.5px; }
 .stats b { color: var(--tinta); font-weight: 800; margin-right: 2px; }
@@ -199,11 +231,29 @@ const bonito = t => {
 .cab h1 { font-size: 22px; font-weight: 800; min-width: 0; overflow-wrap: break-word; word-break: normal; hyphens: manual; line-height: 1.2; }
 .bio { overflow-wrap: anywhere; }
 .av { min-width: 0; }
-@media (max-width: 420px) { .cab { gap: 12px; padding: 18px; } .av { width: 60px; height: 60px; font-size: 24px; } .cab h1 { font-size: 22px; } .config { top: 12px; right: 12px; } }
+@media (max-width: 420px) { .cab { gap: 16px; } .av { width: 84px; height: 84px; font-size: 30px; } .cab h1 { font-size: 22px; } .cab--form { padding: 18px; } }
 .cab p { color: var(--suave); }
 .bio { color: var(--texto) !important; margin: 2px 0 4px; }
-.config { position: absolute; top: 14px; right: 14px; width: 34px; height: 34px; border: 0; border-radius: 12px; background: none; color: var(--texto); display: grid; place-items: center; cursor: pointer; }
-.config:hover { background: var(--linea-suave); }
+.config { position: absolute; top: 0; right: 0; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--linea-suave); color: var(--texto); display: grid; place-items: center; cursor: pointer; }
+.config:hover { background: var(--linea); }
+/* Cifras: opiniones y promedio */
+.cifras { display: flex; align-items: center; gap: 22px; margin-top: 12px; }
+.cifra { display: grid; justify-items: center; gap: 2px; }
+.cifra__v { display: inline-flex; align-items: center; gap: 8px; font-size: 24px; font-weight: 800; color: var(--tinta); line-height: 1; }
+.cifra__v svg { color: var(--primario); }
+.cifra small { font-size: 13.5px; color: var(--suave); }
+.cifra__sep { width: 1px; align-self: stretch; background: var(--linea); }
+/* Nivel del usuario */
+.nivel { display: flex; align-items: center; gap: 14px; padding: 14px 18px; margin-bottom: 18px; border-radius: 18px; background: var(--primario-50); }
+.nivel__ic { color: var(--primario); display: grid; flex: none; }
+.nivel strong { font-size: 15.5px; color: var(--tinta); }
+.nivel p { font-size: 13.5px; color: var(--suave); }
+/* Pestañas subrayadas */
+.tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--linea); margin-bottom: 16px; }
+.tab { position: relative; height: 46px; border: 0; background: none; font: inherit; font-size: 15.5px; font-weight: 600; color: var(--suave); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.tab.on { color: var(--primario-700); }
+.tab.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; border-radius: 3px; background: var(--primario); }
+.tab__n { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; background: var(--linea-suave); font-size: 12px; display: inline-grid; place-items: center; }
 .cab--form { display: block; }
 .nombre { flex: 1; display: grid; gap: 16px; padding-right: 44px; }
 .cab--form .nombre { padding-right: 0; }
@@ -218,7 +268,6 @@ const bonito = t => {
 .ayuda { color: var(--suave); font-size: 12.5px; justify-self: end; }
 .fila { display: flex; gap: 8px; margin-top: 4px; justify-content: flex-end; }
 .fila .input { flex: 1; }
-.tabs { margin-bottom: 16px; flex-wrap: wrap; align-items: center; row-gap: 8px; }
 .lista { display: grid; gap: 10px; }
 .op { padding: 16px; display: grid; gap: 8px; transition: opacity .2s ease; }
 .op.oculta { opacity: .65; }
@@ -243,8 +292,8 @@ const bonito = t => {
 .sec-tab:first-child { padding-left: 2px; }
 .sec-tab svg { color: currentColor; }
 .sec-tab.on { color: var(--tinta); }
-.sec-tab.ocultos { background: #fff; box-shadow: 0 0 0 1px var(--linea), 0 1px 2px rgba(20, 10, 60, .05); }
-.sec-tab.ocultos.on { background: var(--primario-50); color: var(--primario-700); box-shadow: 0 0 0 1px var(--primario-200); }
+.sec-tab.ocultos:hover { color: var(--tinta); }
+.sec-tab.ocultos.on { color: var(--primario-700); }
 .tab-texto { flex: none; white-space: nowrap; border: 0; background: none; padding: 6px 2px; color: var(--suave); font-weight: 600; text-decoration: underline; text-underline-offset: 5px; text-decoration-color: var(--linea); cursor: pointer; }
 .tab-texto.activo { color: var(--tinta); text-decoration-color: var(--tinta); }
 .conteo { color: var(--suave); font-size: 14px; margin: 0 0 0 auto; align-self: center; white-space: nowrap; }
@@ -264,7 +313,16 @@ const bonito = t => {
 .pub:hover { background: var(--fondo); }
 
 .pub.oculta { opacity: .65; }
-.pub__ic { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; }
+.pub__mini { width: 88px; height: 88px; flex: none; border-radius: 14px; overflow: hidden; display: grid; place-items: center; }
+.pub__mini img { width: 100%; height: 100%; object-fit: cover; }
+@media (max-width: 420px) { .pub__mini { width: 72px; height: 72px; } .pub { gap: 12px; padding: 14px; } }
+.pub__nota { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 99px; background: var(--primario-50); font-weight: 800; font-size: 14.5px; color: var(--tinta); }
+.pub__nota svg { color: var(--primario); }
+.pub__acc { display: flex; align-items: center; gap: 18px; margin-top: 6px; color: var(--suave); }
+.pub__dato { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+.pub__btn { border: 0; background: none; color: var(--suave); padding: 4px; border-radius: 8px; display: grid; cursor: pointer; }
+.pub__btn:hover { background: var(--linea-suave); color: var(--tinta); }
+.pub__acc .pub__menu-wrap { margin-left: auto; }
 .pub__cuerpo { flex: 1; min-width: 0; display: grid; gap: 4px; }
 .pub__cab { display: flex; align-items: flex-start; gap: 8px; }
 .pub__nombre { flex: 1; min-width: 0; font-weight: 700; font-size: 15.5px; color: var(--tinta); overflow-wrap: anywhere; white-space: normal; line-height: 1.3; }

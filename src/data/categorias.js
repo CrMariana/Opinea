@@ -35,7 +35,7 @@ export const CATEGORIAS = [
       { id: 'cine', nombre: 'Cine', palabras: ['cine', 'pelicula', 'peliculas'] },
       { id: 'series', nombre: 'Serie', palabras: ['series', 'serie'] },
       { id: 'musica', nombre: 'Música', palabras: ['musica', 'conciertos', 'concierto'] },
-      { id: 'libros', nombre: 'Libro', palabras: ['libros', 'libro', 'leer'] }
+      { id: 'libros', nombre: 'Libro', icono: 'libro', palabras: ['libros', 'libro', 'leer'] }
     ],
     aspectos: [], fotos: []
   },
@@ -347,6 +347,9 @@ export const CIUDADES = ['Lima', 'Cusco', 'Arequipa', 'Trujillo', 'Piura', 'Mán
 
 export const categoriaPorId = Object.fromEntries(CATEGORIAS.map(c => [c.id, c]))
 export const subcategoria = (catId, subId) => categoriaPorId[catId]?.subcategorias.find(s => s.id === subId)
+// Lo que se muestra de una página: su tipo concreto (p. ej. «Libro») y su ícono (el de la subcategoría si tiene uno propio)
+export const tipoDe = n => n ? subcategoria(n.categoria, n.sub)?.nombre || categoriaPorId[n.categoria]?.nombre || '' : ''
+export const iconoDe = n => n ? subcategoria(n.categoria, n.sub)?.icono || categoriaPorId[n.categoria]?.icono || 'estrella' : 'estrella'
 
 export const TEMAS = CATEGORIAS.filter(c => c.tipo === 'tema')
 export const LUGARES = CATEGORIAS.filter(c => c.tipo === 'lugar')

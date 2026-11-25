@@ -2,12 +2,12 @@
 // Lista flotante de páginas sugeridas al escribir @ (debajo del campo, o encima si el campo está al fondo)
 import Icono from './Icono.vue'
 import { resumen } from '../store.js'
-import { categoriaPorId } from '../data/categorias.js'
+import { categoriaPorId, tipoDe, iconoDe } from '../data/categorias.js'
 
 defineProps({ items: { type: Array, default: () => [] }, activo: { type: Number, default: 0 }, arriba: Boolean })
 const emit = defineEmits(['elegir', 'activar'])
 
-const tipo = n => { const c = categoriaPorId[n.categoria]; return c?.subcategorias.find(s => s.id === n.sub)?.nombre || c?.nombre || '' }
+const tipo = n => tipoDe(n)
 const opiniones = n => { const t = resumen(n).total; return `${t.toLocaleString('es-PE')} ${t === 1 ? 'opinión' : 'opiniones'}` }
 </script>
 
@@ -15,7 +15,7 @@ const opiniones = n => { const t = resumen(n).total; return `${t.toLocaleString(
   <ul v-if="items.length" class="menc" :class="{ 'menc--arriba': arriba }" aria-label="Etiquetar página">
     <li v-for="(n, i) in items" :key="n.id">
       <button type="button" class="menc__item" :class="{ on: i === activo }" @mousedown.prevent @mouseenter="emit('activar', i)" @click="emit('elegir', n)">
-        <span class="menc__ic"><Icono :nombre="categoriaPorId[n.categoria]?.icono || 'cuadricula'" :tam="18" /></span>
+        <span class="menc__ic"><Icono :nombre="iconoDe(n)" :tam="18" /></span>
         <span class="menc__t"><strong>{{ n.nombre }}</strong><small>{{ tipo(n) }} · {{ opiniones(n) }}</small></span>
       </button>
     </li>

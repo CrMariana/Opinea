@@ -9,7 +9,8 @@ import ListaMenciones from './ListaMenciones.vue'
 import RecortarFoto from './RecortarFoto.vue'
 import { usarMenciones } from '../lib/menciones.js'
 import { estado, negocioPorId, agregarResena, crearNegocio, avisar, ciudadActual, modalCalificar, cerrarCalificar, resumen, MAX_OPINION } from '../store.js'
-import { categoriaPorId, CATEGORIAS, CIUDADES } from '../data/categorias.js'
+import { categoriaPorId, CATEGORIAS, CIUDADES, tipoDe, iconoDe } from '../data/categorias.js'
+import { DEPARTAMENTOS } from '../data/ubicaciones.js'
 import { normalizar, analizar } from '../lib/buscar.js'
 
 const router = useRouter()
@@ -46,8 +47,8 @@ const encontrados = computed(() => {
     .sort((a, b) => resumen(b).total - resumen(a).total).slice(0, 5)
 })
 const existeIgual = computed(() => encontrados.value.some(n => normalizar(n.nombre) === normalizar(consulta.value)))
-const meta = n => n.tipo === 'lugar' ? `${n.distrito ? n.distrito + ', ' : ''}${n.ciudad}` : 'Tema'
-const tipo = n => categoriaPorId[n.categoria].nombre
+const meta = n => n.tipo === 'lugar' ? [n.distrito, n.ciudad].filter(Boolean).join(', ') || 'Sin ubicación' : 'Tema'
+const tipo = n => tipoDe(n)
 
 function elegir(n) {
   if (borrador.value && recienCreado.value) { quitarCreado(recienCreado.value); recienCreado.value = null; borrador.value = false }
@@ -124,7 +125,17 @@ const categoriasFiltradas = computed(() => {
   return OPCIONES.filter(o => o.buscar.includes(t)).sort((a, b) => rango(a) - rango(b))
 })
 const subSel = computed(() => catSel.value.subcategorias.find(s => s.id === negocio.value?.sub))
-const ciudadesFiltradas = computed(() => CIUDADES.filter(c => normalizar(c).includes(normalizar(filtro.value))))
+// Ubicación: ciudad o distrito (p. ej. «Miraflores, Lima»)
+const UBICACIONES = [
+  ...CIUDADES.map(c => ({ key: c, ciudad: c, distrito: '', texto: c })),
+  ...DEPARTAMENTOS.filter(d => d.ciudad).flatMap(d => d.distritos.map(di => ({ key: d.nombre + '/' + di, ciudad: d.ciudad, distrito: di, texto: `${di}, ${d.ciudad}` })))
+]
+const ciudadesFiltradas = computed(() => {
+  const t = normalizar(filtro.value.trim())
+  return UBICACIONES.filter(u => normalizar(u.texto).includes(t))
+    .sort((a, b) => normalizar(b.texto).startsWith(t) - normalizar(a.texto).startsWith(t)).slice(0, 40)
+})
+const ubicacionTxt = computed(() => [negocio.value?.distrito, negocio.value?.ciudad].filter(Boolean).join(', '))
 const campoFiltro = ref(null)
 function abrir(cual) {
   filtro.value = ''
@@ -133,7 +144,7 @@ function abrir(cual) {
   if (abierto.value) nextTick(() => campoFiltro.value?.focus())
 }
 function elegirCategoria(op) { cambiarCategoria(op.catId); negocio.value.sub = op.subId; abierto.value = null }
-function elegirCiudad(c) { negocio.value.ciudad = c; abierto.value = null }
+function elegirCiudad(u) { negocio.value.ciudad = u.ciudad; negocio.value.distrito = u.distrito; abierto.value = null }
 function toggleOnline() { negocio.value.online = !negocio.value.online; abierto.value = null }
 function cambiarCategoria(id) {
   const c = categoriaPorId[id]
@@ -243,6 +254,12 @@ function terminar() {
         </template>
         <div v-else class="elegido">
           <span class="elegido__n">{{ negocio.nombre }}</span>
+          <!-- Ya creado: categoría y ubicación se muestran, pero no se pueden cambiar -->
+          <span v-if="!puedeEditar" class="elegido__meta">
+            <span><Icono :nombre="iconoDe(negocio)" :tam="14" /> {{ tipoDe(negocio) }}</span>
+            <span v-if="esLugar && !negocio.online && (negocio.ciudad || negocio.distrito)"><Icono nombre="ubicacion" :tam="14" /> {{ [negocio.distrito, negocio.ciudad].filter(Boolean).join(', ') }}</span>
+            <span v-else-if="negocio.online"><Icono nombre="globo" :tam="14" /> Online</span>
+          </span>
         </div>
       </div>
 
@@ -272,15 +289,15 @@ function terminar() {
         <div class="sel">
           <div v-if="abierto === 'ciudad'" class="sel__btn sel__btn--busca">
             <Icono nombre="buscar" :tam="16" />
-            <input ref="campoFiltro" v-model="filtro" :placeholder="negocio.ciudad || 'Buscar ubicación'" aria-label="Buscar ubicación" @keydown.esc.stop="abierto = null" />
+            <input ref="campoFiltro" v-model="filtro" :placeholder="ubicacionTxt || 'Buscar ciudad o distrito'" aria-label="Buscar ubicación" @keydown.esc.stop="abierto = null" />
             <button type="button" class="sel__cerrar" aria-label="Cerrar lista" @click="abierto = null"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 15l6-6 6 6" /></svg></button>
           </div>
           <button v-else class="sel__btn" :class="{ 'sel__btn--vacio': !negocio.ciudad }" :disabled="!puedeEditar" @click="abrir('ciudad')">
-            <Icono v-if="!negocio.ciudad" nombre="buscar" :tam="16" /> <span>{{ negocio.ciudad || 'Buscar ubicación' }}</span>
+            <Icono v-if="!negocio.ciudad" nombre="buscar" :tam="16" /> <span>{{ ubicacionTxt || 'Buscar ubicación' }}</span>
             <svg v-if="puedeEditar" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6" /></svg>
           </button>
           <ul v-if="abierto === 'ciudad' && filtro.trim()" class="sel__lista">
-            <li v-for="c in ciudadesFiltradas" :key="c"><button @mousedown.prevent :class="{ on: c === negocio.ciudad }" @click="elegirCiudad(c)">{{ c }}</button></li>
+            <li v-for="u in ciudadesFiltradas" :key="u.key"><button @mousedown.prevent :class="{ on: u.ciudad === negocio.ciudad && u.distrito === (negocio.distrito || '') }" @click="elegirCiudad(u)">{{ u.texto }}</button></li>
             <li v-if="!ciudadesFiltradas.length" class="sel__vacio">Sin resultados</li>
           </ul>
         </div>
@@ -318,7 +335,7 @@ function terminar() {
           </div>
           <label v-if="fotos.length < MAX_FOTOS" class="foto-btn" :class="{ 'foto-btn--mini': fotos.length }" :aria-label="fotos.length ? 'Agregar otra foto' : 'Agregar foto'">
             <input type="file" accept="image/*" multiple class="sr" @change="cargarFoto" />
-            <Icono nombre="camara" :tam="16" /> <template v-if="!fotos.length">Agregar foto</template><template v-else>{{ fotos.length }}/{{ MAX_FOTOS }}</template>
+            <Icono nombre="camara" :tam="16" /> <template v-if="!fotos.length">Agregar foto <span class="opc">(opcional)</span></template><template v-else>{{ fotos.length }}/{{ MAX_FOTOS }}</template>
           </label>
           <small class="cont" :class="{ poco: restantes < 100 }">{{ restantes < 100 ? `Te quedan ${restantes} caracteres` : `${texto.length}/${MAX_OPINION}` }}</small>
         </div>
@@ -402,7 +419,10 @@ function terminar() {
 .item__t strong { font-size: 15px; color: var(--tinta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .item__t small { font-size: 12.5px; color: var(--suave); }
 .item__n { flex: none; display: inline-flex; align-items: center; gap: 3px; font-size: 12.5px; font-weight: 600; color: var(--primario); }
-.elegido { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-radius: 12px; background: var(--primario-50); }
+.elegido { display: grid; gap: 4px; padding: 12px 14px; border-radius: 12px; background: var(--primario-50); }
+.opc { font-weight: 400; font-size: 12.5px; color: var(--suave); }
+.elegido__meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; font-weight: 500; color: var(--suave); }
+.elegido__meta > span { display: inline-flex; align-items: center; gap: 5px; }
 .elegido__n { font-weight: 700; color: var(--primario-700); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cambiar { border: 0; background: none; color: var(--primario); font-weight: 700; font-size: 14px; cursor: pointer; padding: 4px; flex: none; }
 .estrellas-xl { display: flex; gap: 4px; }

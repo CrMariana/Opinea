@@ -5,7 +5,8 @@ import { ref, computed, watch, onUnmounted } from 'vue'
 import Icono from '../components/Icono.vue'
 import Nota from '../components/Nota.vue'
 import { TENDENCIAS } from '../data/tendencias.js'
-import { estado, resumen, abrirCalificar, negocioPorId, ciudadActual } from '../store.js'
+import { useRouter } from 'vue-router'
+import { estado, resumen, abrirCalificar, negocioPorId, ciudadActual, distritoActual } from '../store.js'
 import { categoriaPorId, CATEGORIAS } from '../data/categorias.js'
 import { normalizar } from '../lib/buscar.js'
 
@@ -38,7 +39,18 @@ const categoriasSug = computed(() => {
   return OPCIONES_CAT.filter(o => empiezaPalabra(o.buscar, t)).sort((a, b) => rango(a) - rango(b)).slice(0, 4)
 })
 // Lo de una categoría: su opción concreta; si es la genérica (p. ej. «Restaurante»), toda la categoría
-const deCategoria = o => estado.negocios.filter(n => n.categoria === o.cat.id && (n.sub === o.sub.id || o.sub.id === o.cat.subcategorias.find(x => /varios|general/.test(x.id))?.id || o.cat.subcategorias.length === 1))
+// Ubicación elegida (ciudad y, si hay, distrito): Tendencias y categorías muestran solo lo de ese lugar.
+// Si en el distrito aún no hay nada, se muestra lo de toda la ciudad. Los temas (libros, series…) no tienen ubicación.
+const mismoDistrito = (a, b) => normalizar(a || '') === normalizar(b || '') || (normalizar(b) === 'santiago de surco' && normalizar(a) === 'surco')
+function segunUbicacion(lista) {
+  if (!ciudadActual.value) return lista
+  const enCiudad = lista.filter(n => n.tipo !== 'lugar' || n.ciudad === ciudadActual.value)
+  if (!distritoActual.value) return enCiudad
+  const enDistrito = enCiudad.filter(n => n.tipo !== 'lugar' || mismoDistrito(n.distrito, distritoActual.value))
+  return enDistrito.some(n => n.tipo === 'lugar') ? enDistrito : enCiudad
+}
+const lugarTxt = computed(() => distritoActual.value || ciudadActual.value)
+const deCategoria = o => segunUbicacion(estado.negocios).filter(n => n.categoria === o.cat.id && (n.sub === o.sub.id || o.sub.id === o.cat.subcategorias.find(x => /varios|general/.test(x.id))?.id || o.cat.subcategorias.length === 1))
 
 // Categoría elegida en las sugerencias: Tendencias lista todo lo de esa categoría
 const catFiltro = ref(null)
@@ -82,14 +94,16 @@ const existeIgual = computed(() => porNombre.value.some(n => normalizar(n.nombre
 const tipoDe = n => { const c = categoriaPorId[n.categoria]; return c?.subcategorias.find(s => s.id === n.sub)?.nombre || c?.nombre || '' }
 const lugarDe = n => n.tipo === 'lugar' ? [n.distrito, n.ciudad].filter(Boolean).join(', ') : ''
 
-function opinarSobre(n) { abrirCalificar(n.id); q.value = '' }
+// Una página que ya existe: se entra a ella (ahí se puede leer y opinar)
+const router = useRouter()
+function irAPagina(n) { q.value = ''; router.push(`/negocio/${n.id}`) }
 function opinarNuevo() { if (!buscando.value) return; abrirCalificar('', consulta.value, true); q.value = '' }
 // Categoría elegida: el popup abre de una con la categoría puesta; solo falta el nombre
 function opinarEnCategoria(o) { abrirCalificar('', '', false, o.cat.id, o.sub.id); q.value = '' }
 function limpiar() { q.value = '' }
 function alEnter() {
   const p = porNombre.value[0]
-  if (p && normalizar(p.nombre) === normalizar(consulta.value)) opinarSobre(p)
+  if (p && normalizar(p.nombre) === normalizar(consulta.value)) irAPagina(p)
   else if (!porNombre.value.length && categoriasSug.value.length) opinarEnCategoria(categoriasSug.value[0])
   else opinarNuevo()
 }
@@ -98,7 +112,7 @@ const tendencias = computed(() => TENDENCIAS.map(t => ({ ...t, n: negocioPorId(t
 
 // Con una ubicación elegida, la sección muestra lo más opinado en ese lugar
 const mostrar = computed(() => ciudadActual.value
-  ? estado.negocios.filter(n => n.tipo === 'lugar' && n.ciudad === ciudadActual.value)
+  ? segunUbicacion(estado.negocios.filter(n => n.tipo === 'lugar'))
     .sort((a, b) => resumen(b).total - resumen(a).total).slice(0, 6).map(n => ({ id: n.id, n }))
   : tendencias.value)
 
@@ -127,7 +141,7 @@ const mostrar = computed(() => ciudadActual.value
             </template>
             <template v-if="porNombre.length">
               <p class="op-res__tit">Lugares y temas</p>
-              <button v-for="n in porNombre.slice(0, 5)" :key="n.id" type="button" class="op-res__item" @mousedown.prevent @click="opinarSobre(n)">
+              <button v-for="n in porNombre.slice(0, 5)" :key="n.id" type="button" class="op-res__item" @mousedown.prevent @click="irAPagina(n)">
                 <span class="op-res__t"><strong>{{ n.nombre }}</strong><small>{{ tipoDe(n) }}<template v-if="lugarDe(n)"> · {{ lugarDe(n) }}</template></small></span>
                 <Icono nombre="der" :tam="15" />
               </button>
@@ -146,7 +160,7 @@ const mostrar = computed(() => ciudadActual.value
     <section v-if="lista.length" class="seccion tend-sec">
       <div class="contenedor">
         <div class="titulo-fila">
-          <h2 class="titulo"><Icono nombre="tendencia" :tam="17" /> Tendencias<template v-if="catFiltro || buscando"><span class="titulo__q"> · {{ catFiltro ? catFiltro.nombre : consulta }}</span></template></h2>
+          <h2 class="titulo"><Icono nombre="tendencia" :tam="17" /> Tendencias<template v-if="catFiltro || buscando"><span class="titulo__q"> · {{ catFiltro ? catFiltro.nombre : consulta }}</span></template><span v-if="lugarTxt" class="titulo__q"> · {{ lugarTxt }}</span></h2>
         </div>
         <Transition name="cambio" mode="out-in">
         <ol :key="catFiltro ? 'cat' + catFiltro.key : buscando ? 'res' : 'tend'" class="tend">

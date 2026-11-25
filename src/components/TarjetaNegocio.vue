@@ -4,7 +4,7 @@ import { computed } from 'vue'
 import Icono from './Icono.vue'
 import Nota from './Nota.vue'
 import { resumen, distanciaKm } from '../store.js'
-import { categoriaPorId, subcategoria } from '../data/categorias.js'
+import { categoriaPorId, subcategoria, iconoDe } from '../data/categorias.js'
 
 const props = defineProps({ negocio: { type: Object, required: true }, modo: { type: String, default: 'grid' } })
 const r = computed(() => resumen(props.negocio))
@@ -18,7 +18,7 @@ const distTxt = d => d < 1 ? `${Math.round(d * 1000)} m` : `${d.toFixed(1)} km`
 
 <template>
   <RouterLink :to="`/negocio/${negocio.id}`" class="tn" :class="`tn--${modo}`">
-    <span class="tn__ic"><Icono :nombre="cat.icono" :tam="26" /></span>
+    <span class="tn__ic"><Icono :nombre="iconoDe(negocio)" :tam="26" /></span>
     <div class="tn__info">
       <h3>{{ negocio.nombre }}</h3>
       <p class="tn__op">Opiniones · <span>{{ r.total.toLocaleString('es-PE') }}</span></p>

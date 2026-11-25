@@ -54,9 +54,9 @@ export function datosTarjeta(opinion, negocio) {
   const sub = subcategoria(negocio.categoria, negocio.sub)
   return {
     nombre: negocio.nombre,
-    tipo: negocio.tipo === 'lugar' ? (sub?.nombre || cat.nombre) : cat.nombre,
-    ubicacion: negocio.tipo === 'lugar' ? `${negocio.ciudad}, Perú` : '',
-    icono: cat.icono,
+    tipo: sub?.nombre || cat.nombre,
+    ubicacion: negocio.tipo === 'lugar' ? [negocio.distrito, negocio.ciudad, 'Perú'].filter(Boolean).join(', ') : '',
+    icono: sub?.icono || cat.icono,
     nota: opinion.estrellas,
     cita: conPunto(textoReal(opinion.texto))
   }
@@ -152,14 +152,21 @@ async function dibujarLarga(canvas, d) {
     ctx.beginPath(); ctx.moveTo(fin, verMasBase - 12); ctx.lineTo(fin + 9, verMasBase - 3); ctx.lineTo(fin + 18, verMasBase - 12); ctx.stroke(); ctx.restore()
   }
 
-  // Pie: «Opinea.app» (marca en negrita, «.app» en morado), sin logo ni pastilla
+  // Pie: logo de Opinea (ícono + nombre) y «.app» en morado
   const yTxt = finTarjeta + 110
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'
-  ctx.font = `800 58px ${FUENTE}`; const wOp = ctx.measureText('Opinea').width
   ctx.font = `700 58px ${FUENTE}`; const wApp2 = ctx.measureText('.app').width
-  const x0 = L / 2 - (wOp + wApp2) / 2
-  ctx.font = `800 58px ${FUENTE}`; ctx.fillStyle = C.tinta; ctx.fillText('Opinea', x0, yTxt)
-  ctx.font = `700 58px ${FUENTE}`; ctx.fillStyle = C.violeta; ctx.fillText('.app', x0 + wOp, yTxt)
+  if (img) {
+    const hL = 66, wL = hL * 1110 / 250
+    const x0 = L / 2 - (wL + 4 + wApp2) / 2
+    ctx.drawImage(img, x0, yTxt - hL + 12, wL, hL)
+    ctx.fillStyle = C.violeta; ctx.fillText('.app', x0 + wL + 4, yTxt)
+  } else {
+    ctx.font = `800 58px ${FUENTE}`; const wOp = ctx.measureText('Opinea').width
+    const x0 = L / 2 - (wOp + wApp2) / 2
+    ctx.fillStyle = C.tinta; ctx.fillText('Opinea', x0, yTxt)
+    ctx.font = `700 58px ${FUENTE}`; ctx.fillStyle = C.violeta; ctx.fillText('.app', x0 + wOp, yTxt)
+  }
   return canvas
 }
 

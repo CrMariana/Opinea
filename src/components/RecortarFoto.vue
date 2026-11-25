@@ -3,11 +3,12 @@
 import { ref, reactive, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import Icono from './Icono.vue'
 
-const props = defineProps({ src: { type: String, required: true }, paso: { type: String, default: '' } })
+// circular: para la foto de perfil (marco redondo y siempre cuadrado)
+const props = defineProps({ src: { type: String, required: true }, paso: { type: String, default: '' }, circular: { type: Boolean, default: false } })
 const emit = defineEmits(['listo', 'cancelar'])
 
 const imgEl = ref(null)
-const formato = ref('libre') // libre | cuadrado
+const formato = ref(props.circular ? 'cuadrado' : 'libre') // libre | cuadrado
 const caja = reactive({ x: 0, y: 0, w: 0, h: 0 }) // en píxeles de la imagen mostrada
 const vista = reactive({ w: 0, h: 0 })
 const MIN = 48
@@ -86,7 +87,7 @@ onUnmounted(() => { window.removeEventListener('keydown', alTeclear, true); wind
       <div class="hoja rec" role="dialog" aria-modal="true" aria-label="Recortar foto">
         <div class="rec__cab">
           <h2>Recortar foto <small v-if="paso">{{ paso }}</small></h2>
-          <div class="rec__formatos" role="group" aria-label="Formato">
+          <div v-if="!circular" class="rec__formatos" role="group" aria-label="Formato">
             <button type="button" :class="{ on: formato === 'libre' }" @click="cambiarFormato('libre')">Libre</button>
             <button type="button" :class="{ on: formato === 'cuadrado' }" @click="cambiarFormato('cuadrado')">Cuadrado</button>
           </div>
@@ -95,7 +96,7 @@ onUnmounted(() => { window.removeEventListener('keydown', alTeclear, true); wind
         <div class="rec__lienzo" @pointermove="mover" @pointerup="soltar" @pointercancel="soltar">
           <div class="rec__marco">
             <img ref="imgEl" :src="src" alt="Foto a recortar" draggable="false" @load="alCargar" />
-            <div v-if="caja.w" class="rec__caja" :style="estiloCaja" @pointerdown="empezar($event, 'mover')">
+            <div v-if="caja.w" class="rec__caja" :class="{ redonda: circular }" :style="estiloCaja" @pointerdown="empezar($event, 'mover')">
               <span class="rec__guia rec__guia--v"></span><span class="rec__guia rec__guia--h"></span>
               <span v-for="c in ['nw', 'ne', 'sw', 'se']" :key="c" class="rec__esq" :class="'rec__esq--' + c" @pointerdown="empezar($event, c)"></span>
             </div>
@@ -104,7 +105,7 @@ onUnmounted(() => { window.removeEventListener('keydown', alTeclear, true); wind
 
         <div class="rec__pie">
           <button type="button" class="rec__sec" @click="emit('cancelar')">Cancelar</button>
-          <button type="button" class="rec__sec" @click="recortar(true)">Usar completa</button>
+          <button v-if="!circular" type="button" class="rec__sec" @click="recortar(true)">Usar completa</button>
           <button type="button" class="btn btn-primario rec__ok" @click="recortar()"><Icono nombre="check" :tam="17" /> Recortar</button>
         </div>
       </div>
@@ -128,6 +129,8 @@ onUnmounted(() => { window.removeEventListener('keydown', alTeclear, true); wind
 /* Fuera del recorte se oscurece (sombra enorme alrededor de la caja) */
 .rec__caja { position: absolute; border: 2px solid #fff; box-shadow: 0 0 0 9999px rgba(10, 8, 20, .55); cursor: move; touch-action: none; }
 .rec__marco { overflow: hidden; border-radius: 6px; }
+.rec__caja.redonda { border-radius: 50%; }
+.rec__caja.redonda .rec__guia { display: none; }
 .rec__guia { position: absolute; background: rgba(255, 255, 255, .35); pointer-events: none; }
 .rec__guia--v { top: 0; bottom: 0; left: 33.33%; width: 33.33%; border-left: 1px solid rgba(255,255,255,.35); border-right: 1px solid rgba(255,255,255,.35); background: none; }
 .rec__guia--h { left: 0; right: 0; top: 33.33%; height: 33.33%; border-top: 1px solid rgba(255,255,255,.35); border-bottom: 1px solid rgba(255,255,255,.35); background: none; }

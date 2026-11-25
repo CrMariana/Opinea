@@ -7,7 +7,7 @@ import Nota from '../components/Nota.vue'
 import TarjetaOpinion from '../components/TarjetaOpinion.vue'
 import Paginacion from '../components/Paginacion.vue'
 import { negocioPorId, resumen, avisar, abrirCalificar } from '../store.js'
-import { categoriaPorId, subcategoria } from '../data/categorias.js'
+import { categoriaPorId, subcategoria, iconoDe } from '../data/categorias.js'
 
 const props = defineProps({ id: String })
 const router = useRouter()
@@ -92,15 +92,15 @@ async function compartir() {
 
     <!-- Cabecera -->
     <header class="det__cab">
-      <span class="det__icono"><Icono :nombre="cat.icono" :tam="30" /></span>
+      <span class="det__icono"><Icono :nombre="iconoDe(n)" :tam="30" /></span>
       <div class="det__info">
         <h1>{{ n.nombre }}</h1>
+        <p class="det__cat">{{ sub?.nombre || cat.nombre }}</p>
         <p class="det__op">Opiniones · <span>{{ r.total.toLocaleString('es-PE') }}</span>
           <!-- Ordenar: solo el ícono, junto al conteo. Cada toque alterna mayor↔menor -->
           <button v-if="opiniones.length > 1" class="det__orden-ic" :aria-label="`Ordenar: ${ORDENES[orden]}. Tocar para cambiar`" :title="ORDENES[orden]" @click="alternarOrden"><Icono nombre="ordenar" :tam="17" /></button>
         </p>
-        <p class="det__meta">{{ sub?.nombre || cat.nombre }}</p>
-        <p v-if="esLugar" class="det__meta"><Icono nombre="ubicacion" :tam="16" /> {{ n.distrito ? n.distrito + ', ' : '' }}{{ n.ciudad }}, Perú</p>
+        <p v-if="esLugar" class="det__meta"><Icono nombre="ubicacion" :tam="16" /> {{ [n.distrito, n.ciudad, 'Perú'].filter(Boolean).join(', ') }}</p>
       </div>
       <div class="det__nota"><Nota :valor="r.promedio" tam="lg" :decimales="1" /></div>
     </header>
@@ -147,7 +147,8 @@ async function compartir() {
 .det__info { flex: 1; min-width: 0; display: grid; gap: 3px; }
 .det__info h1 { font-size: clamp(24px, 4vw, 30px); font-weight: 800; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .det__ok { color: var(--exito); }
-.det__op { display: flex; align-items: center; gap: 4px; font-size: 17px; font-weight: 600; color: var(--primario-700); }
+.det__cat { font-size: 17px; font-weight: 600; color: var(--primario-700); }
+.det__op { display: flex; align-items: center; gap: 4px; font-size: 16px; font-weight: 500; color: var(--texto); }
 .det__orden-ic { display: grid; place-items: center; width: 30px; height: 30px; margin-left: 2px; border: 0; border-radius: 8px; background: none; color: var(--suave); cursor: pointer; }
 .det__orden-ic:hover { background: var(--linea-suave); color: var(--primario-700); }
 .det__op span { font-weight: 400; color: var(--suave); }

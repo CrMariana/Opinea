@@ -5,7 +5,7 @@ import { ref, onMounted, onUnmounted, nextTick } from 'vue'
 import Icono from './Icono.vue'
 import TextoMenciones from './TextoMenciones.vue'
 import { avisar } from '../store.js'
-import { categoriaPorId } from '../data/categorias.js'
+import { categoriaPorId, tipoDe, iconoDe } from '../data/categorias.js'
 import { conPunto, textoReal } from '../lib/texto.js'
 
 const props = defineProps({ opinion: { type: Object, required: true }, negocio: { type: Object, required: true } })
@@ -46,7 +46,7 @@ onUnmounted(() => { window.removeEventListener('keydown', alTeclear); document.d
     <div class="tpub" role="dialog" aria-modal="true" :aria-label="`Tu opinión sobre ${negocio.nombre}`">
       <div class="tpub__card">
         <div class="tpub__cab">
-          <span class="tpub__ic"><Icono :nombre="cat.icono" :tam="22" /></span>
+          <span class="tpub__ic"><Icono :nombre="iconoDe(negocio)" :tam="22" /></span>
           <div class="tpub__txt">
             <strong>{{ negocio.nombre }}</strong>
             <small>{{ tipo }}<template v-if="ciudad"> · {{ ciudad }}</template></small>
@@ -86,9 +86,9 @@ onUnmounted(() => { window.removeEventListener('keydown', alTeclear); document.d
 .tpub__dom { margin: 0; padding-top: 12px; border-top: 1px solid var(--linea-suave); display: flex; align-items: flex-end; justify-content: center; gap: 2px; }
 .tpub__logo { height: 17px; width: auto; }
 /* Comentario escrito: centrado, máximo 3 líneas */
-.tpub__coment-w { display: grid; gap: 4px; }
+.tpub__coment-w { display: grid; gap: 4px; justify-items: center; }
 /* Texto pequeño y justificado (sin «escalera»), 3 líneas; abierto crece con scroll interno */
-.tpub__coment { margin: 0; text-align: justify; hyphens: auto; color: var(--texto); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.tpub__coment { margin: 0; text-align: center; color: var(--texto); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .tpub__coment.abierto { display: block; -webkit-line-clamp: unset; max-height: 42dvh; overflow-y: auto; padding-right: 4px; }
 .tpub__vermas { justify-self: start; border: 0; background: none; padding: 0; color: var(--primario); font-weight: 700; font-size: 13px; cursor: pointer; }
 .tpub__dom span { color: var(--suave); font-size: 11.5px; font-weight: 600; line-height: 1; padding-bottom: 1px; }
