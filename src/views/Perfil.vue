@@ -37,7 +37,10 @@ const configurando = ref(!estado.usuario || useRoute().query.config === '1')
 // Al configurar: oferta de verificación del perfil por 1 año; al tocarla se muestra el flyer
 const verVerificar = ref(false)
 const flyerFalta = ref(false)
-const FLYER = '/flyer-verificacion.jpg' // poner el flyer en public/ con este nombre
+const FLYER = '/flyer-verificacion.jpg'
+// WhatsApp para «Obtener oferta AHORA» (solo números, con código de país, p. ej. '51987654321'). Vacío = el flyer no es un enlace
+const WA_VERIFICAR = ''
+const enlaceVerificar = computed(() => WA_VERIFICAR ? `https://wa.me/${WA_VERIFICAR}?text=${encodeURIComponent(`Hola, quiero verificar mi perfil de Opinea por 1 año (S/ 25). Mi nombre: ${[estado.usuario?.nombre, estado.usuario?.apellido].filter(Boolean).join(' ')}`)}` : '')
 const nombre = ref(estado.usuario?.nombre || '')
 const apellido = ref(estado.usuario?.apellido || '')
 const nacimiento = ref(estado.usuario?.nacimiento || '')
@@ -170,7 +173,10 @@ const bonito = t => {
       </button>
       <Transition name="cambio">
         <div v-if="verVerificar" class="verif__flyer">
-          <img v-if="!flyerFalta" :src="FLYER" alt="Verifica tu perfil en Opinea por 1 año" @error="flyerFalta = true" />
+          <template v-if="!flyerFalta">
+            <a v-if="enlaceVerificar" :href="enlaceVerificar" target="_blank" rel="noopener" aria-label="Obtener oferta por WhatsApp"><img :src="FLYER" alt="Verifica tu perfil en Opinea: S/ 25 por 1 año (90% de descuento por lanzamiento)" @error="flyerFalta = true" /></a>
+            <img v-else :src="FLYER" alt="Verifica tu perfil en Opinea: S/ 25 por 1 año (90% de descuento por lanzamiento)" @error="flyerFalta = true" />
+          </template>
           <p v-else class="verif__vacio">Aquí va el flyer de verificación.</p>
         </div>
       </Transition>
