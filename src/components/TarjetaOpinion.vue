@@ -123,7 +123,7 @@ function intentarReaccion() { if (reaccionesCerradas.value) avisar('El autor cer
 function intentarComentar() { if (comentariosCerrados.value) avisar('El autor cerró los comentarios en esta opinión'); else verComentarios.value = true }
 function guardar() {
   alternarLista(o.value)
-  avisar(enLista.value ? 'Guardada en tu lista' : 'Quitada de tu lista')
+  avisar(enLista.value ? 'Guardada en tu perfil › Guardados' : 'Quitada de Guardados')
 }
 </script>
 
@@ -161,6 +161,8 @@ function guardar() {
         <button class="op__hist" aria-label="Mi historial en este lugar" title="Mi historial aquí" @click="verHistorial = true"><Icono nombre="reloj" :tam="19" /> {{ misDelLugar.length }}</button>
       </template>
       <button v-if="negocio" class="op__img" aria-label="Compartir" title="Compartir" @click="verCompartir = true"><Icono nombre="compartirRedes" :tam="19" /></button>
+      <!-- Guardar (marcador): opiniones de otras personas; se ven en Perfil › Guardados -->
+      <button v-if="!o.propia" class="op__guardar" :class="{ on: enLista }" :aria-pressed="enLista" :aria-label="enLista ? 'Quitar de Guardados' : 'Guardar'" :title="enLista ? 'Quitar de Guardados' : 'Guardar'" @click="guardar"><Icono nombre="marcador" :tam="19" :relleno="enLista" /></button>
       <div v-if="o.propia" class="op__menu">
         <button class="op__puntos" aria-label="Opciones de mi opinión" :aria-expanded="menuAbierto" @click="menuAbierto = !menuAbierto"><Icono nombre="puntos" :tam="19" /></button>
         <template v-if="menuAbierto">
@@ -321,7 +323,8 @@ function guardar() {
 .op__acc button:hover { background: var(--linea-suave); }
 .op__acc button.on { color: var(--primario); }
 .op__sep { width: 1px; height: 20px; background: var(--linea); margin: 0 10px 0 6px; }
-.op__guardar { margin-left: auto !important; color: var(--tenue) !important; }
+.op__guardar { margin-left: auto !important; color: var(--suave) !important; }
+.op__guardar.on { color: var(--primario) !important; }
 .op__acc .apagado { opacity: .45; }
 .op__autor { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--tinta); cursor: pointer; text-align: left; }
 .op__autor:hover { text-decoration: underline; color: var(--primario-700); }

@@ -172,7 +172,7 @@ const mostrar = computed(() => ciudadActual.value
               <span class="tend__n">{{ k + 1 }}</span>
               <span class="tend__t">
                 <strong>{{ t.n.nombre }}</strong>
-                <small><b>{{ resumen(t.n).total.toLocaleString('es-PE') }}</b> opiniones</small>
+                <small><b>{{ resumen(t.n).total.toLocaleString('es-PE') }}</b> {{ resumen(t.n).total === 1 ? 'opinión' : 'opiniones' }}</small>
               </span>
               <Nota :valor="resumen(t.n).promedio" :decimales="1" tam="sm" />
             </RouterLink>

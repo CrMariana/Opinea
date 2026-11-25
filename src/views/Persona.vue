@@ -11,7 +11,7 @@ const router = useRouter()
 const opiniones = computed(() => estado.negocios
   .flatMap(n => n.resenas.filter(r => r.autor === props.nombre && !r.propia && r.enPerfil !== false).map(r => ({ r, n })))
   .sort((a, b) => b.r.fecha.localeCompare(a.r.fecha)))
-const promedio = computed(() => opiniones.value.length ? (opiniones.value.reduce((s, x) => s + x.r.estrellas, 0) / opiniones.value.length).toFixed(1) : '0.0')
+const promedio = computed(() => opiniones.value.length ? (opiniones.value.reduce((s, x) => s + x.r.estrellas, 0) / opiniones.value.length).toFixed(1) : '–')
 const iniciales = computed(() => (props.nombre || '?').split(' ').filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase())
 function volver() { window.history.length > 1 ? router.back() : router.push('/') }
 </script>

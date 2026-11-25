@@ -111,7 +111,7 @@ const ciudadesVisibles = computed(() => CIUDADES.filter(c => base.value.lista.so
 
     <!-- Intención detectada -->
     <div v-if="categoria" class="intencion aparecer" :style="{ '--c': categoria.color }">
-      <span class="intencion__ic"><Icono :nombre="categoria.icono" :tam="26" /></span>
+      <span class="intencion__ic"><Icono :nombre="categoria.subcategorias.find(s => s.id === subActiva)?.icono || categoria.icono" :tam="26" /></span>
       <div>
         <h1>{{ titulo }}</h1>
         <p>Mostrando <b>todo sobre {{ categoria.nombre }}</b>: {{ categoria.subcategorias.map(s => s.nombre.toLowerCase()).join(', ') }}.</p>

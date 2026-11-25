@@ -12,6 +12,7 @@ import SelectorFecha from '../components/SelectorFecha.vue'
 import RecortarFoto from '../components/RecortarFoto.vue'
 import CompartirOpinion from '../components/CompartirOpinion.vue'
 import Carrusel from '../components/Carrusel.vue'
+import TarjetaOpinion from '../components/TarjetaOpinion.vue'
 import { categoriaPorId, tipoDe, iconoDe } from '../data/categorias.js'
 import { estado, misResenas, negocioPorId, alternarEnPerfil, alternarComentarios, avisar } from '../store.js'
 import { conPunto, textoReal } from '../lib/texto.js'
@@ -46,10 +47,17 @@ const publicas = computed(() => mias.value.filter(x => x.resena.enPerfil !== fal
 const privadas = computed(() => mias.value.filter(x => x.resena.enPerfil === false))
 // «Ocultos»: las opiniones ocultas del perfil se ven aparte
 const verOcultos = ref(false)
+// «Guardados»: opiniones de otras personas que guardé (con el marcador). Es privado: solo lo veo yo
+const verGuardados = ref(false)
+const guardadas = computed(() => [...estado.listas].reverse().map(id => {
+  for (const n of estado.negocios) { const r = n.resenas.find(x => x.id === id); if (r) return { r, n } }
+  return null
+}).filter(Boolean))
+function verTab(t) { verOcultos.value = t === 'ocultos'; verGuardados.value = t === 'guardados' }
 const lista = computed(() => verOcultos.value ? privadas.value : publicas.value)
 const seguidos = computed(() => estado.siguiendo.map(negocioPorId).filter(Boolean))
 // Resumen del perfil: cuántas opiniones y el promedio de estrellas que da
-const promedio = computed(() => mias.value.length ? (mias.value.reduce((s, x) => s + x.resena.estrellas, 0) / mias.value.length).toFixed(1) : '0.0')
+const promedio = computed(() => mias.value.length ? (mias.value.reduce((s, x) => s + x.resena.estrellas, 0) / mias.value.length).toFixed(1) : '–')
 const nivel = computed(() => mias.value.length >= 10 ? 'Opinador destacado' : mias.value.length ? 'Opinador activo' : 'Nuevo en Opinea')
 // Miniatura: la foto de la opinión; si no tiene, el ícono de la categoría
 const fotoDe = o => o.fotos?.[0] || o.foto || ''
@@ -170,13 +178,25 @@ const bonito = t => {
     </div>
 
     <div v-if="!configurando" class="tabs" role="tablist">
-      <button type="button" role="tab" class="tab" :class="{ on: !verOcultos }" :aria-selected="!verOcultos" @click="verOcultos = false">Mis opiniones</button>
-      <button type="button" role="tab" class="tab" :class="{ on: verOcultos }" :aria-selected="verOcultos" @click="verOcultos = true">Ocultos<span v-if="privadas.length" class="tab__n">{{ privadas.length }}</span></button>
+      <button type="button" role="tab" class="tab" :class="{ on: !verOcultos && !verGuardados }" :aria-selected="!verOcultos && !verGuardados" @click="verTab('mias')">Mis opiniones</button>
+      <button type="button" role="tab" class="tab" :class="{ on: verOcultos }" :aria-selected="verOcultos" @click="verTab('ocultos')">Ocultos<span v-if="privadas.length" class="tab__n">{{ privadas.length }}</span></button>
+      <button type="button" role="tab" class="tab" :class="{ on: verGuardados }" :aria-selected="verGuardados" @click="verTab('guardados')">Guardados<span v-if="guardadas.length" class="tab__n">{{ guardadas.length }}</span></button>
     </div>
 
     <!-- Al configurar solo se ve el formulario: las opiniones se ocultan -->
     <template v-if="!configurando">
-    <div v-if="pestana === 'opiniones'">
+    <!-- Guardados (privado) -->
+    <div v-if="verGuardados">
+      <p class="guard__nota"><Icono nombre="candado" :tam="14" /> Solo tú puedes ver tus guardados.</p>
+      <div v-if="guardadas.length" class="guard">
+        <TarjetaOpinion v-for="x in guardadas" :key="x.r.id" :opinion="x.r" :sobre="x.n" />
+      </div>
+      <div v-else class="vacio">
+        <Icono nombre="marcador" :tam="32" />
+        <p class="vacio__txt">Aún no guardas opiniones. Toca el marcador de una opinión para guardarla aquí.</p>
+      </div>
+    </div>
+    <div v-else-if="pestana === 'opiniones'">
       <div v-if="lista.length" class="pubs">
         <!-- Publicaciones compactas: ícono de la categoría, nombre, fecha, estrellas y texto -->
         <article v-for="{ resena: o, negocio: n } in lista" :key="o.id" class="pub" :class="{ oculta: o.enPerfil === false }" @click="irA($event, n, o)">
@@ -194,7 +214,7 @@ const bonito = t => {
             <p v-else class="pub__texto" aria-hidden="true"></p>
             <!-- Siempre ocupa su lugar (invisible si no hace falta) para que todas las tarjetas midan igual -->
             <button class="pub__mas" :style="textoReal(o.texto).length > 70 ? null : { visibility: 'hidden' }" :tabindex="textoReal(o.texto).length > 70 ? 0 : -1" @click="expandidos[o.id] = !expandidos[o.id]">{{ expandidos[o.id] ? 'Ver menos' : 'Ver más' }}</button>
-            <small v-if="o.enPerfil === false" class="pub__oculta">Oculta de tu perfil</small>
+            <small v-if="o.enPerfil === false && !verOcultos" class="pub__oculta">Oculta de tu perfil</small>
             <div class="pub__acc">
               <span class="pub__dato" title="Útil"><Icono nombre="estrella" :tam="18" /> {{ o.likes || 0 }}</span>
               <span class="pub__dato" title="Comentarios"><Icono nombre="chat" :tam="18" /> {{ (o.comentarios || []).length }}</span>
@@ -247,6 +267,8 @@ const bonito = t => {
 </template>
 
 <style scoped>
+.guard { display: grid; gap: 12px; }
+.guard__nota { display: flex; align-items: center; gap: 6px; color: var(--suave); font-size: 13px; margin: -4px 0 12px; }
 .verif { margin-bottom: 18px; }
 .verif__btn { width: 100%; display: flex; align-items: center; gap: 12px; padding: 16px 18px; border: 1px solid var(--primario-200); border-radius: 18px; background: var(--primario-50); color: var(--primario-700); font-size: 15.5px; font-weight: 700; text-align: left; cursor: pointer; }
 .verif__btn span { flex: 1; }
@@ -285,7 +307,7 @@ const bonito = t => {
 .nivel strong { font-size: 15.5px; color: var(--tinta); }
 .nivel p { font-size: 13.5px; color: var(--suave); }
 /* Pestañas subrayadas */
-.tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--linea); margin-bottom: 16px; }
+.tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; border-bottom: 1px solid var(--linea); margin-bottom: 16px; }
 .tab { position: relative; height: 46px; border: 0; background: none; font: inherit; font-size: 15.5px; font-weight: 600; color: var(--suave); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .tab.on { color: var(--primario-700); }
 .tab.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; border-radius: 3px; background: var(--primario); }
@@ -366,7 +388,7 @@ const bonito = t => {
 .pub__cuerpo { flex: 1; min-width: 0; display: grid; gap: 4px; }
 .pub__cab { display: flex; align-items: flex-start; gap: 8px; }
 .pub__nombre { flex: 1; min-width: 0; font-weight: 700; font-size: 15.5px; color: var(--tinta); overflow-wrap: anywhere; white-space: normal; line-height: 1.3; }
-.pub__meta { color: var(--suave); font-size: 13px; margin-top: -4px; }
+.pub__meta { color: var(--suave); font-size: 13px; margin-top: -4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pub__meta b { color: var(--primario-700); font-weight: 700; }
 .pub__estrellas { display: flex; gap: 1px; flex: none; font-size: 15px; line-height: 1; color: #d9d9e3; }
 /* Puntaje: estrellas y debajo el número, alineados a la derecha */

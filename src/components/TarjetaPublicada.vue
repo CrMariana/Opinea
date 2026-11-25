@@ -20,8 +20,8 @@ const comentario = conPunto(textoReal(props.opinion.texto))
 const comentEl = ref(null)
 const comentLargo = ref(false)
 const comentAbierto = ref(false)
-// Ciudad del lugar; si es online (o no tiene ciudad, como los temas), no se muestra nada
-const ciudad = !props.negocio.online && !cat.sinUbicacion ? (props.negocio.ciudad || '') : ''
+// Distrito y ciudad del lugar; si es online (o no tiene ciudad, como los temas), no se muestra nada
+const ciudad = !props.negocio.online && !cat.sinUbicacion ? [props.negocio.distrito, props.negocio.ciudad].filter(Boolean).join(', ') : ''
 const enlace = `${location.origin}/negocio/${props.negocio.id}`
 
 // Celular: menú nativo de compartir. Computadora (sin ese menú): copia el enlace.
