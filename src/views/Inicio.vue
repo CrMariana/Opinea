@@ -6,7 +6,8 @@ import Icono from '../components/Icono.vue'
 import Nota from '../components/Nota.vue'
 import { TENDENCIAS } from '../data/tendencias.js'
 import { useRouter } from 'vue-router'
-import { estado, resumen, abrirCalificar, negocioPorId, ciudadActual, distritoActual } from '../store.js'
+import { estado, resumen, abrirCalificar, negocioPorId, ciudadActual, distritoActual, elegirUbicacion, avisar } from '../store.js'
+import { DEPARTAMENTOS } from '../data/ubicaciones.js'
 import { categoriaPorId, CATEGORIAS } from '../data/categorias.js'
 import { normalizar } from '../lib/buscar.js'
 
@@ -38,6 +39,24 @@ const categoriasSug = computed(() => {
   const rango = o => normalizar(o.nombre).startsWith(t) ? 0 : normalizar(o.nombre).includes(t) ? 1 : 2
   return OPCIONES_CAT.filter(o => empiezaPalabra(o.buscar, t)).sort((a, b) => rango(a) - rango(b)).slice(0, 4)
 })
+// Ubicaciones que coinciden (p. ej. «ilo» → Ilo, Moquegua): al tocarla, Tendencias pasa a ese lugar
+const UBICACIONES = DEPARTAMENTOS.flatMap(d => [
+  { key: 'd' + d.nombre, nombre: d.nombre, sub: 'Departamento', ciudad: d.ciudad, distrito: '', etiqueta: d.nombre },
+  ...d.distritos.map(di => ({ key: 'di' + d.nombre + di, nombre: di, sub: d.nombre, ciudad: d.ciudad, distrito: di, etiqueta: `${di}, ${d.nombre}` }))
+])
+const ubicacionesSug = computed(() => {
+  const t = normalizar(consulta.value)
+  if (t.length < 2) return []
+  return UBICACIONES.filter(u => empiezaPalabra(u.nombre, t))
+    .sort((a, b) => (normalizar(b.nombre) === t) - (normalizar(a.nombre) === t) || (b.sub === 'Departamento') - (a.sub === 'Departamento'))
+    .slice(0, 3)
+})
+function irAUbicacion(u) {
+  elegirUbicacion({ ciudad: u.ciudad, distrito: u.distrito, etiqueta: u.etiqueta })
+  avisar(`Mostrando lo más opinado en ${u.etiqueta}`)
+  q.value = ''
+  document.activeElement?.blur?.()
+}
 // Lo de una categoría: su opción concreta; si es la genérica (p. ej. «Restaurante»), toda la categoría
 // Ubicación elegida (ciudad y, si hay, distrito): Tendencias y categorías muestran solo lo de ese lugar.
 // Si en el distrito aún no hay nada, se muestra lo de toda la ciudad. Los temas (libros, series…) no tienen ubicación.
@@ -105,8 +124,9 @@ function opinarNuevo() { if (!buscando.value) return; abrirCalificar('', consult
 function opinarEnCategoria(o) { abrirCalificar('', '', false, o.cat.id, o.sub.id); q.value = '' }
 function limpiar() { q.value = '' }
 function alEnter() {
-  const p = porNombre.value[0]
+  const p = porNombre.value[0], u = ubicacionesSug.value[0]
   if (p && normalizar(p.nombre) === normalizar(consulta.value)) irAPagina(p)
+  else if (u && normalizar(u.nombre) === normalizar(consulta.value)) irAUbicacion(u)
   else if (!porNombre.value.length && categoriasSug.value.length) opinarEnCategoria(categoriasSug.value[0])
   else opinarNuevo()
 }
@@ -149,6 +169,14 @@ const mostrar = computed(() => ciudadActual.value
                 <Icono nombre="der" :tam="15" />
               </button>
             </template>
+            <template v-if="ubicacionesSug.length">
+              <p class="op-res__tit">Ubicaciones</p>
+              <button v-for="u in ubicacionesSug" :key="u.key" type="button" class="op-res__item" @mousedown.prevent @click="irAUbicacion(u)">
+                <span class="op-res__ub"><Icono nombre="ubicacion" :tam="17" /></span>
+                <span class="op-res__t"><strong>{{ u.nombre }}</strong><small>{{ u.sub === 'Departamento' ? 'Departamento · Perú' : u.sub }} · Ver lo más opinado</small></span>
+                <Icono nombre="der" :tam="15" />
+              </button>
+            </template>
             <button v-if="!existeIgual" type="button" class="op-res__item op-res__crear" @mousedown.prevent @click="opinarNuevo">
               <Icono nombre="mas" :tam="18" /> <span>Crear “{{ consulta }}”</span> <Icono nombre="flecha" :tam="18" class="op-res__flecha" />
             </button>
@@ -187,6 +215,12 @@ const mostrar = computed(() => ciudadActual.value
       <div class="contenedor">
         <h2 class="titulo"><Icono nombre="tendencia" :tam="17" /> Tendencias<span class="titulo__q"> · {{ lugarTxt }}</span></h2>
         <p class="tend-vacio">Aún no hay opiniones<template v-if="catFiltro || buscando"> de «{{ catFiltro ? catFiltro.nombre : consulta }}»</template> en {{ lugarTxt }}. ¡Sé la primera persona en opinar!</p>
+        <!-- Lo escrito es una ubicación (p. ej. «ILO»): se ofrece ir a ella -->
+        <div v-if="buscando && !catFiltro && ubicacionesSug.length" class="tend-ubic">
+          <button v-for="u in ubicacionesSug.slice(0, 2)" :key="u.key" type="button" class="tend-ubic__btn" @click="irAUbicacion(u)">
+            <Icono nombre="ubicacion" :tam="17" /> Ver lo más opinado en {{ u.etiqueta }}
+          </button>
+        </div>
       </div>
     </section>
 
@@ -198,6 +232,9 @@ const mostrar = computed(() => ciudadActual.value
 .hero { min-height: calc(44dvh - 68px); display: grid; align-content: center; padding: 40px 0 8px; text-align: center; }
 /* Tendencias más abajo, con aire respecto al botón */
 .tend-sec { padding-top: 28px; }
+.tend-ubic { display: grid; gap: 8px; margin-top: 12px; }
+.tend-ubic__btn { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 14px; border: 1px solid var(--primario-200); border-radius: 12px; background: var(--primario-50); color: var(--primario-700); font: inherit; font-weight: 600; font-size: 15px; cursor: pointer; }
+.tend-ubic__btn:hover { background: #fff; }
 .tend-vacio { margin-top: 12px; padding: 22px 18px; border: 1px dashed var(--linea); border-radius: 14px; color: var(--suave); text-align: center; font-size: 15px; }
 @media (max-width: 640px) { .tend-sec { padding-top: 24px; } }
 .hero__in { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; }
@@ -236,6 +273,7 @@ const mostrar = computed(() => ciudadActual.value
 .op-res__item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 0; border-radius: 10px; background: none; font: inherit; text-align: left; cursor: pointer; color: var(--suave); }
 .op-res__item:hover { background: var(--primario-50); }
 .op-res__item--cat { background: var(--fondo); margin-bottom: 2px; }
+.op-res__ub { flex: none; display: grid; color: var(--primario); }
 .op-res__item--cat strong { color: var(--primario-700) !important; }
 .op-res__t { flex: 1; min-width: 0; display: grid; }
 .op-res__t strong { font-size: 15px; color: var(--tinta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
