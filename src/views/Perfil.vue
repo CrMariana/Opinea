@@ -291,7 +291,7 @@ const bonito = t => {
 
 <style scoped>
 .guard { display: grid; gap: 12px; }
-.guard__nota { display: flex; align-items: center; gap: 6px; color: var(--suave); font-size: 13px; margin: -4px 0 12px; }
+.guard__nota { display: flex; align-items: center; gap: 6px; color: var(--suave); font-size: 13px; margin: 0 0 14px; }
 .verif { margin-bottom: 18px; }
 .verif__btn { width: 100%; display: flex; align-items: center; gap: 12px; padding: 16px 18px; border: 1px solid var(--primario-200); border-radius: 18px; background: var(--primario-50); color: var(--primario-700); font-size: 15.5px; font-weight: 700; text-align: left; cursor: pointer; }
 .verif__btn span { flex: 1; }
@@ -301,7 +301,7 @@ const bonito = t => {
 .verif__flyer img { display: block; width: 100%; border-radius: 18px; box-shadow: var(--sombra-md); }
 .verif__vacio { padding: 40px 18px; border: 1px dashed var(--linea); border-radius: 18px; text-align: center; color: var(--suave); }
 .perfil { padding-top: 26px; padding-bottom: 40px; max-width: 900px; }
-.cab { display: flex; align-items: center; gap: 20px; margin-bottom: 18px; position: relative; padding: 4px 0; }
+.cab { display: flex; align-items: center; gap: 20px; margin-bottom: 26px; position: relative; padding: 4px 0; }
 .cab--form { background: #fff; border-radius: 20px; border: 1px solid var(--linea-suave); box-shadow: var(--sombra-md); padding: 22px 24px; }
 .av { width: 96px; height: 96px; overflow: hidden; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 30px; font-weight: 800; color: #fff; background: var(--degradado); box-shadow: 0 0 0 5px var(--primario-50), 0 10px 24px -10px rgba(97, 20, 240, .6); }
 .stats { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
@@ -309,7 +309,7 @@ const bonito = t => {
 .stats b { color: var(--tinta); font-weight: 800; margin-right: 2px; }
 .quien { flex: 1; min-width: 0; padding-right: 48px; }
 /* Nombre: solo se corta entre palabras (nunca a mitad de una) */
-.cab h1 { font-size: 22px; font-weight: 800; min-width: 0; overflow-wrap: break-word; word-break: normal; hyphens: manual; line-height: 1.2; }
+.cab h1 { font-size: 22px; font-weight: 700; min-width: 0; overflow-wrap: break-word; word-break: normal; hyphens: manual; line-height: 1.2; }
 .bio { overflow-wrap: anywhere; }
 .av { min-width: 0; }
 @media (max-width: 420px) { .cab { gap: 16px; } .av { width: 84px; height: 84px; font-size: 30px; } .cab h1 { font-size: 22px; } .cab--form { padding: 18px; } }
@@ -321,9 +321,9 @@ const bonito = t => {
 /* Cifras: opiniones y promedio */
 .cifras { display: flex; align-items: center; gap: 22px; margin-top: 12px; }
 .cifra { display: grid; justify-items: center; gap: 2px; }
-.cifra__v { display: inline-flex; align-items: center; gap: 8px; font-size: 24px; font-weight: 800; color: var(--tinta); line-height: 1; }
+.cifra__v { display: inline-flex; align-items: center; gap: 6px; font-size: 21px; font-weight: 700; color: var(--tinta); line-height: 1; }
 .cifra__v svg { color: var(--primario); }
-.cifra small { font-size: 13.5px; color: var(--suave); }
+.cifra small { font-size: 13px; color: var(--suave); }
 .cifra__sep { width: 1px; align-self: stretch; background: var(--linea); }
 /* Nivel del usuario */
 .nivel { display: flex; align-items: center; gap: 14px; padding: 14px 18px; margin-bottom: 18px; border-radius: 18px; background: var(--primario-50); }
@@ -331,13 +331,13 @@ const bonito = t => {
 .nivel strong { font-size: 15.5px; color: var(--tinta); }
 .nivel p { font-size: 13.5px; color: var(--suave); }
 /* Pestañas subrayadas */
-.tabs { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--linea); margin-bottom: 16px; }
-.tab { position: relative; height: 46px; border: 0; background: none; font: inherit; font-size: 15px; padding: 0 6px; white-space: nowrap; font-weight: 600; color: var(--suave); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.tabs { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--linea-suave); margin-bottom: 18px; }
+.tab { position: relative; height: 46px; border: 0; background: none; font: inherit; font-size: 14.5px; padding: 0 6px; white-space: nowrap; font-weight: 500; color: var(--suave); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .solo-corto { display: none; }
 /* Celular: 4 pestañas en una fila; sin contadores para que entren */
-@media (max-width: 420px) { .solo-ancho, .tab .tab__n { display: none; } .solo-corto { display: inline; } .tab { font-size: 14px; padding: 0 2px; } }
-.tab.on { color: var(--primario-700); }
-.tab.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; border-radius: 3px; background: var(--primario); }
+@media (max-width: 520px) { .solo-ancho, .tab .tab__n { display: none; } .solo-corto { display: inline; } .tab { font-size: 14px; padding: 0 2px; height: 42px; } }
+.tab.on { color: var(--primario-700); font-weight: 600; }
+.tab.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: var(--primario); }
 .tab__n { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; background: var(--linea-suave); font-size: 12px; display: inline-grid; place-items: center; }
 .cab--form { display: block; }
 .nombre { flex: 1; display: grid; gap: 16px; padding-right: 44px; }
