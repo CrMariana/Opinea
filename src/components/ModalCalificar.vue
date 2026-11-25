@@ -134,7 +134,7 @@ const subSel = computed(() => catSel.value.subcategorias.find(s => s.id === nego
 // Ubicación: ciudad o distrito (p. ej. «Miraflores, Lima»)
 const UBICACIONES = [
   ...CIUDADES.map(c => ({ key: c, ciudad: c, distrito: '', texto: c })),
-  ...DEPARTAMENTOS.filter(d => d.ciudad).flatMap(d => d.distritos.map(di => ({ key: d.nombre + '/' + di, ciudad: d.ciudad, distrito: di, texto: `${di}, ${d.ciudad}` })))
+  ...DEPARTAMENTOS.filter(d => d.ciudad).flatMap(d => d.distritos.filter(di => di !== d.ciudad).map(di => ({ key: d.nombre + '/' + di, ciudad: d.ciudad, distrito: di, texto: `${di}, ${d.ciudad}` })))
 ]
 const ciudadesFiltradas = computed(() => {
   const t = normalizar(filtro.value.trim())
