@@ -58,7 +58,8 @@ export const estado = reactive({
   usuario: guardado?.usuario || null,               // { nombre, ciudad, foto }
   siguiendo: guardado?.siguiendo || [],              // ids de negocios
   meGusta: guardado?.meGusta || [],                  // ids de reseñas marcadas como útiles (⭐)
-  listas: guardado?.listas || [],                    // ids de reseñas guardadas en mi lista (≡)
+  guardados: guardado?.guardados || guardado?.listas || [], // ids de opiniones que guardé (privado; p. ej. recomendaciones para un viaje)
+  compartidos: guardado?.compartidos || [],          // ids de opiniones de otras personas que compartí en mi perfil (públicas)
   recientes: guardado?.recientes || [],              // búsquedas recientes
   ubicacion: guardado?.ubicacion || null,            // { lat, lng, ciudad, precisa }
   permisoUbicacion: guardado?.permisoUbicacion || 'pendiente', // pendiente | concedido | denegado | despues
@@ -188,10 +189,29 @@ export function alternarMeGusta(resena) {
   if (i >= 0) { estado.meGusta.splice(i, 1); resena.likes-- } else { estado.meGusta.push(resena.id); resena.likes++ }
 }
 
-export function alternarLista(resena) {
-  const i = estado.listas.indexOf(resena.id)
-  if (i >= 0) { estado.listas.splice(i, 1); resena.guardados = Math.max(0, (resena.guardados || 0) - 1) }
-  else { estado.listas.push(resena.id); resena.guardados = (resena.guardados || 0) + 1 }
+// Guardar (marcador): la opinión va a Perfil › Guardados, que solo veo yo
+export function alternarGuardado(resena) {
+  const i = estado.guardados.indexOf(resena.id)
+  if (i >= 0) estado.guardados.splice(i, 1); else estado.guardados.push(resena.id)
+  return i < 0
+}
+// «Compartir en mi perfil»: la opinión aparece en la pestaña Compartidos de mi perfil (la ve cualquiera que entre a él)
+export function alternarCompartido(resena) {
+  const i = estado.compartidos.indexOf(resena.id)
+  if (i >= 0) { estado.compartidos.splice(i, 1); resena.compartidas = Math.max(0, (resena.compartidas || 0) - 1) }
+  else { estado.compartidos.push(resena.id); resena.compartidas = (resena.compartidas || 0) + 1 }
+  return i < 0
+}
+// Opinión por id, con su lugar o tema
+export function buscarOpinion(id) {
+  for (const n of estado.negocios) { const r = n.resenas.find(x => x.id === id); if (r) return { r, n } }
+  return null
+}
+// Compartidos de otra persona. Datos de ejemplo hasta tener backend: cada persona comparte algunas opiniones ajenas (siempre las mismas)
+export function compartidosDe(nombre) {
+  const h = s => { let x = 0; for (const c of s) x = (x * 31 + c.charCodeAt(0)) >>> 0; return x }
+  return estado.negocios.flatMap(n => n.resenas.filter(r => !r.propia && r.autor !== nombre && h(nombre + r.id) % 23 === 0).map(r => ({ r, n })))
+    .sort((a, b) => b.r.fecha.localeCompare(a.r.fecha)).slice(0, 8)
 }
 
 export function comentar(resena, texto, menciones = []) {

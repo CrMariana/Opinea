@@ -1,18 +1,22 @@
 <script setup>
-// Perfil público de otra persona: nombre, cifras y sus opiniones visibles (las que no ocultó de su perfil)
-import { computed } from 'vue'
+// Perfil público de otra persona: nombre, cifras, sus opiniones visibles y lo que compartió (pestaña Compartidos)
+import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import Icono from '../components/Icono.vue'
 import TarjetaOpinion from '../components/TarjetaOpinion.vue'
-import { estado } from '../store.js'
+import { estado, compartidosDe, buscarOpinion } from '../store.js'
 
 const props = defineProps({ nombre: String })
 const router = useRouter()
+// Mi propio enlace (el que comparto): se ve como me ven los demás
+const soyYo = computed(() => !!estado.usuario && props.nombre === estado.usuario.nombre)
 const opiniones = computed(() => estado.negocios
-  .flatMap(n => n.resenas.filter(r => r.autor === props.nombre && !r.propia && r.enPerfil !== false).map(r => ({ r, n })))
+  .flatMap(n => n.resenas.filter(r => (soyYo.value ? r.propia : r.autor === props.nombre && !r.propia) && r.enPerfil !== false).map(r => ({ r, n })))
   .sort((a, b) => b.r.fecha.localeCompare(a.r.fecha)))
 const promedio = computed(() => opiniones.value.length ? (opiniones.value.reduce((s, x) => s + x.r.estrellas, 0) / opiniones.value.length).toFixed(1) : '–')
 const iniciales = computed(() => (props.nombre || '?').split(' ').filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase())
+const tab = ref('opiniones')
+const compartidos = computed(() => soyYo.value ? [...estado.compartidos].reverse().map(buscarOpinion).filter(Boolean) : compartidosDe(props.nombre))
 function volver() { window.history.length > 1 ? router.back() : router.push('/') }
 </script>
 
@@ -20,9 +24,10 @@ function volver() { window.history.length > 1 ? router.back() : router.push('/')
   <div class="persona contenedor">
     <button class="volver" @click="volver"><Icono nombre="izq" :tam="22" /> Volver</button>
     <section class="cab">
-      <span class="av">{{ iniciales }}</span>
+      <span class="av"><img v-if="soyYo && estado.usuario.foto" :src="estado.usuario.foto" alt="" /><template v-else>{{ iniciales }}</template></span>
       <div class="quien">
-        <h1>{{ nombre }}</h1>
+        <h1>{{ soyYo ? [estado.usuario.nombre, estado.usuario.apellido].filter(Boolean).join(' ') : nombre }}</h1>
+        <p v-if="soyYo && estado.usuario.bio" class="bio">{{ estado.usuario.bio }}</p>
         <div class="cifras">
           <div class="cifra"><span class="cifra__v"><Icono nombre="chat" :tam="22" /> {{ opiniones.length }}</span><small>Opiniones</small></div>
           <span class="cifra__sep"></span>
@@ -31,11 +36,22 @@ function volver() { window.history.length > 1 ? router.back() : router.push('/')
       </div>
     </section>
 
-    <h2 class="titulo">Opiniones</h2>
-    <div v-if="opiniones.length" class="ops">
-      <TarjetaOpinion v-for="x in opiniones" :key="x.r.id" :opinion="x.r" :sobre="x.n" />
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" class="tab" :class="{ on: tab === 'opiniones' }" :aria-selected="tab === 'opiniones'" @click="tab = 'opiniones'">Opiniones</button>
+      <button type="button" role="tab" class="tab" :class="{ on: tab === 'compartidos' }" :aria-selected="tab === 'compartidos'" @click="tab = 'compartidos'">Compartidos<span v-if="compartidos.length" class="tab__n">{{ compartidos.length }}</span></button>
     </div>
-    <p v-else class="vacio">Esta persona aún no tiene opiniones públicas.</p>
+    <template v-if="tab === 'opiniones'">
+      <div v-if="opiniones.length" class="ops">
+        <TarjetaOpinion v-for="x in opiniones" :key="x.r.id" :opinion="x.r" :sobre="x.n" />
+      </div>
+      <p v-else class="vacio">Esta persona aún no tiene opiniones públicas.</p>
+    </template>
+    <template v-else>
+      <div v-if="compartidos.length" class="ops">
+        <TarjetaOpinion v-for="x in compartidos" :key="x.r.id" :opinion="x.r" :sobre="x.n" />
+      </div>
+      <p v-else class="vacio">Esta persona aún no ha compartido opiniones.</p>
+    </template>
   </div>
 </template>
 
@@ -45,6 +61,9 @@ function volver() { window.history.length > 1 ? router.back() : router.push('/')
 .cab { display: flex; align-items: center; gap: 20px; margin-bottom: 22px; }
 .av { width: 96px; height: 96px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 30px; font-weight: 800; color: #fff; background: var(--degradado); box-shadow: 0 0 0 5px var(--primario-50), 0 10px 24px -10px rgba(97, 20, 240, .6); }
 .quien { flex: 1; min-width: 0; }
+.av { overflow: hidden; }
+.av img { width: 100%; height: 100%; object-fit: cover; }
+.bio { color: var(--suave); margin-top: 4px; overflow-wrap: anywhere; }
 .quien h1 { font-size: 22px; font-weight: 800; line-height: 1.2; overflow-wrap: break-word; }
 .cifras { display: flex; align-items: center; gap: 22px; margin-top: 12px; }
 .cifra { display: grid; justify-items: center; gap: 2px; }
@@ -52,7 +71,11 @@ function volver() { window.history.length > 1 ? router.back() : router.push('/')
 .cifra__v svg { color: var(--primario); }
 .cifra small { font-size: 13.5px; color: var(--suave); }
 .cifra__sep { width: 1px; align-self: stretch; background: var(--linea); }
-.titulo { font-size: 18px; font-weight: 700; margin-bottom: 10px; }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--linea); margin-bottom: 16px; }
+.tab { position: relative; height: 46px; border: 0; background: none; font: inherit; font-size: 15.5px; font-weight: 600; color: var(--suave); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.tab.on { color: var(--primario-700); }
+.tab.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; border-radius: 3px; background: var(--primario); }
+.tab__n { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; background: var(--primario-50); color: var(--primario-700); font-size: 12px; display: inline-grid; place-items: center; }
 .ops { display: grid; gap: 12px; }
 .vacio { color: var(--suave); text-align: center; padding: 30px 0; }
 @media (max-width: 420px) { .cab { gap: 16px; } .av { width: 84px; height: 84px; } }

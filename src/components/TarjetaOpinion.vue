@@ -1,5 +1,5 @@
 <script setup>
-// Opinión en formato minimalista: autor, fecha, nota y acciones (útil, comentarios, guardar, compartir como imagen).
+// Opinión en formato minimalista: autor, fecha, nota y acciones (útil, comentarios, historial y compartir).
 // Texto largo (pedido del CEO): hasta CORTE_VER_MAS se ve completo; hasta CORTE_POPUP se abre con «Ver más»;
 // si es más largo, «Leer opinión completa» abre un popup. Nunca es infinito: el máximo es MAX_OPINION.
 import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
@@ -11,7 +11,7 @@ import ListaMenciones from './ListaMenciones.vue'
 import { usarMenciones } from '../lib/menciones.js'
 import CompartirOpinion from './CompartirOpinion.vue'
 import { conPunto, textoReal } from '../lib/texto.js'
-import { estado, alternarMeGusta, alternarLista, comentar, avisar, alternarEnPerfil, alternarComentarios, CORTE_VER_MAS, CORTE_POPUP } from '../store.js'
+import { estado, alternarMeGusta, alternarGuardado, comentar, avisar, alternarEnPerfil, alternarComentarios, CORTE_VER_MAS, CORTE_POPUP } from '../store.js'
 
 // compacta: en el carrusel todas las tarjetas miden lo mismo (4 líneas); lo demás se abre con «Ver más»
 const props = defineProps({ opinion: { type: Object, required: true }, sobre: { type: Object, default: null }, compacta: Boolean })
@@ -20,7 +20,6 @@ const textoFinal = computed(() => conPunto(textoReal(o.value.texto)))
 const verComentarios = ref(false)
 const nuevo = ref('')
 const util = computed(() => estado.meGusta.includes(o.value.id))
-const enLista = computed(() => estado.listas.includes(o.value.id))
 const comentarios = computed(() => o.value.comentarios || [])
 
 // Comentarios agrupados por persona: una fila por autor (con su último comentario)
@@ -82,6 +81,10 @@ const miPromedio = computed(() => o.value.propia && misDelLugar.value.length > 1
 const router = useRouter()
 const irAPerfil = () => router.push(o.value.propia ? '/perfil' : `/persona/${encodeURIComponent(o.value.autor)}`)
 const verCompartir = ref(false)
+const guardada = computed(() => estado.guardados.includes(o.value.id))
+function guardar() { avisar(alternarGuardado(o.value) ? 'Guardada en tu perfil › Guardados' : 'Quitada de Guardados') }
+// ¿La compartí en mi perfil? (el botón se pinta y muestra cuántas veces se compartió)
+const compartida = computed(() => estado.compartidos.includes(o.value.id))
 const verHistorial = ref(false)
 
 const iniciales = n => n.split(' ').filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase()
@@ -121,10 +124,6 @@ function alternarMenuPropio(accion) {
 }
 function intentarReaccion() { if (reaccionesCerradas.value) avisar('El autor cerró las reacciones en esta opinión') }
 function intentarComentar() { if (comentariosCerrados.value) avisar('El autor cerró los comentarios en esta opinión'); else verComentarios.value = true }
-function guardar() {
-  alternarLista(o.value)
-  avisar(enLista.value ? 'Guardada en tu perfil › Guardados' : 'Quitada de Guardados')
-}
 </script>
 
 <template>
@@ -156,13 +155,13 @@ function guardar() {
       <button :class="{ apagado: comentariosCerrados }" aria-label="Ver comentarios" @click="intentarComentar">
         <Icono nombre="chat" :tam="19" /> {{ comentarios.length }}
       </button>
-      <template v-if="misDelLugar.length">
+      <template v-if="o.propia && misDelLugar.length">
         <span class="op__sep"></span>
         <button class="op__hist" aria-label="Mi historial en este lugar" title="Mi historial aquí" @click="verHistorial = true"><Icono nombre="reloj" :tam="19" /> {{ misDelLugar.length }}</button>
       </template>
-      <button v-if="negocio" class="op__img" aria-label="Compartir" title="Compartir" @click="verCompartir = true"><Icono nombre="compartirRedes" :tam="19" /></button>
-      <!-- Guardar (marcador): opiniones de otras personas; se ven en Perfil › Guardados -->
-      <button v-if="!o.propia" class="op__guardar" :class="{ on: enLista }" :aria-pressed="enLista" :aria-label="enLista ? 'Quitar de Guardados' : 'Guardar'" :title="enLista ? 'Quitar de Guardados' : 'Guardar'" @click="guardar"><Icono nombre="marcador" :tam="19" :relleno="enLista" /></button>
+      <button v-if="negocio" class="op__img" :class="{ on: compartida }" aria-label="Compartir" title="Compartir" @click="verCompartir = true"><Icono nombre="compartirRedes" :tam="19" /><template v-if="o.compartidas"> {{ o.compartidas }}</template></button>
+      <!-- Guardar (marcador, privado): opiniones de otras personas; se ven en Perfil › Guardados -->
+      <button v-if="!o.propia" class="op__guardar" :class="{ on: guardada }" :aria-pressed="guardada" :aria-label="guardada ? 'Quitar de Guardados' : 'Guardar'" :title="guardada ? 'Quitar de Guardados' : 'Guardar'" @click="guardar"><Icono nombre="marcador" :tam="19" :relleno="guardada" /></button>
       <div v-if="o.propia" class="op__menu">
         <button class="op__puntos" aria-label="Opciones de mi opinión" :aria-expanded="menuAbierto" @click="menuAbierto = !menuAbierto"><Icono nombre="puntos" :tam="19" /></button>
         <template v-if="menuAbierto">
@@ -323,8 +322,6 @@ function guardar() {
 .op__acc button:hover { background: var(--linea-suave); }
 .op__acc button.on { color: var(--primario); }
 .op__sep { width: 1px; height: 20px; background: var(--linea); margin: 0 10px 0 6px; }
-.op__guardar { margin-left: auto !important; color: var(--suave) !important; }
-.op__guardar.on { color: var(--primario) !important; }
 .op__acc .apagado { opacity: .45; }
 .op__autor { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--tinta); cursor: pointer; text-align: left; }
 .op__autor:hover { text-decoration: underline; color: var(--primario-700); }
@@ -338,6 +335,9 @@ function guardar() {
 .op__menu-lista svg { color: var(--primario); flex: none; }
 /* Compartir siempre en el mismo lugar, junto a las demás acciones */
 .op__img { color: var(--tenue) !important; margin-left: 0 !important; }
+.op__img.on { color: var(--primario) !important; }
+.op__guardar { margin-left: auto !important; color: var(--suave) !important; }
+.op__guardar.on { color: var(--primario) !important; }
 .op__mas { display: inline; border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--primario); cursor: pointer; }
 .op__mas:hover { text-decoration: underline; }
 .larga { display: grid; gap: 10px; max-width: 560px; max-height: min(82dvh, 680px); grid-template-rows: auto auto 1fr; }

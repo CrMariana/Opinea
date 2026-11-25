@@ -2,7 +2,7 @@
 // Popup «Compartir»: redes sociales como sugerencia, copiar enlace y descargar la opinión como imagen (directo, sin pasos extra).
 import { onMounted, onUnmounted } from 'vue'
 import Icono from './Icono.vue'
-import { avisar } from '../store.js'
+import { avisar, estado, alternarCompartido } from '../store.js'
 import { datosTarjeta, tarjetaComoArchivo, descargar } from '../lib/tarjeta.js'
 
 const props = defineProps({ opinion: { type: Object, required: true }, negocio: { type: Object, required: true } })
@@ -21,6 +21,14 @@ const redes = [
 function abrirRed(r) { window.open(r.url, '_blank', 'noopener'); emit('cerrar') }
 async function copiar() {
   try { await navigator.clipboard.writeText(enlace); avisar('Enlace copiado') } catch { avisar('No se pudo copiar el enlace') }
+  emit('cerrar')
+}
+// Compartir en mi perfil (pestaña «Compartidos», pública). Mis propias opiniones ya están en mi perfil
+const enMiPerfil = () => estado.compartidos.includes(props.opinion.id)
+function compartirEnPerfil() {
+  if (!estado.usuario) { avisar('Crea tu perfil para compartir en él'); return }
+  const agregada = alternarCompartido(props.opinion)
+  avisar(agregada ? 'Compartida en tu perfil' : 'Quitada de tu perfil')
   emit('cerrar')
 }
 // La imagen se prepara al abrir el popup, así el toque en «Descargar imagen» la baja al instante
@@ -60,6 +68,7 @@ onUnmounted(() => {
         </div>
 
         <div class="comp__acc">
+          <button v-if="!opinion.propia" class="comp__op comp__op--perfil" :class="{ on: enMiPerfil() }" @click="compartirEnPerfil"><Icono nombre="usuario" :tam="18" /> {{ enMiPerfil() ? 'Quitar de mi perfil' : 'Compartir en mi perfil' }}</button>
           <button class="comp__op" @click="copiar"><Icono nombre="enlace" :tam="18" /> Copiar enlace</button>
           <button class="comp__op" @click="descargarImagen"><Icono nombre="descargar" :tam="18" /> Descargar imagen</button>
         </div>
@@ -82,4 +91,6 @@ onUnmounted(() => {
 .comp__op { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--linea); border-radius: 12px; background: #fff; color: var(--tinta); font-weight: 600; font-size: 15px; cursor: pointer; }
 .comp__op:hover { border-color: var(--primario-200); background: var(--primario-50); }
 .comp__op svg { color: var(--primario); }
+.comp__op--perfil { background: var(--primario-50); border-color: var(--primario-200); color: var(--primario-700); }
+.comp__op--perfil.on { background: #fff; color: var(--texto); }
 </style>

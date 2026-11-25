@@ -95,7 +95,7 @@ const resultados = computed(() => {
 })
 const existeIgual = computed(() => porNombre.value.some(n => normalizar(n.nombre) === normalizar(consulta.value)))
 const tipoDe = n => { const c = categoriaPorId[n.categoria]; return c?.subcategorias.find(s => s.id === n.sub)?.nombre || c?.nombre || '' }
-const lugarDe = n => n.tipo !== 'lugar' ? '' : n.online ? 'Online · ' + ([n.distrito, n.ciudad].filter(Boolean).join(', ') || 'Todo el Perú') : [n.distrito, n.ciudad].filter(Boolean).join(', ')
+const lugarDe = n => n.tipo !== 'lugar' ? '' : n.online ? 'Online' : [n.distrito, n.ciudad].filter(Boolean).join(', ')
 
 // Una página que ya existe: se entra a ella (ahí se puede leer y opinar)
 const router = useRouter()

@@ -149,9 +149,15 @@ function abrir(cual) {
   // El campo pasa a ser el buscador y queda listo para escribir
   if (abierto.value) nextTick(() => campoFiltro.value?.focus())
 }
-function elegirCategoria(op) { cambiarCategoria(op.catId); negocio.value.sub = op.subId; abierto.value = null }
+// Al elegir categoría, el botón de ícono (a la izquierda) toma el ícono sugerido para ese tipo; se puede cambiar con el lápiz
+function elegirCategoria(op) { cambiarCategoria(op.catId); negocio.value.sub = op.subId; negocio.value.icono = undefined; abierto.value = null }
 function elegirCiudad(u) { negocio.value.ciudad = u.ciudad; negocio.value.distrito = u.distrito; abierto.value = null }
-function toggleOnline() { negocio.value.online = !negocio.value.online; abierto.value = null }
+// Solo online: sin ubicación (el campo desaparece y se borra lo elegido)
+function toggleOnline() {
+  negocio.value.online = !negocio.value.online
+  if (negocio.value.online) { negocio.value.ciudad = ''; negocio.value.distrito = '' }
+  abierto.value = null
+}
 function cambiarCategoria(id) {
   const c = categoriaPorId[id]
   negocio.value.categoria = c.id
@@ -264,7 +270,7 @@ function terminar() {
           <span v-if="!puedeEditar" class="elegido__meta">
             <span><Icono :nombre="iconoDe(negocio)" :tam="14" /> {{ tipoDe(negocio) }}</span>
             <span v-if="esLugar && !negocio.online && (negocio.ciudad || negocio.distrito)"><Icono nombre="ubicacion" :tam="14" /> {{ [negocio.distrito, negocio.ciudad].filter(Boolean).join(', ') }}</span>
-            <span v-else-if="negocio.online"><Icono nombre="globo" :tam="14" /> Online · {{ [negocio.distrito, negocio.ciudad].filter(Boolean).join(', ') || 'Todo el Perú' }}</span>
+            <span v-else-if="negocio.online"><Icono nombre="globo" :tam="14" /> Online</span>
           </span>
         </div>
       </div>
@@ -284,7 +290,7 @@ function terminar() {
             <button type="button" class="sel__cerrar" aria-label="Cerrar lista" @click="abierto = null"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 15l6-6 6 6" /></svg></button>
           </div>
           <button v-else class="sel__btn" :disabled="!puedeEditar" @click="abrir('cat')">
-            <Icono :nombre="negocio.categoriaElegida === false ? 'buscar' : (subSel?.icono || catSel.icono)" :tam="16" /> <span>{{ negocio.categoriaElegida === false ? 'Buscar categoría' : (subSel?.nombre || catSel.nombre) }}</span>
+            <Icono v-if="negocio.categoriaElegida === false" nombre="buscar" :tam="16" /> <span>{{ negocio.categoriaElegida === false ? 'Buscar categoría' : (subSel?.nombre || catSel.nombre) }}</span>
             <svg v-if="puedeEditar" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6" /></svg>
           </button>
           <ul v-if="abierto === 'cat' && filtro.trim()" class="sel__lista">
@@ -293,17 +299,17 @@ function terminar() {
           </ul>
         </div>
       </div>
-      <!-- Ubicación: al crear algo nuevo. Si solo atiende online, es la ciudad donde opera (opcional; vacío = todo el Perú) -->
-      <div v-if="negocio && puedeEditar && pideUbicacion" class="campo campo--ancho">
-        <span class="etiq">{{ negocio.online ? 'Ciudad donde atiende' : 'Ubicación' }}<small v-if="negocio.online" class="opc"> (opcional)</small></span>
+      <!-- Ubicación: al crear algo nuevo con local físico. Si solo atiende online, no se pide -->
+      <div v-if="negocio && puedeEditar && pideUbicacion && !negocio.online" class="campo campo--ancho">
+        <span class="etiq">Ubicación</span>
         <div class="sel">
           <div v-if="abierto === 'ciudad'" class="sel__btn sel__btn--busca">
             <Icono nombre="buscar" :tam="16" />
-            <input ref="campoFiltro" v-model="filtro" :placeholder="ubicacionTxt || (negocio.online ? 'Todo el Perú' : 'Buscar ciudad o distrito')" aria-label="Buscar ubicación" @keydown.esc.stop="abierto = null" />
+            <input ref="campoFiltro" v-model="filtro" :placeholder="ubicacionTxt || 'Buscar ciudad o distrito'" aria-label="Buscar ubicación" @keydown.esc.stop="abierto = null" />
             <button type="button" class="sel__cerrar" aria-label="Cerrar lista" @click="abierto = null"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 15l6-6 6 6" /></svg></button>
           </div>
           <button v-else class="sel__btn" :class="{ 'sel__btn--vacio': !negocio.ciudad }" :disabled="!puedeEditar" @click="abrir('ciudad')">
-            <Icono v-if="!negocio.ciudad" nombre="buscar" :tam="16" /> <span>{{ ubicacionTxt || (negocio.online ? 'Todo el Perú' : 'Buscar ubicación') }}</span>
+            <Icono v-if="!negocio.ciudad" nombre="buscar" :tam="16" /> <span>{{ ubicacionTxt || 'Buscar ubicación' }}</span>
             <svg v-if="puedeEditar" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6" /></svg>
           </button>
           <ul v-if="abierto === 'ciudad' && filtro.trim()" class="sel__lista">

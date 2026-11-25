@@ -13,8 +13,9 @@ import RecortarFoto from '../components/RecortarFoto.vue'
 import CompartirOpinion from '../components/CompartirOpinion.vue'
 import Carrusel from '../components/Carrusel.vue'
 import TarjetaOpinion from '../components/TarjetaOpinion.vue'
+import CompartirPerfil from '../components/CompartirPerfil.vue'
 import { categoriaPorId, tipoDe, iconoDe } from '../data/categorias.js'
-import { estado, misResenas, negocioPorId, alternarEnPerfil, alternarComentarios, avisar } from '../store.js'
+import { estado, buscarOpinion, misResenas, negocioPorId, alternarEnPerfil, alternarComentarios, avisar } from '../store.js'
 import { conPunto, textoReal } from '../lib/texto.js'
 
 // Menú (⋯) y «Ver más» de cada publicación
@@ -47,13 +48,14 @@ const publicas = computed(() => mias.value.filter(x => x.resena.enPerfil !== fal
 const privadas = computed(() => mias.value.filter(x => x.resena.enPerfil === false))
 // «Ocultos»: las opiniones ocultas del perfil se ven aparte
 const verOcultos = ref(false)
-// «Guardados»: opiniones de otras personas que guardé (con el marcador). Es privado: solo lo veo yo
+// «Compartidos»: opiniones de otras personas que compartí en mi perfil (públicas: las ve quien entre a mi perfil)
+const verCompartidos = ref(false)
+const compartiendoPerfil = ref(false)
+// «Guardados»: opiniones que guardé con el marcador. Privado: solo lo veo yo (p. ej. recomendaciones para un viaje)
 const verGuardados = ref(false)
-const guardadas = computed(() => [...estado.listas].reverse().map(id => {
-  for (const n of estado.negocios) { const r = n.resenas.find(x => x.id === id); if (r) return { r, n } }
-  return null
-}).filter(Boolean))
-function verTab(t) { verOcultos.value = t === 'ocultos'; verGuardados.value = t === 'guardados' }
+const guardadas = computed(() => [...estado.guardados].reverse().map(buscarOpinion).filter(Boolean))
+const compartidas = computed(() => [...estado.compartidos].reverse().map(buscarOpinion).filter(Boolean))
+function verTab(t) { verOcultos.value = t === 'ocultos'; verCompartidos.value = t === 'compartidos'; verGuardados.value = t === 'guardados' }
 const lista = computed(() => verOcultos.value ? privadas.value : publicas.value)
 const seguidos = computed(() => estado.siguiendo.map(negocioPorId).filter(Boolean))
 // Resumen del perfil: cuántas opiniones y el promedio de estrellas que da
@@ -61,7 +63,7 @@ const promedio = computed(() => mias.value.length ? (mias.value.reduce((s, x) =>
 const nivel = computed(() => mias.value.length >= 10 ? 'Opinador destacado' : mias.value.length ? 'Opinador activo' : 'Nuevo en Opinea')
 // Miniatura: la foto de la opinión; si no tiene, el ícono de la categoría
 const fotoDe = o => o.fotos?.[0] || o.foto || ''
-const lugarDe = n => n.tipo === 'lugar' ? [n.distrito, n.ciudad].filter(Boolean).join(', ') : ''
+const lugarDe = n => n.tipo !== 'lugar' ? '' : n.online ? 'Online' : [n.distrito, n.ciudad].filter(Boolean).join(', ')
 const compartiendo = ref(null)
 const inicial = computed(() => (estado.usuario?.nombre || '?')[0].toUpperCase())
 
@@ -155,6 +157,8 @@ const bonito = t => {
         </div>
       </form>
       <button v-if="!configurando" class="config" aria-label="Configurar perfil" title="Configurar perfil" @click="configurando = true"><Icono nombre="tuerca" :tam="17" /></button>
+      <!-- Compartir mi perfil (enlace a mi perfil público) -->
+      <button v-if="!configurando && estado.usuario" class="config config--compartir" aria-label="Compartir mi perfil" title="Compartir mi perfil" @click="compartiendoPerfil = true"><Icono nombre="compartirRedes" :tam="17" /></button>
     </section>
 
     <!-- Verificación del perfil (solo en Configurar perfil) -->
@@ -178,8 +182,9 @@ const bonito = t => {
     </div>
 
     <div v-if="!configurando" class="tabs" role="tablist">
-      <button type="button" role="tab" class="tab" :class="{ on: !verOcultos && !verGuardados }" :aria-selected="!verOcultos && !verGuardados" @click="verTab('mias')">Mis opiniones</button>
+      <button type="button" role="tab" class="tab" :class="{ on: !verOcultos && !verCompartidos && !verGuardados }" :aria-selected="!verOcultos && !verCompartidos && !verGuardados" @click="verTab('mias')"><span class="solo-ancho">Mis opiniones</span><span class="solo-corto">Opiniones</span></button>
       <button type="button" role="tab" class="tab" :class="{ on: verOcultos }" :aria-selected="verOcultos" @click="verTab('ocultos')">Ocultos<span v-if="privadas.length" class="tab__n">{{ privadas.length }}</span></button>
+      <button type="button" role="tab" class="tab" :class="{ on: verCompartidos }" :aria-selected="verCompartidos" @click="verTab('compartidos')">Compartidos<span v-if="compartidas.length" class="tab__n">{{ compartidas.length }}</span></button>
       <button type="button" role="tab" class="tab" :class="{ on: verGuardados }" :aria-selected="verGuardados" @click="verTab('guardados')">Guardados<span v-if="guardadas.length" class="tab__n">{{ guardadas.length }}</span></button>
     </div>
 
@@ -193,7 +198,18 @@ const bonito = t => {
       </div>
       <div v-else class="vacio">
         <Icono nombre="marcador" :tam="32" />
-        <p class="vacio__txt">Aún no guardas opiniones. Toca el marcador de una opinión para guardarla aquí.</p>
+        <p class="vacio__txt">Guarda opiniones con el marcador para tenerlas a mano, por ejemplo las recomendaciones de tus amigos para un viaje.</p>
+      </div>
+    </div>
+    <!-- Compartidos (público) -->
+    <div v-else-if="verCompartidos">
+      <p class="guard__nota"><Icono nombre="globo" :tam="14" /> Cualquiera que entre a tu perfil puede ver lo que compartiste.</p>
+      <div v-if="compartidas.length" class="guard">
+        <TarjetaOpinion v-for="x in compartidas" :key="x.r.id" :opinion="x.r" :sobre="x.n" />
+      </div>
+      <div v-else class="vacio">
+        <Icono nombre="compartirRedes" :tam="32" />
+        <p class="vacio__txt">Aún no compartes opiniones. Toca compartir en una opinión y elige «Compartir en mi perfil».</p>
       </div>
     </div>
     <div v-else-if="pestana === 'opiniones'">
@@ -262,6 +278,7 @@ const bonito = t => {
     </div>
     </template>
 
+    <CompartirPerfil v-if="compartiendoPerfil" :nombre="estado.usuario.nombre" @cerrar="compartiendoPerfil = false" />
     <CompartirOpinion v-if="compartiendo" :opinion="compartiendo.o" :negocio="compartiendo.n" @cerrar="compartiendo = null" />
   </div>
 </template>
@@ -294,6 +311,7 @@ const bonito = t => {
 .bio { color: var(--texto) !important; margin: 2px 0 4px; }
 .config { position: absolute; top: 0; right: 0; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--linea-suave); color: var(--texto); display: grid; place-items: center; cursor: pointer; }
 .config:hover { background: var(--linea); }
+.config--compartir { top: 48px; color: var(--primario-700); background: var(--primario-50); }
 /* Cifras: opiniones y promedio */
 .cifras { display: flex; align-items: center; gap: 22px; margin-top: 12px; }
 .cifra { display: grid; justify-items: center; gap: 2px; }
@@ -307,8 +325,11 @@ const bonito = t => {
 .nivel strong { font-size: 15.5px; color: var(--tinta); }
 .nivel p { font-size: 13.5px; color: var(--suave); }
 /* Pestañas subrayadas */
-.tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; border-bottom: 1px solid var(--linea); margin-bottom: 16px; }
-.tab { position: relative; height: 46px; border: 0; background: none; font: inherit; font-size: 15.5px; font-weight: 600; color: var(--suave); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.tabs { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--linea); margin-bottom: 16px; }
+.tab { position: relative; height: 46px; border: 0; background: none; font: inherit; font-size: 15px; padding: 0 6px; white-space: nowrap; font-weight: 600; color: var(--suave); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.solo-corto { display: none; }
+/* Celular: 4 pestañas en una fila; sin contadores para que entren */
+@media (max-width: 420px) { .solo-ancho, .tab .tab__n { display: none; } .solo-corto { display: inline; } .tab { font-size: 14px; padding: 0 2px; } }
 .tab.on { color: var(--primario-700); }
 .tab.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; border-radius: 3px; background: var(--primario); }
 .tab__n { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; background: var(--linea-suave); font-size: 12px; display: inline-grid; place-items: center; }
