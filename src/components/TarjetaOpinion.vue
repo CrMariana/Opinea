@@ -4,6 +4,7 @@
 // si es más largo, «Leer opinión completa» abre un popup. Nunca es infinito: el máximo es MAX_OPINION.
 import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
+import Carrusel from './Carrusel.vue'
 import Icono from './Icono.vue'
 import Nota from './Nota.vue'
 import TextoMenciones from './TextoMenciones.vue'
@@ -206,9 +207,8 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
         <div v-if="verFoto" class="velo" @click.self="verFoto = false">
           <div class="hoja foto-hoja" role="dialog" aria-modal="true" aria-label="Foto de la opinión">
             <button class="com__x foto-x" aria-label="Cerrar" @click="verFoto = false"><Icono nombre="cerrar" :tam="18" /></button>
-            <div class="foto-lista">
-              <img v-for="(f, i) in listaFotos" :key="i" :src="f" :alt="`Foto ${i + 1} de la opinión`" />
-            </div>
+            <!-- Varias fotos: pasan solas cada 4 s, en bucle, todas en el mismo marco -->
+            <div class="foto-marco"><Carrusel :fotos="listaFotos" navegable alt="Foto" /></div>
           </div>
         </div>
       </Transition>
@@ -312,10 +312,9 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
 .op__verfoto:hover { border-color: #cfcadd; color: var(--tinta); }
 .op__verfoto:active, .op__verfoto:focus-visible { background: var(--primario-50); border-color: var(--primario-200); color: var(--primario-700); }
 .op__verfoto:active svg, .op__verfoto:focus-visible svg { color: var(--primario); }
-.foto-hoja { position: relative; max-width: 560px; padding: 12px; }
-.foto-hoja img { display: block; width: 100%; max-height: 80dvh; object-fit: contain; border-radius: 12px; }
+.foto-hoja { position: relative; max-width: 460px; padding: 12px; }
+.foto-marco { width: 100%; aspect-ratio: 4 / 5; max-height: calc(100dvh - 80px); border-radius: 12px; overflow: hidden; background: var(--linea-suave); }
 /* Varias fotos: una debajo de otra, con scroll dentro del popup */
-.foto-lista { display: grid; gap: 10px; max-height: calc(100dvh - 80px); overflow-y: auto; overscroll-behavior: contain; }
 .foto-x { position: absolute; top: 20px; right: 20px; z-index: 2; box-shadow: var(--sombra-sm); background: rgba(255, 255, 255, .92); }
 .op__acc { display: flex; align-items: center; gap: 4px; margin-top: 2px; }
 .op__acc button { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 6px 8px; margin-left: -8px; border-radius: 8px; font-size: 15px; font-weight: 500; color: var(--texto); cursor: pointer; }

@@ -82,7 +82,11 @@ const yaExisten = computed(() => {
   return estado.negocios.filter(n => n.id !== negocio.value.id && normalizar(n.nombre).includes(t))
     .sort((a, b) => resumen(b).total - resumen(a).total).slice(0, 3)
 })
+// Algo que ya existe con exactamente ese nombre: se usa esa página (no se duplica ni se le cambia el ícono)
+const yaCreado = nombre => estado.negocios.find(n => n.id !== recienCreado.value && n.nombre && normalizar(n.nombre) === normalizar(nombre.trim()))
 function crear() {
+  const igual = yaCreado(consulta.value)
+  if (igual) { negocio.value = igual; q.value = ''; return }
   const a = analizar(consulta.value)
   const cat = preCat || a.categoria || categoriaPorId.vida
   const sub = preCat ? (preSub?.id || cat.subcategorias[0].id) : (a.sub?.id || cat.subcategorias[0].id)
@@ -209,6 +213,9 @@ const publicado = ref(null)
 function publicar() {
   if (!puedePublicar.value) return
   if (borrador.value) negocio.value.nombre = negocio.value.nombre.trim()
+  // Escribió el nombre de algo que ya existe: la opinión va a esa página, sin crear un duplicado
+  const igual = borrador.value && yaCreado(negocio.value.nombre)
+  if (igual) { quitarCreado(recienCreado.value); recienCreado.value = null; borrador.value = false; negocio.value = igual }
   seGuardo = true
   // Tomamos lo que realmente hay en el campo (en iOS el autocorrector o el dictado pueden no haberlo guardado aún)
   if (campoTxt.value) texto.value = campoTxt.value.value
