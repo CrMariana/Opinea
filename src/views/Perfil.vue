@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, watch, nextTick } from 'vue'
+import { ref, computed, watch, nextTick, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import Icono from '../components/Icono.vue'
 import Nota from '../components/Nota.vue'
@@ -34,15 +34,20 @@ const pestana = ref('opiniones')
 // Sin perfil creado, o con ?config=1 desde la tarjeta de perfil: abrimos directo la configuración
 const ruta = useRoute()
 const configurando = ref(!estado.usuario || ruta.query.config === '1' || ruta.query.verificar === '1')
-// Al configurar: oferta de verificación del perfil por 1 año; al tocarla se muestra el flyer
+// Al configurar: oferta de verificación del perfil por 1 año; al tocarla se abre el flyer en un popup
 const verVerificar = ref(false)
-// «Verificar mi perfil» del pie de página (?verificar=1): abre Configurar con el flyer desplegado y baja hasta él
+const alTeclaVerif = e => { if (e.key === 'Escape') verVerificar.value = false }
+watch(verVerificar, v => {
+  document.documentElement.style.overflow = v ? 'hidden' : ''
+  window[v ? 'addEventListener' : 'removeEventListener']('keydown', alTeclaVerif)
+})
+onUnmounted(() => { document.documentElement.style.overflow = ''; window.removeEventListener('keydown', alTeclaVerif) })
+// «Verificar mi perfil» del pie de página (?verificar=1): abre Configurar con el popup del flyer
 watch(() => ruta.query.verificar, async v => {
   if (v !== '1' || !estado.usuario) return
   configurando.value = true
   verVerificar.value = true
   await nextTick()
-  document.querySelector('.verif')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   router.replace({ path: '/perfil', query: { config: '1' } })
 }, { immediate: true })
 const flyerFalta = ref(false)
@@ -205,20 +210,25 @@ const bonito = t => {
 
     <!-- Verificación del perfil (solo en Configurar perfil) -->
     <div v-if="estado.usuario && configurando" class="verif">
-      <button type="button" class="verif__btn" :aria-expanded="verVerificar" @click="verVerificar = !verVerificar">
+      <button type="button" class="verif__btn" aria-haspopup="dialog" @click="verVerificar = true">
         <Icono nombre="verificado" :tam="22" />
         <span>¿Te gustaría verificar tu perfil por 01 año?</span>
-        <Icono nombre="der" :tam="18" class="verif__flecha" :class="{ abierto: verVerificar }" />
+        <Icono nombre="der" :tam="18" />
       </button>
-      <Transition name="cambio">
-        <div v-if="verVerificar" class="verif__flyer">
-          <template v-if="!flyerFalta">
-            <a v-if="enlaceVerificar" :href="enlaceVerificar" target="_blank" rel="noopener" aria-label="Obtener oferta por WhatsApp"><img :src="FLYER" alt="Verifica tu perfil en Opinea: S/ 25 por 1 año (90% de descuento por lanzamiento)" @error="flyerFalta = true" /></a>
-            <img v-else :src="FLYER" alt="Verifica tu perfil en Opinea: S/ 25 por 1 año (90% de descuento por lanzamiento)" @error="flyerFalta = true" />
-          </template>
-          <p v-else class="verif__vacio">Aquí va el flyer de verificación.</p>
-        </div>
-      </Transition>
+      <Teleport to="body">
+        <Transition name="velo">
+          <div v-if="verVerificar" class="velo" @click.self="verVerificar = false">
+            <div class="verif__pop" role="dialog" aria-modal="true" aria-label="Verifica tu perfil">
+              <button type="button" class="verif__x" aria-label="Cerrar" @click="verVerificar = false"><Icono nombre="cerrar" :tam="16" /></button>
+              <template v-if="!flyerFalta">
+                <a v-if="enlaceVerificar" :href="enlaceVerificar" target="_blank" rel="noopener" aria-label="Obtener oferta por WhatsApp"><img :src="FLYER" alt="Verifica tu perfil en Opinea: S/ 25 por 1 año (90% de descuento por lanzamiento)" @error="flyerFalta = true" /></a>
+                <img v-else :src="FLYER" alt="Verifica tu perfil en Opinea: S/ 25 por 1 año (90% de descuento por lanzamiento)" @error="flyerFalta = true" />
+              </template>
+              <p v-else class="verif__vacio">Aquí va el flyer de verificación.</p>
+            </div>
+          </div>
+        </Transition>
+      </Teleport>
     </div>
 
     <!-- Solo cuando se lo ganó (5 opiniones por semana en promedio); si no, no aparece nada -->
@@ -335,10 +345,9 @@ const bonito = t => {
 .verif { margin-bottom: 18px; }
 .verif__btn { width: 100%; display: flex; align-items: center; gap: 12px; padding: 16px 18px; border: 1px solid var(--primario-200); border-radius: 18px; background: var(--primario-50); color: var(--primario-700); font-size: 15.5px; font-weight: 700; text-align: left; cursor: pointer; }
 .verif__btn span { flex: 1; }
-.verif__flecha { transition: transform .2s; }
-.verif__flecha.abierto { transform: rotate(90deg); }
-.verif__flyer { margin-top: 12px; }
-.verif__flyer img { display: block; width: 100%; border-radius: 18px; box-shadow: var(--sombra-md); }
+.verif__pop { position: relative; width: min(400px, 100%); max-height: calc(100dvh - 40px); overflow-y: auto; border-radius: 20px; background: #fff; box-shadow: var(--sombra-lg); }
+.verif__pop img { display: block; width: 100%; height: auto; }
+.verif__x { position: absolute; top: 10px; right: 10px; z-index: 1; width: 34px; height: 34px; border: 0; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .92); box-shadow: var(--sombra-sm); color: var(--tinta); cursor: pointer; }
 .verif__vacio { padding: 40px 18px; border: 1px dashed var(--linea); border-radius: 18px; text-align: center; color: var(--suave); }
 .perfil { padding-top: 26px; padding-bottom: 40px; max-width: 900px; }
 .cab { display: flex; align-items: center; gap: 20px; margin-bottom: 26px; position: relative; padding: 4px 0; }
