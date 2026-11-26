@@ -4,10 +4,10 @@ import { onMounted, onUnmounted } from 'vue'
 import Icono from './Icono.vue'
 import { avisar } from '../store.js'
 
-const props = defineProps({ nombre: { type: String, required: true } })
+const props = defineProps({ usuario: { type: String, required: true } })
 const emit = defineEmits(['cerrar'])
 
-const enlace = `${location.origin}/persona/${encodeURIComponent(props.nombre)}`
+const enlace = `${location.origin}/@${props.usuario}`
 const texto = `Mira mis opiniones en Opinea`
 const u = encodeURIComponent(enlace), t = encodeURIComponent(texto)
 const redes = [

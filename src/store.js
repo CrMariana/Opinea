@@ -71,12 +71,54 @@ watch(estado, val => {
   try { localStorage.setItem(CLAVE, JSON.stringify(val)) } catch { /* sin espacio o modo privado */ }
 }, { deep: true })
 
+// ---------- @usuario ----------
+// Cada persona se identifica por su @usuario (único), no por su nombre: dos «Luis Gutiérrez» son perfiles distintos.
+// Reglas: 3 a 20 caracteres, solo minúsculas, números, punto y guion bajo.
+// Hasta tener backend, «único» se revisa contra los perfiles que la app conoce (los de ejemplo); con backend será contra todos.
+export const USUARIO_MIN = 3, USUARIO_MAX = 20
+export const USUARIO_RE = /^[a-z0-9._]{3,20}$/
+export const aUsuario = t => (t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9._]/g, '').slice(0, USUARIO_MAX)
+// @usuario del autor de una opinión o comentario (los de ejemplo lo derivan de su nombre)
+export const usuarioDe = r => r.propia || r.propio ? estado.usuario?.usuario || '' : r.usuario || aUsuario(r.autor)
+
+// Directorio de personas: @usuario → { usuario, nombre, foto, opiniones }
+export const personas = computed(() => {
+  const m = new Map()
+  for (const n of estado.negocios) for (const r of n.resenas) {
+    if (r.propia) continue
+    const u = usuarioDe(r)
+    if (!u) continue
+    const p = m.get(u) || { usuario: u, nombre: r.autor, foto: '', opiniones: 0 }
+    p.opiniones++
+    m.set(u, p)
+  }
+  const yo = estado.usuario
+  if (yo?.usuario) m.set(yo.usuario, { usuario: yo.usuario, nombre: [yo.nombre, yo.apellido].filter(Boolean).join(' '), foto: yo.foto || '', opiniones: estado.negocios.reduce((t, n) => t + n.resenas.filter(r => r.propia).length, 0), yo: true })
+  return m
+})
+export const personaPorUsuario = u => personas.value.get((u || '').toLowerCase()) || null
+
+// ¿Está libre? (mi propio @usuario actual cuenta como libre para mí)
+export function usuarioLibre(u) {
+  const p = personas.value.get(u)
+  return !p || p.yo
+}
+// Sugerencia a partir del nombre: «David Cruz» → davidcruz; si está tomado, davidcruz2, davidcruz3…
+export function sugerirUsuario(nombre, apellido = '') {
+  let base = aUsuario(`${nombre}${apellido}`) || 'opinador'
+  if (base.length < USUARIO_MIN) base = (base + 'opinea').slice(0, USUARIO_MAX)
+  if (usuarioLibre(base)) return base
+  for (let i = 2; ; i++) { const c = base.slice(0, USUARIO_MAX - String(i).length) + i; if (usuarioLibre(c)) return c }
+}
+// Perfiles creados antes del @usuario: se les asigna uno automáticamente (lo pueden cambiar en Configurar perfil)
+if (estado.usuario && !estado.usuario.usuario) estado.usuario.usuario = sugerirUsuario(estado.usuario.nombre, estado.usuario.apellido)
+
 // ---------- Cálculos ----------
 // Nota de un lugar o tema: UNA PERSONA = UN VOTO.
 // Si alguien opinó varias veces del mismo lugar (aunque sean 10 000 veces), se promedian sus notas y eso cuenta
 // como una sola opinión: no sube el conteo, ni el promedio, ni el puesto en Tendencias o en el buscador.
 // `total` = personas distintas que opinaron; `opiniones` = todas las publicadas; `conteo` reparte los votos de 1 a 5.
-export const personaDe = r => r.propia ? 'yo' : 'de:' + r.autor // «de:» evita confundir a alguien llamado «yo» conmigo
+export const personaDe = r => r.propia ? 'yo' : '@' + usuarioDe(r) // «@» evita confundir a alguien llamado «yo» conmigo
 export function resumen(n) {
   const resenas = n.resenas || []
   const porPersona = new Map()
@@ -117,17 +159,44 @@ export function ciudadMasCercana(lat, lng) {
 }
 
 // ---------- Ubicación ----------
-export function pedirUbicacion() {
+// Coordenadas → departamento, provincia y distrito (OpenStreetMap / Nominatim, gratis, sin clave).
+// Solo se envían las coordenadas, una vez por consulta; nunca se publican. Si falla, se usa la ciudad más cercana.
+const sinTildes = t => (t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
+export async function lugarDeCoords(lat, lng) {
+  const ctl = new AbortController()
+  const corte = setTimeout(() => ctl.abort(), 7000)
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=14&accept-language=es`, { signal: ctl.signal })
+    if (!r.ok) return null
+    const a = (await r.json())?.address
+    if (!a || a.country_code !== 'pe') return null
+    const dep = sinTildes(a.state)
+    const d = DEPARTAMENTOS.find(x => sinTildes(x.nombre) === dep) || DEPARTAMENTOS.find(x => dep.includes(sinTildes(x.nombre)))
+    if (!d) return null
+    // Distrito: el de nuestra lista que coincida (ciudad, pueblo, barrio…); si no está en la lista, el que diga el mapa
+    const candidatos = [a.city, a.town, a.village, a.municipality, a.suburb, a.city_district, a.county].filter(Boolean)
+    const enLista = candidatos.map(c => d.distritos.find(di => sinTildes(di) === sinTildes(c))).find(Boolean)
+    const distrito = enLista || a.city || a.town || a.village || a.municipality || ''
+    const provincia = a.region || a.county || ''
+    return { departamento: d.nombre, provincia, distrito, ciudad: d.ciudad, etiqueta: distrito ? `${distrito}, ${d.nombre}` : d.nombre }
+  } catch { return null } finally { clearTimeout(corte) }
+}
+
+// Pide la ubicación al navegador y la traduce a distrito/provincia/departamento.
+// `silencioso`: al abrir la app con el permiso ya dado, se actualiza sin molestar (si falla, se deja la anterior)
+export function pedirUbicacion({ silencioso = false } = {}) {
   return new Promise(resolve => {
-    if (!('geolocation' in navigator)) { estado.permisoUbicacion = 'denegado'; return resolve(false) }
+    if (!('geolocation' in navigator)) { if (!silencioso) estado.permisoUbicacion = 'denegado'; return resolve(false) }
     navigator.geolocation.getCurrentPosition(
-      p => {
+      async p => {
         const { latitude: lat, longitude: lng } = p.coords
-        estado.ubicacion = { lat, lng, ciudad: ciudadMasCercana(lat, lng), precisa: true }
+        const lugar = await lugarDeCoords(lat, lng)
+        if (lugar) estado.ubicacion = { lat, lng, ciudad: lugar.ciudad, distrito: lugar.distrito, provincia: lugar.provincia, departamento: lugar.departamento, etiqueta: lugar.etiqueta, precisa: true }
+        else if (!silencioso || !estado.ubicacion) estado.ubicacion = { lat, lng, ciudad: ciudadMasCercana(lat, lng), precisa: true }
         estado.permisoUbicacion = 'concedido'
         resolve(true)
       },
-      () => { estado.permisoUbicacion = 'denegado'; resolve(false) },
+      () => { if (!silencioso) estado.permisoUbicacion = 'denegado'; resolve(false) },
       { enableHighAccuracy: false, timeout: 12000, maximumAge: 10 * 60 * 1000 }
     )
   })

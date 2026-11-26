@@ -2,8 +2,8 @@
 import { ref, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Icono from './Icono.vue'
-import { sugerir } from '../lib/buscar.js'
-import { estado, registrarBusqueda, ciudadActual } from '../store.js'
+import { sugerir, normalizar } from '../lib/buscar.js'
+import { estado, registrarBusqueda, ciudadActual, personas, aUsuario } from '../store.js'
 
 const props = defineProps({ inicial: { type: String, default: '' }, grande: Boolean, placeholder: { type: String, default: 'Busca un tema o lugar…' } })
 const router = useRouter()
@@ -13,9 +13,21 @@ const activo = ref(-1)
 watch(() => props.inicial, v => (q.value = v))
 
 const sug = computed(() => sugerir(estado.negocios, q.value, estado.recientes))
+// Personas por nombre o @usuario (con «@» al inicio solo personas)
+const conArroba = computed(() => q.value.trim().startsWith('@'))
+const gente = computed(() => {
+  const t = normalizar(q.value.trim().replace(/^@+/, '')), h = aUsuario(t)
+  if (t.length < 2 && !(conArroba.value && h)) return []
+  return [...personas.value.values()]
+    .filter(p => p.usuario.startsWith(h) || (!conArroba.value && (' ' + normalizar(p.nombre)).includes(' ' + t)))
+    .sort((a, b) => (b.usuario === h) - (a.usuario === h) || b.opiniones - a.opiniones)
+    .slice(0, conArroba.value ? 6 : 3)
+})
 // Lista plana para navegar con flechas
 const items = computed(() => {
   const out = []
+  gente.value.forEach(p => out.push({ tipo: 'persona', p, ir: () => { cerrar(); q.value = ''; router.push(p.yo ? '/perfil' : `/@${p.usuario}`) } }))
+  if (conArroba.value) return out
   sug.value.recientes.forEach(t => out.push({ tipo: 'reciente', texto: t, ir: () => buscar(t) }))
   sug.value.rubros.forEach(r => out.push({
     tipo: 'rubro', r,
@@ -43,7 +55,7 @@ function cerrar() { abierto.value = false; activo.value = -1 }
 function tecla(e) {
   if (e.key === 'ArrowDown') { e.preventDefault(); activo.value = Math.min(items.value.length - 1, activo.value + 1) }
   else if (e.key === 'ArrowUp') { e.preventDefault(); activo.value = Math.max(-1, activo.value - 1) }
-  else if (e.key === 'Enter') { e.preventDefault(); activo.value >= 0 ? items.value[activo.value].ir() : buscar() }
+  else if (e.key === 'Enter') { e.preventDefault(); activo.value >= 0 ? items.value[activo.value].ir() : conArroba.value && items.value.length ? items.value[0].ir() : buscar() }
   else if (e.key === 'Escape') cerrar()
 }
 const ciudadTxt = computed(() => ciudadActual.value)
@@ -62,9 +74,14 @@ const ciudadTxt = computed(() => ciudadActual.value)
       <p v-if="sug.recientes.length" class="bus__grupo">Búsquedas recientes</p>
       <template v-for="(it, i) in items" :key="i">
         <p v-if="it.tipo === 'rubro' && (i === 0 || items[i - 1].tipo !== 'rubro')" class="bus__grupo">{{ q ? 'Temas' : 'Explora' }}</p>
+        <p v-if="it.tipo === 'persona' && i === 0" class="bus__grupo">Personas</p>
         <p v-if="it.tipo === 'negocio' && (i === 0 || items[i - 1].tipo !== 'negocio')" class="bus__grupo">Negocios</p>
         <button type="button" class="bus__item" :class="{ activo: i === activo }" role="option" tabindex="-1" @mousedown.prevent @click="it.ir()">
           <template v-if="it.tipo === 'reciente'"><span class="bus__ic"><Icono nombre="reloj" :tam="16" /></span>{{ it.texto }}</template>
+          <template v-else-if="it.tipo === 'persona'">
+            <span class="bus__ic bus__ic--av"><img v-if="it.p.foto" :src="it.p.foto" alt="" /><template v-else>{{ it.p.nombre.split(' ').filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase() }}</template></span>
+            <span>{{ it.p.nombre }}<small> · @{{ it.p.usuario }}</small></span>
+          </template>
           <template v-else-if="it.tipo === 'rubro'">
             <span class="bus__ic" :style="{ color: it.r.categoria.color, background: it.r.categoria.color + '18' }"><Icono :nombre="it.r.categoria.icono" :tam="16" /></span>
             <span v-if="it.r.sub">{{ it.r.sub.nombre }}<small> en {{ it.r.categoria.nombre }}{{ it.r.ciudad ? ' · ' + it.r.ciudad : '' }}</small></span>
@@ -96,6 +113,8 @@ const ciudadTxt = computed(() => ciudadActual.value)
 .bus__item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 0; background: transparent; border-radius: 10px; text-align: left; cursor: pointer; font-size: 15px; color: var(--tinta); }
 .bus__item small { color: var(--suave); font-weight: 500; }
 .bus__item:hover, .bus__item.activo { background: var(--primario-50); }
+.bus__ic--av { border-radius: 50% !important; overflow: hidden; background: var(--degradado) !important; color: #fff !important; font-size: 12px; font-weight: 700; }
+.bus__ic--av img { width: 100%; height: 100%; object-fit: cover; }
 .bus__ic { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 9px; background: var(--fondo); color: var(--suave); }
 .bus__pie { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--suave); padding: 10px 10px 6px; border-top: 1px solid var(--linea); margin-top: 6px; }
 @media (max-width: 640px) {

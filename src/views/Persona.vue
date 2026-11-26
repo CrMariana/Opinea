@@ -1,32 +1,44 @@
 <script setup>
-// Perfil público de otra persona: nombre, cifras, sus opiniones visibles y lo que compartió (pestaña Compartidos)
+// Perfil público de una persona, por su @usuario: nombre, @usuario, cifras, sus opiniones visibles y lo que compartió
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import Icono from '../components/Icono.vue'
 import TarjetaOpinion from '../components/TarjetaOpinion.vue'
-import { estado, compartidosDe, buscarOpinion } from '../store.js'
+import { estado, compartidosDe, buscarOpinion, usuarioDe, personaPorUsuario } from '../store.js'
 
-const props = defineProps({ nombre: String })
+const props = defineProps({ usuario: String })
 const router = useRouter()
+const u = computed(() => (props.usuario || '').toLowerCase())
+const persona = computed(() => personaPorUsuario(u.value))
 // Mi propio enlace (el que comparto): se ve como me ven los demás
-const soyYo = computed(() => !!estado.usuario && props.nombre === estado.usuario.nombre)
+const soyYo = computed(() => !!estado.usuario?.usuario && u.value === estado.usuario.usuario)
+const nombre = computed(() => soyYo.value ? [estado.usuario.nombre, estado.usuario.apellido].filter(Boolean).join(' ') : persona.value?.nombre || '')
 const opiniones = computed(() => estado.negocios
-  .flatMap(n => n.resenas.filter(r => (soyYo.value ? r.propia : r.autor === props.nombre && !r.propia) && r.enPerfil !== false).map(r => ({ r, n })))
+  .flatMap(n => n.resenas.filter(r => (soyYo.value ? r.propia : !r.propia && usuarioDe(r) === u.value) && r.enPerfil !== false).map(r => ({ r, n })))
   .sort((a, b) => b.r.fecha.localeCompare(a.r.fecha)))
 const promedio = computed(() => opiniones.value.length ? (opiniones.value.reduce((s, x) => s + x.r.estrellas, 0) / opiniones.value.length).toFixed(1) : '–')
-const iniciales = computed(() => (props.nombre || '?').split(' ').filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase())
+const iniciales = computed(() => (nombre.value || '?').split(' ').filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase())
 const tab = ref('opiniones')
-const compartidos = computed(() => soyYo.value ? [...estado.compartidos].reverse().map(buscarOpinion).filter(Boolean) : compartidosDe(props.nombre))
+const compartidos = computed(() => soyYo.value ? [...estado.compartidos].reverse().map(buscarOpinion).filter(Boolean) : compartidosDe(nombre.value))
 function volver() { window.history.length > 1 ? router.back() : router.push('/') }
 </script>
 
 <template>
   <div class="persona contenedor">
     <button class="volver" @click="volver"><Icono nombre="izq" :tam="22" /> Volver</button>
+    <!-- @usuario que no existe -->
+    <div v-if="!persona && !soyYo" class="no-existe">
+      <Icono nombre="usuario" :tam="34" />
+      <h1>Este perfil no existe</h1>
+      <p>No encontramos a <b>@{{ u }}</b>. Revisa que el @usuario esté bien escrito.</p>
+      <RouterLink to="/" class="btn btn-primario">Ir al inicio</RouterLink>
+    </div>
+    <template v-else>
     <section class="cab">
       <span class="av"><img v-if="soyYo && estado.usuario.foto" :src="estado.usuario.foto" alt="" /><template v-else>{{ iniciales }}</template></span>
       <div class="quien">
-        <h1>{{ soyYo ? [estado.usuario.nombre, estado.usuario.apellido].filter(Boolean).join(' ') : nombre }}</h1>
+        <h1>{{ nombre }}</h1>
+        <p class="arroba">@{{ u }}</p>
         <p v-if="soyYo && estado.usuario.bio" class="bio">{{ estado.usuario.bio }}</p>
         <div class="cifras">
           <div class="cifra"><span class="cifra__v"><Icono nombre="chat" :tam="22" /> {{ opiniones.length }}</span><small>Opiniones</small></div>
@@ -52,6 +64,7 @@ function volver() { window.history.length > 1 ? router.back() : router.push('/')
       </div>
       <p v-else class="vacio">Esta persona aún no ha compartido opiniones.</p>
     </template>
+    </template>
   </div>
 </template>
 
@@ -63,6 +76,10 @@ function volver() { window.history.length > 1 ? router.back() : router.push('/')
 .quien { flex: 1; min-width: 0; }
 .av { overflow: hidden; }
 .av img { width: 100%; height: 100%; object-fit: cover; }
+.arroba { color: var(--suave); font-size: 14.5px; margin-top: 2px; overflow-wrap: anywhere; }
+.no-existe { display: grid; justify-items: center; gap: 10px; text-align: center; padding: 50px 16px; color: var(--suave); }
+.no-existe h1 { font-size: 21px; font-weight: 800; color: var(--tinta); }
+.no-existe .btn { margin-top: 6px; }
 .bio { color: var(--suave); margin-top: 4px; overflow-wrap: anywhere; }
 .quien h1 { font-size: 22px; font-weight: 800; line-height: 1.2; overflow-wrap: break-word; }
 .cifras { display: flex; align-items: center; gap: 22px; margin-top: 12px; }

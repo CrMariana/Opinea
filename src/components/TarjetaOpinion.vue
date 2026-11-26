@@ -12,7 +12,7 @@ import ListaMenciones from './ListaMenciones.vue'
 import { usarMenciones } from '../lib/menciones.js'
 import CompartirOpinion from './CompartirOpinion.vue'
 import { conPunto, textoReal } from '../lib/texto.js'
-import { estado, alternarMeGusta, alternarGuardado, comentar, avisar, alternarEnPerfil, alternarComentarios, CORTE_VER_MAS, CORTE_POPUP } from '../store.js'
+import { estado, usuarioDe, alternarMeGusta, alternarGuardado, comentar, avisar, alternarEnPerfil, alternarComentarios, CORTE_VER_MAS, CORTE_POPUP } from '../store.js'
 
 // compacta: en el carrusel todas las tarjetas miden lo mismo (4 líneas); lo demás se abre con «Ver más»
 const props = defineProps({ opinion: { type: Object, required: true }, sobre: { type: Object, default: null }, compacta: Boolean })
@@ -80,7 +80,7 @@ const misDelLugar = computed(() => (negocio.value?.resenas || []).filter(r => r.
 const miPromedio = computed(() => o.value.propia && misDelLugar.value.length > 1 ? misDelLugar.value.reduce((s, r) => s + r.estrellas, 0) / misDelLugar.value.length : 0)
 // Tocar el nombre lleva al perfil: el mío o el público de esa persona
 const router = useRouter()
-const irAPerfil = () => router.push(o.value.propia ? '/perfil' : `/persona/${encodeURIComponent(o.value.autor)}`)
+const irAPerfil = () => router.push(o.value.propia ? '/perfil' : `/@${usuarioDe(o.value)}`)
 const verCompartir = ref(false)
 const guardada = computed(() => estado.guardados.includes(o.value.id))
 function guardar() { avisar(alternarGuardado(o.value) ? 'Guardada en tu perfil › Guardados' : 'Quitada de Guardados') }

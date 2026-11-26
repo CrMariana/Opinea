@@ -66,7 +66,8 @@ function crearBorrador() {
   const cat = preCat || categoriaPorId.vida
   negocio.value = crearNegocio({
     nombre: '', categoria: cat.id, sub: preSub?.id || cat.subcategorias[0].id,
-    ciudad: estado.permisoUbicacion === 'concedido' ? estado.ubicacion?.ciudad || '' : '', distrito: ''
+    ciudad: estado.permisoUbicacion === 'concedido' ? estado.ubicacion?.ciudad || '' : '',
+    distrito: estado.permisoUbicacion === 'concedido' ? estado.ubicacion?.distrito || '' : ''
   })
   // Sin categoría de antemano: «Buscar categoría» hasta que elija una
   negocio.value.categoriaElegida = !!preCat
@@ -92,7 +93,8 @@ function crear() {
   negocio.value = crearNegocio({
     nombre: consulta.value, categoria: cat.id, sub,
     // Solo se completa sola si dio permiso de ubicación (o si el nombre trae la ciudad); si no, «Buscar ubicación»
-    ciudad: a.ciudad || (estado.permisoUbicacion === 'concedido' ? estado.ubicacion?.ciudad || '' : ''), distrito: ''
+    ciudad: a.ciudad || (estado.permisoUbicacion === 'concedido' ? estado.ubicacion?.ciudad || '' : ''),
+    distrito: !a.ciudad && estado.permisoUbicacion === 'concedido' ? estado.ubicacion?.distrito || '' : ''
   })
   // Lo nuevo empieza con «Buscar categoría» (sin sugerencia), salvo que ya venga elegida desde el inicio
   negocio.value.categoriaElegida = preCat ? true : false

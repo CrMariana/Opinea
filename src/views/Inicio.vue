@@ -6,7 +6,7 @@ import Icono from '../components/Icono.vue'
 import Nota from '../components/Nota.vue'
 import { TENDENCIAS } from '../data/tendencias.js'
 import { useRouter } from 'vue-router'
-import { estado, resumen, abrirCalificar, negocioPorId, ciudadActual, distritoActual, elegirUbicacion, avisar } from '../store.js'
+import { estado, resumen, abrirCalificar, negocioPorId, ciudadActual, distritoActual, elegirUbicacion, avisar, personas, aUsuario } from '../store.js'
 import { DEPARTAMENTOS } from '../data/ubicaciones.js'
 import { categoriaPorId, CATEGORIAS } from '../data/categorias.js'
 import { normalizar } from '../lib/buscar.js'
@@ -51,6 +51,22 @@ const ubicacionesSug = computed(() => {
     .sort((a, b) => (normalizar(b.nombre) === t) - (normalizar(a.nombre) === t) || (b.sub === 'Departamento') - (a.sub === 'Departamento'))
     .slice(0, 3)
 })
+// Personas: por nombre («David») o por @usuario («@davidcruz»). Con «@» al inicio solo se buscan personas
+const buscaArroba = computed(() => consulta.value.startsWith('@'))
+const personasSug = computed(() => {
+  const t = normalizar(consulta.value.replace(/^@+/, '')), h = aUsuario(t)
+  if (t.length < 2 && !(buscaArroba.value && h)) return []
+  return [...personas.value.values()]
+    .filter(p => p.usuario.startsWith(h) || (!buscaArroba.value && empiezaPalabra(p.nombre, t)))
+    .sort((a, b) => (b.usuario === h) - (a.usuario === h) || b.opiniones - a.opiniones)
+    .slice(0, buscaArroba.value ? 6 : 3)
+})
+const inicialesDe = t => (t || '?').split(' ').filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase()
+function irAPersona(p) {
+  q.value = ''
+  document.activeElement?.blur?.()
+  router.push(p.yo ? '/perfil' : `/@${p.usuario}`)
+}
 function irAUbicacion(u) {
   elegirUbicacion({ ciudad: u.ciudad, distrito: u.distrito, etiqueta: u.etiqueta })
   avisar(`Mostrando lo más opinado en ${u.etiqueta}`)
@@ -128,8 +144,11 @@ function limpiar() { q.value = '' }
 function alEnter() {
   const t = normalizar(consulta.value)
   const p = porNombre.value.find(n => normalizar(n.nombre) === t), u = ubicacionesSug.value.find(x => normalizar(x.nombre) === t)
-  if (p) irAPagina(p)
-  else if (u) irAUbicacion(u)
+  const per = personasSug.value.find(x => x.usuario === aUsuario(consulta.value) || normalizar(x.nombre) === t)
+  if (buscaArroba.value && per) irAPersona(per)
+  else if (p && !buscaArroba.value) irAPagina(p)
+  else if (u && !buscaArroba.value) irAUbicacion(u)
+  else if (per) irAPersona(per)
   else document.activeElement?.blur?.()
 }
 
@@ -157,6 +176,15 @@ const mostrar = computed(() => ciudadActual.value
           <!-- Sugerencias: lista compacta con su propio scroll, para que se siga viendo lo de abajo -->
           <Transition name="desp">
           <div v-if="enfocado && buscando && !catFiltro" class="op-res">
+            <template v-if="personasSug.length">
+              <p class="op-res__tit">Personas</p>
+              <button v-for="p in personasSug" :key="p.usuario" type="button" class="op-res__item" @mousedown.prevent @click="irAPersona(p)">
+                <span class="op-res__av"><img v-if="p.foto" :src="p.foto" alt="" /><template v-else>{{ inicialesDe(p.nombre) }}</template></span>
+                <span class="op-res__t"><strong>{{ p.nombre }}</strong><small>@{{ p.usuario }} · {{ p.opiniones }} {{ p.opiniones === 1 ? 'opinión' : 'opiniones' }}</small></span>
+              </button>
+            </template>
+            <p v-if="buscaArroba && !personasSug.length" class="op-res__nada">No encontramos a {{ consulta }}</p>
+            <template v-if="!buscaArroba">
             <template v-if="categoriasSug.length">
               <p class="op-res__tit">Categorías</p>
               <button v-for="o in categoriasSug" :key="o.key" type="button" class="op-res__item op-res__item--cat" @mousedown.prevent @click="verCategoria(o)">
@@ -182,6 +210,7 @@ const mostrar = computed(() => ciudadActual.value
             <button v-if="!existeIgual" type="button" class="op-res__item op-res__crear" @mousedown.prevent @click="opinarNuevo">
               <Icono nombre="mas" :tam="18" /> <span>Crear “{{ consulta }}”</span> <Icono nombre="flecha" :tam="18" class="op-res__flecha" />
             </button>
+            </template>
           </div>
           </Transition>
         </div>
@@ -275,6 +304,9 @@ const mostrar = computed(() => ciudadActual.value
 .op-res__item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 0; border-radius: 10px; background: none; font: inherit; text-align: left; cursor: pointer; color: var(--suave); }
 .op-res__item:hover { background: var(--primario-50); }
 .op-res__item--cat { background: var(--fondo); margin-bottom: 2px; }
+.op-res__av { flex: none; width: 32px; height: 32px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: var(--degradado); color: #fff; font-size: 12.5px; font-weight: 700; }
+.op-res__av img { width: 100%; height: 100%; object-fit: cover; }
+.op-res__nada { margin: 4px 10px 6px; font-size: 14px; color: var(--suave); }
 .op-res__ub { flex: none; display: grid; color: var(--primario); }
 .op-res__item--cat strong { color: var(--primario-700) !important; }
 .op-res__t { flex: 1; min-width: 0; display: grid; }

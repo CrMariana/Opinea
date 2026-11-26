@@ -9,7 +9,7 @@ import Politicas from './components/Politicas.vue'
 import InstalarApp from './components/InstalarApp.vue'
 import ModalCalificar from './components/ModalCalificar.vue'
 import InfoOpinea from './components/InfoOpinea.vue'
-import { estado, aviso, ciudadActual, etiquetaUbicacion, modalCalificar, politicasAceptadas, avisar } from './store.js'
+import { estado, pedirUbicacion, aviso, ciudadActual, etiquetaUbicacion, modalCalificar, politicasAceptadas, avisar } from './store.js'
 
 const route = useRoute()
 const router = useRouter()
@@ -51,6 +51,8 @@ const alAbrirUbicacion = () => (verSelector.value = true)
 onMounted(() => {
   // Primera visita: invitamos a activar la ubicación a los 1,2 s
   if (estado.permisoUbicacion === 'pendiente') setTimeout(() => (verUbicacion.value = true), 1200)
+  // Permiso ya dado y ubicación por GPS (no elegida a mano): al abrir se actualiza el distrito por si te moviste
+  else if (estado.permisoUbicacion === 'concedido' && estado.ubicacion?.precisa) pedirUbicacion({ silencioso: true })
   window.addEventListener('scroll', alDesplazar, { passive: true })
   window.addEventListener('abrir-ubicacion', alAbrirUbicacion)
 })

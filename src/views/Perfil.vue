@@ -14,7 +14,7 @@ import Carrusel from '../components/Carrusel.vue'
 import TarjetaOpinion from '../components/TarjetaOpinion.vue'
 import CompartirPerfil from '../components/CompartirPerfil.vue'
 import { categoriaPorId, tipoDe, iconoDe } from '../data/categorias.js'
-import { estado, buscarOpinion, misResenas, negocioPorId, alternarEnPerfil, alternarComentarios, avisar } from '../store.js'
+import { estado, USUARIO_RE, USUARIO_MAX, aUsuario, usuarioLibre, sugerirUsuario, buscarOpinion, misResenas, negocioPorId, alternarEnPerfil, alternarComentarios, avisar } from '../store.js'
 import { conPunto, textoReal } from '../lib/texto.js'
 
 // Menú (⋯) y «Ver más» de cada publicación
@@ -52,6 +52,18 @@ const WA_VERIFICAR = ''
 const enlaceVerificar = computed(() => WA_VERIFICAR ? `https://wa.me/${WA_VERIFICAR}?text=${encodeURIComponent(`Hola, quiero verificar mi perfil de Opinea por 1 año (S/ 25). Mi nombre: ${[estado.usuario?.nombre, estado.usuario?.apellido].filter(Boolean).join(' ')}`)}` : '')
 const nombre = ref(estado.usuario?.nombre || '')
 const apellido = ref(estado.usuario?.apellido || '')
+// @usuario: único, 3–20 caracteres (minúsculas, números, punto y guion bajo). Mientras no lo toques, se sugiere solo con tu nombre
+const usuario = ref(estado.usuario?.usuario || '')
+const usuarioTocado = ref(!!estado.usuario?.usuario)
+watch([nombre, apellido], () => { if (!usuarioTocado.value && nombre.value.trim()) usuario.value = sugerirUsuario(nombre.value, apellido.value) })
+function alEscribirUsuario(e) { usuarioTocado.value = true; usuario.value = aUsuario(e.target.value.replace(/^@+/, '')); e.target.value = usuario.value }
+const errorUsuario = computed(() => {
+  const u = usuario.value
+  if (!u) return ''
+  if (!USUARIO_RE.test(u)) return 'Mínimo 3 caracteres'
+  if (!usuarioLibre(u)) return `@${u} ya está en uso. Prueba con otro`
+  return ''
+})
 const nacimiento = ref(estado.usuario?.nacimiento || '')
 const bio = ref(estado.usuario?.bio || '')
 const foto = ref(estado.usuario?.foto || '')
@@ -111,9 +123,11 @@ function fotoRecortada(dataUrl) {
 
 function guardar() {
   if (!nombre.value.trim()) return avisar('Escribe tu nombre')
+  if (!usuario.value) usuario.value = sugerirUsuario(nombre.value, apellido.value)
+  if (errorUsuario.value) return avisar(errorUsuario.value)
   estado.usuario = {
     ...(estado.usuario || {}),
-    nombre: nombre.value.trim(), apellido: apellido.value.trim(), nacimiento: nacimiento.value,
+    nombre: nombre.value.trim(), apellido: apellido.value.trim(), usuario: usuario.value, nacimiento: nacimiento.value,
     bio: limpiarBio(bio.value.trim()), foto: foto.value
   }
   configurando.value = false
@@ -138,6 +152,7 @@ const bonito = t => {
       <span v-if="!configurando" class="av"><img v-if="estado.usuario?.foto" :src="estado.usuario.foto" alt="Foto de perfil" /><template v-else>{{ inicial }}</template></span>
       <div v-if="estado.usuario && !configurando" class="quien">
         <h1>{{ [bonito(estado.usuario.nombre), bonito(estado.usuario.apellido)].filter(Boolean).join(' ') }}</h1>
+        <p v-if="estado.usuario.usuario" class="arroba">@{{ estado.usuario.usuario }}</p>
         <p v-if="estado.usuario.bio" class="bio">{{ estado.usuario.bio }}</p>
         <div class="cifras">
           <div class="cifra"><span class="cifra__v"><Icono nombre="chat" :tam="22" /> {{ mias.length }}</span><small>Opiniones</small></div>
@@ -165,6 +180,13 @@ const bonito = t => {
             <input v-model="apellido" class="input" placeholder="Tu apellido" />
           </label>
         </div>
+        <label class="etq">Usuario
+          <span class="arroba-campo" :class="{ mal: errorUsuario }">
+            <span aria-hidden="true">@</span>
+            <input :value="usuario" class="input" placeholder="tuusuario" autocapitalize="none" autocomplete="username" spellcheck="false" :maxlength="USUARIO_MAX" @input="alEscribirUsuario" />
+          </span>
+        </label>
+        <small class="ayuda ayuda--izq" :class="{ 'ayuda--mal': errorUsuario }">{{ errorUsuario || (usuario ? `Tu perfil: opinea.app/@${usuario}` : 'Solo minúsculas, números, punto y guion bajo') }}</small>
         <div class="etq">Fecha de nacimiento
           <SelectorFecha v-model="nacimiento" :max="new Date().toISOString().slice(0, 10)" placeholder="Elige tu fecha" aria="Fecha de nacimiento" />
         </div>
@@ -303,7 +325,7 @@ const bonito = t => {
     </div>
     </template>
 
-    <CompartirPerfil v-if="compartiendoPerfil" :nombre="estado.usuario.nombre" @cerrar="compartiendoPerfil = false" />
+    <CompartirPerfil v-if="compartiendoPerfil" :usuario="estado.usuario.usuario" @cerrar="compartiendoPerfil = false" />
     <CompartirOpinion v-if="compartiendo" :opinion="compartiendo.o" :negocio="compartiendo.n" @cerrar="compartiendo = null" />
   </div>
 </template>
@@ -373,6 +395,14 @@ const bonito = t => {
 .sr { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .nombre textarea { resize: none; }
 .ayuda { color: var(--suave); font-size: 12.5px; justify-self: end; }
+.ayuda--izq { justify-self: start; margin-top: -6px; overflow-wrap: anywhere; }
+.ayuda--mal { color: #c62828; }
+/* Campo @usuario: la arroba fija dentro del campo */
+.arroba-campo { position: relative; display: block; }
+.arroba-campo > span { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--suave); font-weight: 600; pointer-events: none; }
+.arroba-campo .input { padding-left: 32px; }
+.arroba-campo.mal .input { border-color: #e57373; }
+.arroba { color: var(--suave); font-size: 14.5px; margin-top: 2px; overflow-wrap: anywhere; }
 .fila { display: flex; gap: 8px; margin-top: 4px; justify-content: flex-end; }
 .fila .input { flex: 1; }
 .lista { display: grid; gap: 10px; }
