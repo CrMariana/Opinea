@@ -161,8 +161,7 @@ const bonito = t => {
         </div>
       </div>
       <form v-else class="nombre" @submit.prevent="guardar">
-        <h1>{{ estado.usuario ? 'Configurar perfil' : 'Crea tu perfil' }}</h1>
-        <p v-if="!estado.usuario">Así firmaremos tus opiniones.</p>
+        <h1>Configurar perfil</h1>
         <label class="foto-cambiar">
           <span class="foto-cambiar__av"><img v-if="foto" :src="foto" alt="" /><template v-else>{{ (nombre || '?')[0].toUpperCase() }}</template></span>
           <span class="foto-cambiar__txt">

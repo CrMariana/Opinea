@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, onUnmounted, computed } from 'vue'
+import { ref, onMounted, onUnmounted, computed, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Icono from './components/Icono.vue'
 import Buscador from './components/Buscador.vue'
@@ -36,7 +36,17 @@ const enInicio = computed(() => route.name === 'inicio')
 // Barra inferior tipo Facebook: se oculta al bajar y reaparece al subir
 const barraOculta = ref(false)
 let ultimoY = 0
+// Inicio: el logo pequeño de la cabecera aparece solo cuando el logo grande ya quedó debajo de la cabecera
+const logoGrandeOculto = ref(false)
+function revisarLogo() {
+  const el = document.querySelector('.hero__logo'), cab = document.querySelector('header.cab')
+  logoGrandeOculto.value = !!el && !!cab && el.getBoundingClientRect().bottom < cab.getBoundingClientRect().bottom
+}
+watch(() => route.path, () => nextTick(() => setTimeout(revisarLogo, 350)))
+// En el inicio, tocar el logo de la cabecera sube al principio
+function alTocarLogo() { if (enInicio.value) window.scrollTo({ top: 0, behavior: 'smooth' }) }
 function alDesplazar() {
+  revisarLogo()
   const y = window.scrollY
   const dif = y - ultimoY
   if (Math.abs(dif) < 6) return
@@ -74,9 +84,11 @@ const nav = [
   <header class="cab" :class="{ 'cab--inicio': enInicio }">
     <div class="contenedor cab__fila">
       <!-- Celular, dentro de las páginas: logo completo pequeño (en el inicio no aparece) -->
-      <RouterLink v-if="!enInicio" to="/" class="logo logo--movil" aria-label="Opinea, inicio">
-        <img src="/logo.svg" alt="Opinea" class="logo__img logo__icono" width="124" height="28" />
-      </RouterLink>
+      <Transition name="logo-cab">
+        <RouterLink v-if="!enInicio || logoGrandeOculto" to="/" class="logo logo--movil" aria-label="Opinea, inicio" @click="alTocarLogo">
+          <img src="/logo.svg" alt="Opinea" class="logo__img logo__icono" width="124" height="28" />
+        </RouterLink>
+      </Transition>
 
       <div v-if="!enInicio" class="cab__buscar solo-escritorio"><Buscador :inicial="(route.query.q || '')" /></div>
 
@@ -137,6 +149,9 @@ const nav = [
 .logo { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 21px; color: var(--tinta); letter-spacing: -.02em; flex: none; }
 .logo__img { height: 28px; width: auto; }
 .logo__icono { height: 22px; width: auto; }
+/* Inicio: el logo de la cabecera entra con un fundido suave al bajar */
+.logo-cab-enter-active, .logo-cab-leave-active { transition: opacity .2s ease, transform .2s ease; }
+.logo-cab-enter-from, .logo-cab-leave-to { opacity: 0; transform: translateY(-4px); }
 /* Cabecera: sin bordes y todos los íconos y textos en un mismo gris */
 .ubic, .politicas-btn, .perfil-btn { border: 0 !important; background: none !important; box-shadow: none !important; color: var(--suave) !important; }
 .ubic svg, .politicas-btn svg, .perfil-btn svg { color: var(--suave) !important; }

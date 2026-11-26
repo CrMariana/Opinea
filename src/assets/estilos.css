@@ -160,3 +160,8 @@ select.input { cursor: pointer; }
 }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Celular: ningún campo de texto con letra menor a 16 px. Si es menor, el iPhone hace zoom al tocarlo y la pantalla queda agrandada */
+@media (max-width: 860px), (pointer: coarse) {
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]), select, textarea { font-size: 16px !important; }
+}

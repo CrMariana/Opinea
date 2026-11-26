@@ -171,5 +171,11 @@ async function compartir() {
 @media (max-width: 480px) {
   .det__cab { gap: 12px; }
   .det__nota { padding-left: 12px; }
+  /* Celular: la nota grande ocupa menos para que el nombre no se apriete en una columna angosta */
+  .det__nota :deep(.nota--lg strong) { font-size: 32px; }
+  .det__nota :deep(.nota--lg svg) { width: 25px; height: 25px; }
+  .det__info h1 { font-size: 23px; line-height: 1.2; }
+  .det__cat { font-size: 16px; }
+  .det__op, .det__meta { font-size: 15px; }
 }
 </style>

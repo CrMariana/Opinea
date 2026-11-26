@@ -231,6 +231,7 @@ const mostrar = computed(() => ciudadActual.value
               <span class="tend__n">{{ k + 1 }}</span>
               <span class="tend__t">
                 <strong>{{ t.n.nombre }}</strong>
+                <span class="tend__cat">{{ tipoDe(t.n) }}</span>
                 <small><b>{{ resumen(t.n).total.toLocaleString('es-PE') }}</b> {{ resumen(t.n).total === 1 ? 'opinión' : 'opiniones' }}</small>
               </span>
               <Nota :valor="resumen(t.n).promedio" :decimales="1" tam="sm" />
@@ -365,7 +366,9 @@ button.tend__link { width: 100%; border: 0; background: none; font: inherit; tex
 .tend__t { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .tend__t strong { font-size: 15.5px; color: var(--tinta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tend__t small { font-size: 13px; color: var(--suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tend__t b { font-weight: 600; color: var(--primario-700); }
+/* Debajo del título: la categoría en morado y, debajo, las opiniones */
+.tend__cat { font-size: 13.5px; font-weight: 600; color: var(--primario-700); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tend__t b { font-weight: 600; color: var(--texto); }
 
 .carrusel { grid-auto-columns: minmax(290px, 1fr); }
 

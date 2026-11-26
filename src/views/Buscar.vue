@@ -177,7 +177,7 @@ const ciudadesVisibles = computed(() => CIUDADES.filter(c => base.value.lista.so
           </div>
         </div>
 
-        <button class="btn btn-primario btn-bloque" @click="verFiltros = false">Ver {{ ordenados.length }} resultados</button>
+        <button class="btn btn-primario btn-bloque filtros__ver" @click="verFiltros = false">Ver {{ ordenados.length }} resultados</button>
       </aside>
 
       <!-- Resultados -->
@@ -240,6 +240,8 @@ const ciudadesVisibles = computed(() => CIUDADES.filter(c => base.value.lista.so
 @media (min-width: 861px) { .filtros:not(.abierto) { display: none; } }
 .velo { z-index: 105; }
 .filtro__t small { text-transform: none; letter-spacing: 0; font-weight: 500; }
+/* «Ver N resultados» siempre a la vista, aunque los filtros se desplacen por dentro */
+.filtros__ver { position: sticky; bottom: 0; z-index: 1; box-shadow: 0 0 0 8px #fff, 0 -16px 18px 6px #fff; }
 .filtros__cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .filtros__cab h3 { font-size: 18px; }
 .filtro__t { font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--suave); margin-bottom: 8px; }
