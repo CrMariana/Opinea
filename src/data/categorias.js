@@ -332,6 +332,14 @@ export const CATEGORIAS = [
       { id: 'consulta-online', nombre: 'Consulta online', palabras: ['consulta online', 'consulta virtual', 'online', 'virtual', 'videollamada', 'telemedicina', 'medico online', 'abogado online', 'psicologo online', 'asesoria online'] }
     ],
     aspectos: [], fotos: []
+  },
+  // ---------- OTROS: cuando no encuentra su categoría ----------
+  {
+    id: 'otros', tipo: 'lugar', nombre: 'Otros', icono: 'otros', color: '#6114f0',
+    lema: 'Lo que no está en ninguna categoría',
+    palabras: ['otros', 'otro', 'otra', 'varios', 'ninguna'],
+    subcategorias: [{ id: 'otros', nombre: 'Otros', palabras: ['otros', 'otro'] }],
+    aspectos: [], fotos: []
   }
 ]
 
@@ -345,7 +353,7 @@ export const ATRIBUTOS = {
 
 export const CIUDADES = ['Lima', 'Cusco', 'Arequipa', 'Trujillo', 'Piura', 'Máncora', 'Paracas', 'Iquitos', 'Chiclayo', 'Cañete', 'Puno', 'Huaraz', 'Abancay', 'Ayacucho', 'Cajamarca', 'Cerro de Pasco', 'Chachapoyas', 'Huancavelica', 'Huancayo', 'Huánuco', 'Ica', 'Moquegua', 'Pucallpa', 'Puerto Maldonado', 'Tacna', 'Tarapoto', 'Tumbes']
 
-// Ícono propio de cada tipo (p. ej. «Libro» → libro, «Serie» → tv). Si falta, se usa el de la categoría.
+// Diccionario tipo → ícono (p. ej. «Libro» → libro, «Serie» → tv). Si falta, se usa el de la categoría. No se elige a mano.
 const ICONO_SUB = {
   dias: 'calendario', clima: 'sol', ciudad: 'edificio', platos: 'plato', bebidas: 'vaso',
   cine: 'pelicula', series: 'tv', musica: 'musica', libros: 'libro', digital: 'celular', futbol: 'balon', debates: 'chat', peru: 'montana',
@@ -378,8 +386,8 @@ export const categoriaPorId = Object.fromEntries(CATEGORIAS.map(c => [c.id, c]))
 export const subcategoria = (catId, subId) => categoriaPorId[catId]?.subcategorias.find(s => s.id === subId)
 // Lo que se muestra de una página: su tipo concreto (p. ej. «Libro») y su ícono (el de la subcategoría si tiene uno propio)
 export const tipoDe = n => n ? subcategoria(n.categoria, n.sub)?.nombre || categoriaPorId[n.categoria]?.nombre || '' : ''
-// Ícono de una página: el que eligió quien la creó (Lucide) o el de su tipo/categoría
-export const iconoDe = n => n ? n.icono || subcategoria(n.categoria, n.sub)?.icono || categoriaPorId[n.categoria]?.icono || 'estrella' : 'estrella'
+// Ícono de una página: siempre el de su tipo/categoría
+export const iconoDe = n => n ? subcategoria(n.categoria, n.sub)?.icono || categoriaPorId[n.categoria]?.icono || 'estrella' : 'estrella'
 
 export const TEMAS = CATEGORIAS.filter(c => c.tipo === 'tema')
 export const LUGARES = CATEGORIAS.filter(c => c.tipo === 'lugar')

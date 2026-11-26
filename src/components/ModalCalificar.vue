@@ -7,7 +7,6 @@ import Icono from './Icono.vue'
 import TarjetaPublicada from './TarjetaPublicada.vue'
 import ListaMenciones from './ListaMenciones.vue'
 import RecortarFoto from './RecortarFoto.vue'
-import SelectorIcono from './SelectorIcono.vue'
 import { usarMenciones } from '../lib/menciones.js'
 import { estado, negocioPorId, agregarResena, crearNegocio, avisar, ciudadActual, modalCalificar, cerrarCalificar, resumen, MAX_OPINION } from '../store.js'
 import { categoriaPorId, CATEGORIAS, CIUDADES, tipoDe, iconoDe } from '../data/categorias.js'
@@ -119,14 +118,13 @@ const pideUbicacion = computed(() => esLugar.value || negocio.value?.categoriaEl
 // Listas desplegables propias (5 opciones visibles, el resto se desplaza)
 const abierto = ref(null)
 // Ícono de la página: automático según el tipo; quien la crea puede cambiarlo por uno de Lucide
-const verIconos = ref(false)
-function elegirIcono(d) { negocio.value.icono = d || undefined; verIconos.value = false }
 const filtro = ref('')
 // Opciones concretas (Cevicherías, Talleres mecánicos, Postas…): se busca por su nombre, su categoría y palabras clave
 const OPCIONES = CATEGORIAS.flatMap(c => c.subcategorias.map(s => ({
   key: c.id + '/' + s.id, catId: c.id, subId: s.id, nombre: s.nombre, grupo: c.nombre, icono: s.icono || c.icono,
   buscar: normalizar([s.nombre, c.nombre, ...(s.palabras || [])].join(' '))
 })))
+const OTROS = OPCIONES.find(o => o.catId === 'otros')
 const categoriasFiltradas = computed(() => {
   const t = normalizar(filtro.value.trim())
   if (!t) return OPCIONES
@@ -154,7 +152,7 @@ function abrir(cual) {
   if (abierto.value) nextTick(() => campoFiltro.value?.focus())
 }
 // Al elegir categoría, el botón de ícono (a la izquierda) toma el ícono sugerido para ese tipo; se puede cambiar con el lápiz
-function elegirCategoria(op) { cambiarCategoria(op.catId); negocio.value.sub = op.subId; negocio.value.icono = undefined; abierto.value = null }
+function elegirCategoria(op) { cambiarCategoria(op.catId); negocio.value.sub = op.subId; abierto.value = null }
 function elegirCiudad(u) { negocio.value.ciudad = u.ciudad; negocio.value.distrito = u.distrito; abierto.value = null }
 // Solo online: sin ubicación (el campo desaparece y se borra lo elegido)
 function toggleOnline() {
@@ -285,10 +283,6 @@ function terminar() {
       <!-- Categoría y ciudad (aparecen al elegir el lugar) -->
       <!-- Fila: categoría (izquierda) y ubicación online (derecha). Con online activo, la categoría se bloquea -->
       <div v-if="negocio && puedeEditar" class="fila-cat">
-        <button v-if="negocio.categoriaElegida !== false" type="button" class="ic-btn" aria-label="Cambiar ícono" title="Cambiar ícono" @click="abierto = null; verIconos = true">
-          <Icono :nombre="iconoDe(negocio)" :tam="20" />
-          <span class="ic-btn__lapiz"><Icono nombre="lapiz" :tam="10" :grosor="2.6" /></span>
-        </button>
         <div class="sel fila-cat__cat">
           <!-- Un solo campo: al abrirlo, el mismo botón se convierte en el buscador -->
           <div v-if="abierto === 'cat'" class="sel__btn sel__btn--busca">
@@ -302,7 +296,9 @@ function terminar() {
           </button>
           <ul v-if="abierto === 'cat' && filtro.trim()" class="sel__lista">
             <li v-for="op in categoriasFiltradas" :key="op.key"><button @mousedown.prevent :class="{ on: negocio.categoriaElegida !== false && op.catId === negocio.categoria && op.subId === negocio.sub }" @click="elegirCategoria(op)"><Icono :nombre="op.icono" :tam="16" /> {{ op.nombre }}</button></li>
-              <li v-if="!categoriasFiltradas.length" class="sel__vacio">Sin resultados</li>
+              <li v-if="!categoriasFiltradas.length" class="sel__vacio">No encontramos esa categoría</li>
+              <!-- ¿No está su categoría? Puede elegir «Otros» -->
+              <li v-if="!categoriasFiltradas.some(op => op.catId === 'otros')" class="sel__otros"><button @mousedown.prevent :class="{ on: negocio.categoria === 'otros' && negocio.categoriaElegida !== false }" @click="elegirCategoria(OTROS)"><Icono nombre="otros" :tam="16" /> Otros <small>· no encuentro mi categoría</small></button></li>
           </ul>
         </div>
       </div>
@@ -367,7 +363,6 @@ function terminar() {
       <button v-if="negocio" class="btn btn-primario btn-lg btn-bloque" :disabled="!puedePublicar" @click="publicar">Publicar opinión</button>
     </div>
     <!-- Elegir ícono (Lucide) de la página nueva -->
-    <SelectorIcono v-if="verIconos" :actual="negocio?.icono || ''" :sugerencia="subSel?.nombre || catSel.nombre" @elegir="elegirIcono" @cerrar="verIconos = false" />
     <!-- Recortar cada foto elegida antes de agregarla -->
     <RecortarFoto v-if="colaFotos.length" :key="colaFotos[0]" :src="colaFotos[0]" :paso="pasoRecorte" @listo="fotoRecortada" @cancelar="siguienteFoto" />
     <!-- Tras publicar: popup para compartir la opinión -->
@@ -394,9 +389,8 @@ function terminar() {
 .dos--solo { grid-template-columns: 1fr; }
 .fila-cat { display: flex; gap: 8px; }
 .fila-cat__cat { flex: 1; }
-.ic-btn { position: relative; flex: none; width: 48px; min-height: 46px; display: grid; place-items: center; border: 1px solid var(--linea); border-radius: 12px; background: #fff; color: var(--primario-700); cursor: pointer; }
-.ic-btn:hover { border-color: var(--primario-200); background: var(--primario-50); }
-.ic-btn__lapiz { position: absolute; right: -5px; bottom: -5px; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; background: var(--primario); color: #fff; box-shadow: 0 0 0 2px #fff; }
+.sel__otros { border-top: 1px solid var(--linea-suave); margin-top: 4px; padding-top: 4px; }
+.sel__otros small { color: var(--suave); font-weight: 500; }
 .sin-local { display: inline-flex; align-items: center; gap: 9px; justify-self: start; margin-top: -6px; padding: 2px 0; font-size: 14px; font-weight: 500; color: var(--texto); cursor: pointer; user-select: none; }
 /* Casilla propia: cuadradito redondeado; marcada, morada con check blanco */
 .sin-local__caja { flex: none; width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid #c9c3d9; background: #fff; display: grid; place-items: center; color: transparent; transition: background .15s, border-color .15s; }

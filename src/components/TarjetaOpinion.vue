@@ -314,7 +314,6 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
 .op__verfoto:active svg, .op__verfoto:focus-visible svg { color: var(--primario); }
 .foto-hoja { position: relative; max-width: 460px; padding: 12px; }
 .foto-marco { width: 100%; aspect-ratio: 4 / 5; max-height: calc(100dvh - 80px); border-radius: 12px; overflow: hidden; background: var(--linea-suave); }
-/* Varias fotos: una debajo de otra, con scroll dentro del popup */
 .foto-x { position: absolute; top: 20px; right: 20px; z-index: 2; box-shadow: var(--sombra-sm); background: rgba(255, 255, 255, .92); }
 .op__acc { display: flex; align-items: center; gap: 4px; margin-top: 2px; }
 .op__acc button { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 6px 8px; margin-left: -8px; border-radius: 8px; font-size: 15px; font-weight: 500; color: var(--texto); cursor: pointer; }

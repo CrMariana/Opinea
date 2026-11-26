@@ -16,7 +16,7 @@ function redondeado(ctx, x, y, w, h, r) {
 }
 function icono(ctx, nombre, x, y, tam, color, relleno = false) {
   ctx.save(); ctx.translate(x, y); ctx.scale(tam / 24, tam / 24)
-  const p = new Path2D(ICONOS[nombre] || (/[0-9]/.test(nombre || '') ? nombre : ICONOS.estrella))
+  const p = new Path2D(ICONOS[nombre] || ICONOS.estrella)
   ctx.lineWidth = 1.9; ctx.lineCap = 'round'; ctx.lineJoin = 'round'
   if (relleno) { ctx.fillStyle = color; ctx.fill(p) } else { ctx.strokeStyle = color; ctx.stroke(p) }
   ctx.restore()
@@ -56,7 +56,7 @@ export function datosTarjeta(opinion, negocio) {
     nombre: negocio.nombre,
     tipo: sub?.nombre || cat.nombre,
     ubicacion: negocio.tipo === 'lugar' ? [negocio.distrito, negocio.ciudad, 'Perú'].filter(Boolean).join(', ') : '',
-    icono: negocio.icono || sub?.icono || cat.icono,
+    icono: sub?.icono || cat.icono,
     nota: opinion.estrellas,
     cita: conPunto(textoReal(opinion.texto))
   }
@@ -152,8 +152,12 @@ async function dibujarLarga(canvas, d) {
     ctx.beginPath(); ctx.moveTo(fin, verMasBase - 12); ctx.lineTo(fin + 9, verMasBase - 3); ctx.lineTo(fin + 18, verMasBase - 12); ctx.stroke(); ctx.restore()
   }
 
-  // Pie: logo de Opinea (ícono + nombre) y «.app» en morado
-  const yTxt = finTarjeta + 110
+  pie(ctx, img, finTarjeta + 110)
+  return canvas
+}
+
+// Pie: logo de Opinea (ícono + nombre) y «.app» en morado, centrado en la línea de base yTxt
+function pie(ctx, img, yTxt) {
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'
   ctx.font = `700 58px ${FUENTE}`; const wApp2 = ctx.measureText('.app').width
   if (img) {
@@ -167,7 +171,6 @@ async function dibujarLarga(canvas, d) {
     ctx.fillStyle = C.tinta; ctx.fillText('Opinea', x0, yTxt)
     ctx.font = `700 58px ${FUENTE}`; ctx.fillStyle = C.violeta; ctx.fillText('.app', x0 + wOp, yTxt)
   }
-  return canvas
 }
 
 async function dibujarCuadrada(canvas, d) {
@@ -187,7 +190,7 @@ async function dibujarCuadrada(canvas, d) {
   }
 
   // Tarjeta blanca con sombra
-  const X = 100, Y = 150, W = 880, H = 720, R = 56
+  const X = 100, Y = 100, W = 880, H = 720, R = 56
   ctx.save(); ctx.shadowColor = 'rgba(75,0,232,.22)'; ctx.shadowBlur = 90; ctx.shadowOffsetY = 30
   redondeado(ctx, X, Y, W, H, R); ctx.fillStyle = '#fff'; ctx.fill(); ctx.restore()
 
@@ -246,6 +249,7 @@ async function dibujarCuadrada(canvas, d) {
     }
   })
 
+  pie(ctx, img, Y + H + 140)
   return canvas
 }
 

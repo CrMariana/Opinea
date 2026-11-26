@@ -8,7 +8,8 @@ import SelectorUbicacion from './components/SelectorUbicacion.vue'
 import Politicas from './components/Politicas.vue'
 import InstalarApp from './components/InstalarApp.vue'
 import ModalCalificar from './components/ModalCalificar.vue'
-import { estado, aviso, ciudadActual, etiquetaUbicacion, modalCalificar, politicasAceptadas } from './store.js'
+import InfoOpinea from './components/InfoOpinea.vue'
+import { estado, aviso, ciudadActual, etiquetaUbicacion, modalCalificar, politicasAceptadas, avisar } from './store.js'
 
 const route = useRoute()
 const router = useRouter()
@@ -21,6 +22,13 @@ const inicialPerfil = computed(() => (estado.usuario?.nombre || '?')[0].toUpperC
 function irConfig() {
   verPerfil.value = false
   router.push({ path: '/perfil', query: { config: '1' } })
+}
+// Pie de página: misión, cómo funciona y términos se abren en un popup
+const verInfo = ref('')
+// «Verificar mi perfil»: abre Configurar perfil con el flyer desplegado (sin perfil, primero hay que crearlo)
+function irVerificar() {
+  if (!estado.usuario) { avisar('Primero crea tu perfil para poder verificarlo'); router.push('/perfil'); return }
+  router.push({ path: '/perfil', query: { verificar: '1' } })
 }
 const verUbicacion = ref(false)
 const enInicio = computed(() => route.name === 'inicio')
@@ -92,11 +100,16 @@ const nav = [
     </RouterView>
   </main>
 
-  <footer class="pie solo-escritorio">
-    <div class="contenedor pie__fila">
-      <div class="logo"><img src="/logo.svg" alt="Opinea" class="logo__img" width="106" height="24" /></div>
-      <p>Opina de todo. Tu opinión es importante.</p>
-      <nav><RouterLink to="/buscar">Explorar</RouterLink><RouterLink to="/categorias">Temas</RouterLink><RouterLink to="/calificar">Opinar</RouterLink></nav>
+  <footer class="pie">
+    <div class="contenedor pie__col">
+      <nav class="pie__links" aria-label="Información">
+        <button type="button" @click="verInfo = 'mision'">Nuestra misión</button>
+        <button type="button" @click="verInfo = 'como'">Cómo funciona</button>
+        <button type="button" @click="verInfo = 'terminos'">Términos y condiciones</button>
+        <button type="button" @click="irVerificar">Verificar mi perfil</button>
+        <a href="mailto:contacto@opinea.app">contacto@opinea.app</a>
+      </nav>
+      <p class="pie__firma"><img src="/logo.svg" alt="Opinea" width="80" height="18" /></p>
     </div>
   </footer>
 
@@ -107,6 +120,8 @@ const nav = [
   <Transition name="velo"><PopupUbicacion v-if="verUbicacion" @cerrar="verUbicacion = false" /></Transition>
 
   <Transition name="velo"><SelectorUbicacion v-if="verSelector" @cerrar="verSelector = false" /></Transition>
+
+  <Transition name="velo"><InfoOpinea v-if="verInfo" :tema="verInfo" @cerrar="verInfo = ''" /></Transition>
 
   <Transition name="velo"><Politicas v-if="verPoliticas" @cerrar="verPoliticas = false" /></Transition>
 
@@ -145,9 +160,15 @@ const nav = [
 @media (max-width: 860px) { .barra { display: grid !important; } .principal { padding-bottom: calc(var(--barra-inferior) + env(safe-area-inset-bottom)); } .cab__fila { height: 60px; } }
 
 .pie { border-top: 1px solid var(--linea); background: #fff; margin-top: 30px; }
-.pie__fila { display: flex; align-items: center; gap: 24px; padding-top: 26px; padding-bottom: 26px; color: var(--suave); font-size: 14px; }
-.pie__fila .logo__img { height: 24px; }
-.pie__fila nav { margin-left: auto; display: flex; gap: 18px; font-weight: 600; color: var(--texto); }
+.pie__col { display: grid; justify-items: center; gap: 14px; padding-top: 24px; padding-bottom: calc(24px + env(safe-area-inset-bottom)); text-align: center; }
+.pie__links { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; }
+.pie__links > * { font-size: 13.5px; font-weight: 500; color: var(--texto); background: none; border: 0; padding: 4px 0; cursor: pointer; }
+.pie__links > * + *::before { content: '|'; color: var(--linea); margin: 0 10px; font-weight: 400; }
+.pie__links > *:hover { color: var(--primario); }
+/* Celular: los enlaces bajan de línea, así que van sin «|» y con espacio entre ellos */
+@media (max-width: 760px) { .pie__links { gap: 4px 18px; } .pie__links > * + *::before { content: none; } }
+.pie__firma { display: inline-flex; align-items: center; gap: 8px; color: var(--suave); font-size: 13px; }
+.pie__firma img { height: 18px; width: auto; }
 
 .barra { position: fixed; z-index: 60; left: 0; right: 0; bottom: 0; height: calc(var(--barra-inferior) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); grid-template-columns: repeat(5, 1fr); background: rgba(255,255,255,.96); backdrop-filter: blur(14px); border-top: 1px solid var(--linea); transition: transform .25s ease; }
 /* Se oculta del todo (incluido el botón central, que sobresale 26 px) */

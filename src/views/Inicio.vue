@@ -123,12 +123,14 @@ function opinarNuevo() { if (!buscando.value) return; abrirCalificar('', consult
 // Categoría elegida: el popup abre de una con la categoría puesta; solo falta el nombre
 function opinarEnCategoria(o) { abrirCalificar('', '', false, o.cat.id, o.sub.id); q.value = '' }
 function limpiar() { q.value = '' }
+// Enter (la flecha del teclado): entra a la página si el nombre coincide exacto (o va a esa ubicación).
+// Si no, solo cierra el teclado para ver los resultados en Tendencias. Crear algo nuevo es siempre con «Crear».
 function alEnter() {
-  const p = porNombre.value[0], u = ubicacionesSug.value[0]
-  if (p && normalizar(p.nombre) === normalizar(consulta.value)) irAPagina(p)
-  else if (u && normalizar(u.nombre) === normalizar(consulta.value)) irAUbicacion(u)
-  else if (!porNombre.value.length && categoriasSug.value.length) opinarEnCategoria(categoriasSug.value[0])
-  else opinarNuevo()
+  const t = normalizar(consulta.value)
+  const p = porNombre.value.find(n => normalizar(n.nombre) === t), u = ubicacionesSug.value.find(x => normalizar(x.nombre) === t)
+  if (p) irAPagina(p)
+  else if (u) irAUbicacion(u)
+  else document.activeElement?.blur?.()
 }
 
 const tendencias = computed(() => TENDENCIAS.map(t => ({ ...t, n: negocioPorId(t.id) })).filter(t => t.n))

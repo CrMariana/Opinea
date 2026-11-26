@@ -72,23 +72,25 @@ watch(estado, val => {
 }, { deep: true })
 
 // ---------- Cálculos ----------
-// Nota de un lugar o tema: el promedio de sus opiniones.
-// Si una persona opinó varias veces, primero se promedian sus notas (su historial) y eso cuenta como un solo voto.
-// `total` es la cantidad de opiniones publicadas; `conteo` reparte todas las notas de 1 a 5.
+// Nota de un lugar o tema: UNA PERSONA = UN VOTO.
+// Si alguien opinó varias veces del mismo lugar (aunque sean 10 000 veces), se promedian sus notas y eso cuenta
+// como una sola opinión: no sube el conteo, ni el promedio, ni el puesto en Tendencias o en el buscador.
+// `total` = personas distintas que opinaron; `opiniones` = todas las publicadas; `conteo` reparte los votos de 1 a 5.
+export const personaDe = r => r.propia ? 'yo' : 'de:' + r.autor // «de:» evita confundir a alguien llamado «yo» conmigo
 export function resumen(n) {
   const resenas = n.resenas || []
-  const conteo = [0, 0, 0, 0, 0]
   const porPersona = new Map()
   for (const r of resenas) {
-    conteo[r.estrellas - 1]++
-    const quien = r.propia ? 'yo' : 'de:' + r.autor // «de:» evita confundir a alguien llamado «yo» conmigo
+    const quien = personaDe(r)
     const p = porPersona.get(quien) || { suma: 0, n: 0 }
     p.suma += r.estrellas; p.n++
     porPersona.set(quien, p)
   }
   const votos = [...porPersona.values()].map(p => p.suma / p.n)
+  const conteo = [0, 0, 0, 0, 0]
+  for (const v of votos) conteo[Math.min(5, Math.max(1, Math.round(v))) - 1]++
   const promedio = votos.length ? votos.reduce((a, b) => a + b, 0) / votos.length : 0
-  return { total: resenas.length, promedio, conteo }
+  return { total: votos.length, opiniones: resenas.length, promedio, conteo }
 }
 
 export function distanciaKm(n) {

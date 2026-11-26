@@ -1,7 +1,6 @@
 <script setup>
-import { ref, computed } from 'vue'
-import { useRouter } from 'vue-router'
-import { useRoute } from 'vue-router'
+import { ref, computed, watch, nextTick } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 import Icono from '../components/Icono.vue'
 import Nota from '../components/Nota.vue'
 import TextoMenciones from '../components/TextoMenciones.vue'
@@ -33,9 +32,19 @@ const limpiarBio = t => t.replace(SIN_ENLACES, '').slice(0, MAX_BIO)
 
 const pestana = ref('opiniones')
 // Sin perfil creado, o con ?config=1 desde la tarjeta de perfil: abrimos directo la configuración
-const configurando = ref(!estado.usuario || useRoute().query.config === '1')
+const ruta = useRoute()
+const configurando = ref(!estado.usuario || ruta.query.config === '1' || ruta.query.verificar === '1')
 // Al configurar: oferta de verificación del perfil por 1 año; al tocarla se muestra el flyer
 const verVerificar = ref(false)
+// «Verificar mi perfil» del pie de página (?verificar=1): abre Configurar con el flyer desplegado y baja hasta él
+watch(() => ruta.query.verificar, async v => {
+  if (v !== '1' || !estado.usuario) return
+  configurando.value = true
+  verVerificar.value = true
+  await nextTick()
+  document.querySelector('.verif')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  router.replace({ path: '/perfil', query: { config: '1' } })
+}, { immediate: true })
 const flyerFalta = ref(false)
 const FLYER = '/flyer-verificacion.jpg'
 // WhatsApp para «Obtener oferta AHORA» (solo números, con código de país, p. ej. '51987654321'). Vacío = el flyer no es un enlace
@@ -63,7 +72,16 @@ const lista = computed(() => verOcultos.value ? privadas.value : publicas.value)
 const seguidos = computed(() => estado.siguiendo.map(negocioPorId).filter(Boolean))
 // Resumen del perfil: cuántas opiniones y el promedio de estrellas que da
 const promedio = computed(() => mias.value.length ? (mias.value.reduce((s, x) => s + x.resena.estrellas, 0) / mias.value.length).toFixed(1) : '–')
-const nivel = computed(() => mias.value.length >= 10 ? 'Opinador destacado' : mias.value.length ? 'Opinador activo' : 'Nuevo en Opinea')
+// «Opinador activo»: un promedio de 5 opiniones o más por semana, contando desde su primera opinión
+const META_SEMANAL = 5
+const SEMANA = 7 * 24 * 60 * 60 * 1000
+const porSemana = computed(() => {
+  const fechas = mias.value.map(x => +new Date(x.resena.fecha)).filter(Boolean)
+  if (!fechas.length) return 0
+  const semanas = Math.max(1, (Date.now() - Math.min(...fechas)) / SEMANA)
+  return fechas.length / semanas
+})
+const esActivo = computed(() => porSemana.value >= META_SEMANAL)
 // Miniatura: la foto de la opinión; si no tiene, el ícono de la categoría
 const fotoDe = o => o.fotos?.[0] || o.foto || ''
 const lugarDe = n => n.tipo !== 'lugar' ? '' : n.online ? 'Online' : [n.distrito, n.ciudad].filter(Boolean).join(', ')
@@ -153,7 +171,7 @@ const bonito = t => {
         <label class="etq">Descripción breve
           <textarea v-model="bio" class="input" :maxlength="MAX_BIO" rows="2" placeholder="Describe quién eres en pocas palabras"></textarea>
         </label>
-        <small class="ayuda">{{ MAX_BIO - bio.length }} caracteres · sin enlaces</small>
+        <small class="ayuda">{{ bio.length }}/{{ MAX_BIO }} · sin enlaces</small>
         <div class="fila">
           <button v-if="estado.usuario" class="btn btn-claro" type="button" @click="configurando = false">Cancelar</button>
           <button class="btn btn-primario">Guardar</button>
@@ -182,9 +200,10 @@ const bonito = t => {
       </Transition>
     </div>
 
-    <div v-if="estado.usuario && !configurando && mias.length" class="nivel">
+    <!-- Solo cuando se lo ganó (5 opiniones por semana en promedio); si no, no aparece nada -->
+    <div v-if="estado.usuario && !configurando && esActivo" class="nivel">
       <span class="nivel__ic"><Icono nombre="medalla" :tam="26" /></span>
-      <div><strong>{{ nivel }}</strong><p>Tus opiniones ayudan a más personas.</p></div>
+      <div><strong>Opinador activo</strong><p>Tus opiniones ayudan a más personas.</p></div>
     </div>
 
     <div v-if="!configurando" class="tabs" role="tablist">
