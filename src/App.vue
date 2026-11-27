@@ -5,19 +5,15 @@ import Icono from './components/Icono.vue'
 import Buscador from './components/Buscador.vue'
 import PopupUbicacion from './components/PopupUbicacion.vue'
 import SelectorUbicacion from './components/SelectorUbicacion.vue'
-import Politicas from './components/Politicas.vue'
 import InstalarApp from './components/InstalarApp.vue'
 import ModalCalificar from './components/ModalCalificar.vue'
 import InfoOpinea from './components/InfoOpinea.vue'
-import { estado, pedirUbicacion, aviso, ciudadActual, etiquetaUbicacion, modalCalificar, politicasAceptadas } from './store.js'
+import { estado, pedirUbicacion, aviso, ciudadActual, etiquetaUbicacion, modalCalificar } from './store.js'
 
 const route = useRoute()
 const router = useRouter()
 // Botón de perfil: tarjeta con mis datos y acceso a la configuración
 const verPerfil = ref(false)
-// Políticas: el ícono tintinea si ya tienes perfil y aún no las aceptas
-const verPoliticas = ref(false)
-const tintinea = computed(() => !!estado.usuario && !politicasAceptadas.value)
 const inicialPerfil = computed(() => (estado.usuario?.nombre || '?')[0].toUpperCase())
 function irConfig() {
   verPerfil.value = false
@@ -87,17 +83,11 @@ const nav = [
 
       <div v-if="!enInicio" class="cab__buscar solo-escritorio"><Buscador :inicial="(route.query.q || '')" /></div>
 
-      <nav class="cab__nav solo-escritorio" aria-label="Principal">
-        <RouterLink to="/buscar" class="cab__link">Explorar</RouterLink>
-        <RouterLink to="/categorias" class="cab__link">Temas</RouterLink>
-      </nav>
-
       <div class="cab__acciones">
         <button class="ubic" :title="etiquetaUbicacion ? 'Cambiar ubicación' : 'Elegir ubicación'" @click="verSelector = true">
           <Icono nombre="ubicacion" :tam="17" />
           <span>{{ etiquetaUbicacion || 'Ubicación' }}</span>
         </button>
-        <button class="icono-btn politicas-btn" aria-label="Políticas y acuerdos" title="Políticas y acuerdos" @click="verPoliticas = true"><Icono nombre="escudo" /></button>
         <RouterLink to="/perfil" class="icono-btn perfil-btn" aria-label="Mi perfil" title="Mi perfil"><Icono nombre="usuario" /></RouterLink>
       </div>
     </div>
@@ -130,7 +120,6 @@ const nav = [
 
   <Transition name="velo"><InfoOpinea v-if="verInfo" :tema="verInfo" @cerrar="verInfo = ''" /></Transition>
 
-  <Transition name="velo"><Politicas v-if="verPoliticas" @cerrar="verPoliticas = false" /></Transition>
 
   <Transition name="pagina"><div v-if="aviso.visible" class="toast" role="status">{{ aviso.texto }}</div></Transition>
 </template>
@@ -146,15 +135,12 @@ const nav = [
 .logo-cab-enter-active, .logo-cab-leave-active { transition: opacity .2s ease, transform .2s ease; }
 .logo-cab-enter-from, .logo-cab-leave-to { opacity: 0; transform: translateY(-4px); }
 /* Cabecera: sin bordes y todos los íconos y textos en un mismo gris */
-.ubic, .politicas-btn, .perfil-btn { border: 0 !important; background: none !important; box-shadow: none !important; color: var(--suave) !important; }
-.ubic svg, .politicas-btn svg, .perfil-btn svg { color: var(--suave) !important; }
+.ubic, .perfil-btn { border: 0 !important; background: none !important; box-shadow: none !important; color: var(--suave) !important; }
+.ubic svg, .perfil-btn svg { color: var(--suave) !important; }
 /* Sin animaciones ni transiciones en los botones de la cabecera (web y celular) */
-.politicas-btn, .perfil-btn, .ubic, .politicas-btn *, .perfil-btn *, .ubic * { animation: none !important; transition: none !important; }
+.perfil-btn, .ubic, .perfil-btn *, .ubic * { animation: none !important; transition: none !important; }
 /* Logo pequeño dentro de las páginas (no aparece en el inicio) */
 .cab__buscar { flex: 1; max-width: 460px; }
-.cab__nav { display: flex; gap: 6px; }
-.cab__link { padding: 8px 12px; border-radius: 10px; font-weight: 600; color: var(--texto); }
-.cab__link:hover, .cab__link.router-link-active { background: var(--primario-50); color: var(--primario-700); }
 .cab__acciones { margin-left: auto; display: flex; align-items: center; gap: 10px; }
 .ubic { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--linea); background: #fff; font-weight: 700; font-size: 14px; color: var(--tinta); cursor: pointer; max-width: 170px; }
 .ubic svg { color: var(--primario); flex: none; }
