@@ -64,7 +64,7 @@ export const CATEGORIAS = [
     id: 'destinos', tipo: 'tema', nombre: 'Destinos', icono: 'montana', color: '#6114f0',
     lema: 'Lugares para conocer',
     palabras: ['destino', 'destinos', 'lugares para visitar', 'conocer'],
-    subcategorias: [{ id: 'peru', nombre: 'Perú', palabras: ['peru'] }],
+    subcategorias: [{ id: 'peru', nombre: 'Destinos en Perú', palabras: ['peru'] }],
     aspectos: [], fotos: []
   },
 
@@ -330,6 +330,23 @@ export const CATEGORIAS = [
     palabras: ['consulta online', 'consulta virtual', 'online', 'virtual', 'videollamada', 'telemedicina', 'asesoria online'],
     subcategorias: [
       { id: 'consulta-online', nombre: 'Consulta online', palabras: ['consulta online', 'consulta virtual', 'online', 'virtual', 'videollamada', 'telemedicina', 'medico online', 'abogado online', 'psicologo online', 'asesoria online'] }
+    ],
+    aspectos: [], fotos: []
+  },
+  // ---------- EMERGENCIAS: avisos urgentes de la comunidad (con ubicación) ----------
+  {
+    id: 'emergencias', tipo: 'lugar', nombre: 'Emergencias', icono: 'alerta', color: '#6114f0',
+    lema: 'Avisos urgentes de tu zona',
+    palabras: ['emergencia', 'emergencias', 'urgente', 'alerta', 'perdido', 'perdida', 'extraviado', 'extraviada', 'desaparecido', 'desaparecida'],
+    subcategorias: [
+      { id: 'mascota-perdida', nombre: 'Mascota perdida', icono: 'huella', palabras: ['perrito perdido', 'perro perdido', 'gato perdido', 'gatito perdido', 'mascota perdida', 'mascota extraviada', 'perdido', 'perdida', 'extraviado'] },
+      { id: 'persona-desaparecida', nombre: 'Persona desaparecida', icono: 'usuario', palabras: ['desaparecido', 'desaparecida', 'persona desaparecida', 'se busca', 'buscamos a'] },
+      { id: 'accidente', nombre: 'Accidente', icono: 'auto', palabras: ['accidente', 'choque', 'atropello', 'volcadura'] },
+      { id: 'incendio', nombre: 'Incendio', icono: 'llama', palabras: ['incendio', 'fuego', 'humo', 'quema'] },
+      { id: 'robo', nombre: 'Robo e inseguridad', icono: 'candado', palabras: ['robo', 'asalto', 'robaron', 'inseguridad', 'delincuencia', 'raqueteo'] },
+      { id: 'desastre', nombre: 'Desastre natural', icono: 'nube', palabras: ['huaico', 'sismo', 'temblor', 'terremoto', 'inundacion', 'lluvias', 'desborde', 'deslizamiento'] },
+      { id: 'donacion', nombre: 'Donación de sangre y salud', icono: 'gota', palabras: ['donacion de sangre', 'donantes', 'sangre', 'urgencia medica', 'necesita sangre'] },
+      { id: 'corte', nombre: 'Corte de agua o luz', icono: 'rayo', palabras: ['corte de agua', 'corte de luz', 'apagon', 'sin agua', 'sin luz'] }
     ],
     aspectos: [], fotos: []
   },

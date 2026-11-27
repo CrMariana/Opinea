@@ -1,5 +1,8 @@
 // Temas de ejemplo: en Opinea se opina de todo, no solo de negocios.
 // [id, nombre, categoria, sub, descripcion, nota base, nº de opiniones, opiniones [estrellas, texto]]
+// Ciudad de los temas que son de un lugar concreto (los demás son de todo el Perú)
+export const CIUDAD_TEMA = { t5: 'Lima', t6: 'Lima', t20: 'Cusco', t21: 'Piura', t23: 'Lima' }
+
 export const TEMAS_INICIALES = [
   ['t1', 'Los lunes', 'vida', 'dias', 'El día que todos aman odiar.', 2.1, 1843, [
     [1, 'Odio los lunes. El despertador suena más fuerte ese día, estoy seguro.'],

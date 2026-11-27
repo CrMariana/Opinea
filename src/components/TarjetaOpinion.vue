@@ -12,7 +12,7 @@ import ListaMenciones from './ListaMenciones.vue'
 import { usarMenciones } from '../lib/menciones.js'
 import CompartirOpinion from './CompartirOpinion.vue'
 import { conPunto, textoReal } from '../lib/texto.js'
-import { estado, usuarioDe, alternarMeGusta, alternarGuardado, comentar, avisar, alternarEnPerfil, alternarComentarios, CORTE_VER_MAS, CORTE_POPUP } from '../store.js'
+import { estado, sinRepetir, usuarioDe, alternarMeGusta, alternarGuardado, comentar, avisar, alternarEnPerfil, alternarComentarios, CORTE_VER_MAS, CORTE_POPUP } from '../store.js'
 
 // compacta: en el carrusel todas las tarjetas miden lo mismo (4 líneas); lo demás se abre con «Ver más»
 const props = defineProps({ opinion: { type: Object, required: true }, sobre: { type: Object, default: null }, compacta: Boolean })
@@ -134,7 +134,7 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
       <button type="button" class="op__av" :aria-label="`Ver perfil de ${o.autor}`" @click="irAPerfil"><img v-if="o.propia && estado.usuario?.foto" :src="estado.usuario.foto" alt="" /><template v-else>{{ iniciales(o.autor) }}</template></button>
       <div class="op__quien">
         <strong><button class="op__autor" :aria-label="`Ver perfil de ${o.autor}`" @click="irAPerfil">{{ o.autor }}</button><span v-if="o.propia" class="op__tu">Tú</span></strong>
-        <small>{{ fecha(o.fecha) }}</small>
+        <small>{{ fecha(o.fecha) }}<template v-if="negocio?.tipo !== 'lugar' && o.ubicacion"> · {{ sinRepetir(o.ubicacion) }}</template></small>
       </div>
       <Nota v-if="miPromedio" :valor="miPromedio" tam="md" :decimales="1" :title="`Promedio de tus ${misDelLugar.length} opiniones`" />
       <Nota v-else :valor="o.estrellas" tam="md" />

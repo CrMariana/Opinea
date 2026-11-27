@@ -9,7 +9,7 @@ import Politicas from './components/Politicas.vue'
 import InstalarApp from './components/InstalarApp.vue'
 import ModalCalificar from './components/ModalCalificar.vue'
 import InfoOpinea from './components/InfoOpinea.vue'
-import { estado, pedirUbicacion, aviso, ciudadActual, etiquetaUbicacion, modalCalificar, politicasAceptadas, avisar } from './store.js'
+import { estado, pedirUbicacion, aviso, ciudadActual, etiquetaUbicacion, modalCalificar, politicasAceptadas } from './store.js'
 
 const route = useRoute()
 const router = useRouter()
@@ -25,11 +25,6 @@ function irConfig() {
 }
 // Pie de página: misión, cómo funciona y términos se abren en un popup
 const verInfo = ref('')
-// «Verificar mi perfil»: abre Configurar perfil con el flyer desplegado (sin perfil, primero hay que crearlo)
-function irVerificar() {
-  if (!estado.usuario) { avisar('Primero crea tu perfil para poder verificarlo'); router.push('/perfil'); return }
-  router.push({ path: '/perfil', query: { verificar: '1' } })
-}
 const verUbicacion = ref(false)
 const enInicio = computed(() => route.name === 'inicio')
 
@@ -120,10 +115,8 @@ const nav = [
         <button type="button" @click="verInfo = 'mision'">Nuestra misión</button>
         <button type="button" @click="verInfo = 'como'">Cómo funciona</button>
         <button type="button" @click="verInfo = 'terminos'">Términos y condiciones</button>
-        <button type="button" @click="irVerificar">Verificar mi perfil</button>
         <a href="mailto:contacto@opinea.app">contacto@opinea.app</a>
       </nav>
-      <p class="pie__firma"><img src="/logo.svg" alt="Opinea" width="80" height="18" /></p>
     </div>
   </footer>
 
@@ -184,8 +177,6 @@ const nav = [
 .pie__links > *:hover { color: var(--primario); }
 /* Celular: los enlaces bajan de línea, así que van sin «|» y con espacio entre ellos */
 @media (max-width: 760px) { .pie__links { gap: 4px 18px; } .pie__links > * + *::before { content: none; } }
-.pie__firma { display: inline-flex; align-items: center; gap: 8px; color: var(--suave); font-size: 13px; }
-.pie__firma img { height: 18px; width: auto; }
 
 .barra { position: fixed; z-index: 60; left: 0; right: 0; bottom: 0; height: calc(var(--barra-inferior) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); grid-template-columns: repeat(5, 1fr); background: rgba(255,255,255,.96); backdrop-filter: blur(14px); border-top: 1px solid var(--linea); transition: transform .25s ease; }
 /* Se oculta del todo (incluido el botón central, que sobresale 26 px) */

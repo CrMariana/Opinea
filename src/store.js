@@ -216,7 +216,9 @@ export function elegirUbicacion({ ciudad = '', etiqueta = '', distrito = '' }) {
 }
 // Distrito elegido en el selector (p. ej. «Miraflores»); vacío si eligió todo el departamento
 export const distritoActual = computed(() => estado.ubicacion?.distrito || '')
-export const etiquetaUbicacion = computed(() => estado.ubicacion?.etiqueta || ciudadActual.value)
+// Sin repetir: distrito y departamento con el mismo nombre («Moquegua, Moquegua») se muestran una vez
+export const sinRepetir = t => [...new Set((t || '').split(', ').filter(Boolean))].join(', ')
+export const etiquetaUbicacion = computed(() => sinRepetir(estado.ubicacion?.etiqueta) || ciudadActual.value)
 
 // ---------- Acciones ----------
 export const negocioPorId = id => estado.negocios.find(n => n.id === id)
@@ -230,7 +232,8 @@ export function agregarResena(negocioId, { estrellas, texto, aspectos, foto, fot
     color: '#6114f0',
     estrellas, texto, aspectos, foto: foto || null, fotos: fotos.length ? fotos : (foto ? [foto] : []), menciones,
     fecha: new Date().toISOString(), likes: 0, propia: true, comentarios: [], guardados: 0,
-    enPerfil // si es false, no se lista en el perfil público (sigue visible en la página del negocio)
+    enPerfil, // si es false, no se lista en el perfil público (sigue visible en la página del negocio)
+    ubicacion: etiquetaUbicacion.value || '' // dónde se publicó (la ubicación elegida o la del GPS)
   }
   n.resenas.unshift(r)
   return r

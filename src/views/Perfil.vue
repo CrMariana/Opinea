@@ -11,10 +11,11 @@ import SelectorFecha from '../components/SelectorFecha.vue'
 import RecortarFoto from '../components/RecortarFoto.vue'
 import CompartirOpinion from '../components/CompartirOpinion.vue'
 import Carrusel from '../components/Carrusel.vue'
+import VisorFotos from '../components/VisorFotos.vue'
 import TarjetaOpinion from '../components/TarjetaOpinion.vue'
 import CompartirPerfil from '../components/CompartirPerfil.vue'
 import { categoriaPorId, tipoDe, iconoDe } from '../data/categorias.js'
-import { estado, USUARIO_RE, USUARIO_MAX, aUsuario, usuarioLibre, sugerirUsuario, buscarOpinion, misResenas, negocioPorId, alternarEnPerfil, alternarComentarios, avisar } from '../store.js'
+import { estado, sinRepetir, USUARIO_RE, USUARIO_MAX, aUsuario, usuarioLibre, sugerirUsuario, buscarOpinion, misResenas, negocioPorId, alternarEnPerfil, alternarComentarios, avisar } from '../store.js'
 import { conPunto, textoReal } from '../lib/texto.js'
 
 // Menú (⋯) y «Ver más» de cada publicación
@@ -102,6 +103,15 @@ const esActivo = computed(() => porSemana.value >= META_SEMANAL)
 // Miniatura: la foto de la opinión; si no tiene, el ícono de la categoría
 const fotoDe = o => o.fotos?.[0] || o.foto || ''
 const lugarDe = n => n.tipo !== 'lugar' ? '' : n.online ? 'Online' : [n.distrito, n.ciudad].filter(Boolean).join(', ')
+// Ubicación de la publicación: la del lugar; si es un tema (sin lugar), desde dónde se publicó
+const dondeDe = (o, n) => lugarDe(n) || sinRepetir(o.ubicacion)
+// Tocar la foto de una publicación la abre en grande (no lleva a la página)
+const viendoFotos = ref(null)
+function abrirFotos(e, o) {
+  if (!fotoDe(o)) return
+  e.stopPropagation()
+  viendoFotos.value = o.fotos?.length ? o.fotos : [fotoDe(o)]
+}
 const compartiendo = ref(null)
 const inicial = computed(() => (estado.usuario?.nombre || '?')[0].toUpperCase())
 
@@ -272,7 +282,7 @@ const bonito = t => {
       <div v-if="lista.length" class="pubs">
         <!-- Publicaciones compactas: ícono de la categoría, nombre, fecha, estrellas y texto -->
         <article v-for="{ resena: o, negocio: n } in lista" :key="o.id" class="pub" :class="{ oculta: o.enPerfil === false }" @click="irA($event, n, o)">
-          <span class="pub__mini" :class="{ 'pub__mini--foto': fotoDe(o) }" :style="fotoDe(o) ? null : { background: (categoriaPorId[n.categoria]?.color || '#6114f0') + '14', color: categoriaPorId[n.categoria]?.color || 'var(--primario)' }">
+          <span class="pub__mini" :class="{ 'pub__mini--foto': fotoDe(o) }" :role="fotoDe(o) ? 'button' : null" :tabindex="fotoDe(o) ? 0 : null" :aria-label="fotoDe(o) ? 'Ver fotos' : null" @click="abrirFotos($event, o)" @keydown.enter="abrirFotos($event, o)" :style="fotoDe(o) ? null : { background: (categoriaPorId[n.categoria]?.color || '#6114f0') + '14', color: categoriaPorId[n.categoria]?.color || 'var(--primario)' }">
             <Carrusel v-if="fotoDe(o)" :fotos="o.fotos?.length ? o.fotos : [fotoDe(o)]" />
             <Icono v-else :nombre="iconoDe(n)" :tam="30" />
           </span>
@@ -281,7 +291,8 @@ const bonito = t => {
               <RouterLink :to="`/negocio/${n.id}`" class="pub__nombre">{{ n.nombre }}</RouterLink>
               <span class="pub__nota">{{ Number(o.estrellas).toFixed(1) }} <Icono nombre="estrella" :tam="15" :relleno="true" /></span>
             </div>
-            <p class="pub__meta"><b>{{ tipoDe(n) }}</b><template v-if="lugarDe(n)"> · {{ lugarDe(n) }}</template> · {{ fecha(o.fecha) }}</p>
+            <p class="pub__meta"><b>{{ tipoDe(n) }}</b> · {{ fecha(o.fecha) }}</p>
+            <p v-if="dondeDe(o, n)" class="pub__donde"><Icono nombre="ubicacion" :tam="13" /> <span>{{ dondeDe(o, n) }}</span></p>
             <p v-if="textoReal(o.texto)" class="pub__texto" :class="{ corto: !expandidos[o.id] && textoReal(o.texto).length > 70 }"><TextoMenciones :texto="conPunto(textoReal(o.texto))" :menciones="o.menciones" /></p>
             <p v-else class="pub__texto" aria-hidden="true"></p>
             <!-- Siempre ocupa su lugar (invisible si no hace falta) para que todas las tarjetas midan igual -->
@@ -336,6 +347,7 @@ const bonito = t => {
 
     <CompartirPerfil v-if="compartiendoPerfil" :usuario="estado.usuario.usuario" @cerrar="compartiendoPerfil = false" />
     <CompartirOpinion v-if="compartiendo" :opinion="compartiendo.o" :negocio="compartiendo.n" @cerrar="compartiendo = null" />
+    <VisorFotos v-if="viendoFotos" :fotos="viendoFotos" @cerrar="viendoFotos = null" />
   </div>
 </template>
 
@@ -462,6 +474,10 @@ const bonito = t => {
 .pub__mini img { width: 100%; height: 100%; object-fit: cover; }
 /* Miniatura vertical 3:4 (con foto o con ícono): todas las tarjetas tienen la misma estructura */
 @media (max-width: 420px) { .pub__mini { width: 72px; height: 96px; } .pub { gap: 12px; padding: 14px; } }
+.pub__mini--foto { cursor: zoom-in; }
+.pub__donde { display: flex; align-items: center; gap: 4px; margin-top: -2px; color: var(--suave); font-size: 13px; min-width: 0; }
+.pub__donde svg { flex: none; }
+.pub__donde span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pub__nota { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 99px; background: var(--primario-50); font-weight: 800; font-size: 14.5px; color: var(--tinta); }
 .pub__nota svg { color: var(--primario); }
 .pub__acc { display: flex; align-items: center; gap: 18px; margin-top: 6px; color: var(--suave); }

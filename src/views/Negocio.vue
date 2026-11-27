@@ -6,7 +6,8 @@ import Icono from '../components/Icono.vue'
 import Nota from '../components/Nota.vue'
 import TarjetaOpinion from '../components/TarjetaOpinion.vue'
 import Paginacion from '../components/Paginacion.vue'
-import { negocioPorId, resumen, avisar, abrirCalificar } from '../store.js'
+import { negocioPorId, resumen, avisar, abrirCalificar, sinRepetir } from '../store.js'
+import { CIUDAD_TEMA } from '../data/temas.js'
 import { categoriaPorId, subcategoria, iconoDe } from '../data/categorias.js'
 
 const props = defineProps({ id: String })
@@ -21,6 +22,11 @@ const r = computed(() => n.value ? resumen(n.value) : null)
 // ¿Ya opiné en este lugar o tema? Cambia el texto del botón Calificar
 const yaOpine = computed(() => !!n.value?.resenas.some(x => x.propia))
 const esLugar = computed(() => n.value?.tipo === 'lugar')
+// Temas: su ciudad (si es de un lugar concreto) o desde dónde se publicó; si no, todo el Perú
+const ciudadTema = computed(() => {
+  const c = n.value?.ciudad || CIUDAD_TEMA[n.value?.id] || n.value?.resenas.map(r => r.ubicacion).find(Boolean) || ''
+  return c ? sinRepetir(`${c}, Perú`) : 'Perú'
+})
 
 // Orden de opiniones (botón ↑↓)
 // Solo dos órdenes: de mayor a menor y de menor a mayor (por estrellas)
@@ -102,6 +108,7 @@ async function compartir() {
         </p>
         <p v-if="esLugar && n.online" class="det__meta"><Icono nombre="globo" :tam="16" /> Online</p>
         <p v-else-if="esLugar" class="det__meta"><Icono nombre="ubicacion" :tam="16" /> {{ [n.distrito, n.ciudad, 'Perú'].filter(Boolean).join(', ') }}</p>
+        <p v-else class="det__meta"><Icono nombre="ubicacion" :tam="16" /> {{ ciudadTema }}</p>
       </div>
       <div class="det__nota"><Nota :valor="r.promedio" tam="lg" :decimales="1" /></div>
     </header>

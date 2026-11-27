@@ -119,7 +119,7 @@ const esPersona = computed(() => !!categoriaPorId[negocio.value?.categoria]?.sin
 const pideUbicacion = computed(() => esLugar.value || negocio.value?.categoriaElegida === false)
 // Listas desplegables propias (5 opciones visibles, el resto se desplaza)
 const abierto = ref(null)
-// Ícono de la página: automático según el tipo; quien la crea puede cambiarlo por uno de Lucide
+// Ícono de la página: siempre el de su categoría o tipo (no se elige a mano)
 const filtro = ref('')
 // Opciones concretas (Cevicherías, Talleres mecánicos, Postas…): se busca por su nombre, su categoría y palabras clave
 const OPCIONES = CATEGORIAS.flatMap(c => c.subcategorias.map(s => ({
