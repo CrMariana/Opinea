@@ -102,7 +102,8 @@ const porSemana = computed(() => {
 const esActivo = computed(() => porSemana.value >= META_SEMANAL)
 // Miniatura: la foto de la opinión; si no tiene, el ícono de la categoría
 const fotoDe = o => o.fotos?.[0] || o.foto || ''
-const lugarDe = n => n.tipo !== 'lugar' ? '' : n.online ? 'Online' : [n.distrito, n.ciudad].filter(Boolean).join(', ')
+// Lugares y también temas con ubicación (o «Online»)
+const lugarDe = n => n.online ? 'Online' : [n.distrito, n.ciudad].filter(Boolean).join(', ')
 // Ubicación de la publicación: la del lugar; si es un tema (sin lugar), desde dónde se publicó
 const dondeDe = (o, n) => lugarDe(n) || sinRepetir(o.ubicacion)
 // Tocar la foto de una publicación la abre en grande (no lleva a la página)

@@ -47,7 +47,7 @@ const encontrados = computed(() => {
     .sort((a, b) => resumen(b).total - resumen(a).total).slice(0, 5)
 })
 const existeIgual = computed(() => encontrados.value.some(n => normalizar(n.nombre) === normalizar(consulta.value)))
-const meta = n => n.tipo === 'lugar' ? [n.distrito, n.ciudad].filter(Boolean).join(', ') || 'Sin ubicación' : 'Tema'
+const meta = n => n.online ? 'Online' : [n.distrito, n.ciudad].filter(Boolean).join(', ') || (n.tipo === 'lugar' ? 'Sin ubicación' : 'Tema')
 const tipo = n => tipoDe(n)
 
 function elegir(n) {
@@ -115,8 +115,8 @@ const puedeEditar = computed(() => !!negocio.value && negocio.value.id === recie
 // Personas (figura pública, autor, influencer…) no tienen ubicación ni local
 // Categorías sin ubicación (personas, números de celular)
 const esPersona = computed(() => !!categoriaPorId[negocio.value?.categoria]?.sinUbicacion && negocio.value?.categoriaElegida !== false)
-// Ubicación y «Solo atiende online»: solo para lugares (o mientras aún no se elige categoría). Un libro o una serie no tienen ubicación
-const pideUbicacion = computed(() => esLugar.value || negocio.value?.categoriaElegida === false)
+// Ubicación u «Online»: siempre al crear algo nuevo, sea un lugar o un tema (un debate, un libro…). Es opcional
+const pideUbicacion = computed(() => !!negocio.value)
 // Listas desplegables propias (5 opciones visibles, el resto se desplaza)
 const abierto = ref(null)
 // Ícono de la página: siempre el de su categoría o tipo (no se elige a mano)
@@ -276,7 +276,7 @@ function terminar() {
           <!-- Ya creado: categoría y ubicación se muestran, pero no se pueden cambiar -->
           <span v-if="!puedeEditar" class="elegido__meta">
             <span><Icono :nombre="iconoDe(negocio)" :tam="14" /> {{ tipoDe(negocio) }}</span>
-            <span v-if="esLugar && !negocio.online && (negocio.ciudad || negocio.distrito)"><Icono nombre="ubicacion" :tam="14" /> {{ [negocio.distrito, negocio.ciudad].filter(Boolean).join(', ') }}</span>
+            <span v-if="!negocio.online && (negocio.ciudad || negocio.distrito)"><Icono nombre="ubicacion" :tam="14" /> {{ [negocio.distrito, negocio.ciudad].filter(Boolean).join(', ') }}</span>
             <span v-else-if="negocio.online"><Icono nombre="globo" :tam="14" /> Online</span>
           </span>
         </div>
@@ -327,7 +327,8 @@ function terminar() {
       <label v-if="negocio && puedeEditar && pideUbicacion" class="sin-local">
         <input type="checkbox" class="sr" :checked="!!negocio.online" @change="toggleOnline" />
         <span class="sin-local__caja" aria-hidden="true"><Icono nombre="check" :tam="13" :grosor="3" /></span>
-        <span>Solo atiende online <small class="opc">(sin local físico)</small></span>
+        <span v-if="esLugar">Solo atiende online <small class="opc">(sin local físico)</small></span>
+        <span v-else>Online <small class="opc">(no es de una ciudad)</small></span>
       </label>
 
       <!-- Calificación: bloque central, protagonista -->

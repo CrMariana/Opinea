@@ -24,7 +24,8 @@ const yaOpine = computed(() => !!n.value?.resenas.some(x => x.propia))
 const esLugar = computed(() => n.value?.tipo === 'lugar')
 // Temas: su ciudad (si es de un lugar concreto) o desde dónde se publicó; si no, todo el Perú
 const ciudadTema = computed(() => {
-  const c = n.value?.ciudad || CIUDAD_TEMA[n.value?.id] || n.value?.resenas.map(r => r.ubicacion).find(Boolean) || ''
+  if (n.value?.online) return 'Online'
+  const c = [n.value?.distrito, n.value?.ciudad].filter(Boolean).join(', ') || CIUDAD_TEMA[n.value?.id] || n.value?.resenas.map(r => r.ubicacion).find(Boolean) || ''
   return c ? sinRepetir(`${c}, Perú`) : 'Perú'
 })
 
@@ -108,7 +109,7 @@ async function compartir() {
         </p>
         <p v-if="esLugar && n.online" class="det__meta"><Icono nombre="globo" :tam="16" /> Online</p>
         <p v-else-if="esLugar" class="det__meta"><Icono nombre="ubicacion" :tam="16" /> {{ [n.distrito, n.ciudad, 'Perú'].filter(Boolean).join(', ') }}</p>
-        <p v-else class="det__meta"><Icono nombre="ubicacion" :tam="16" /> {{ ciudadTema }}</p>
+        <p v-else class="det__meta"><Icono :nombre="n.online ? 'globo' : 'ubicacion'" :tam="16" /> {{ ciudadTema }}</p>
       </div>
       <div class="det__nota"><Nota :valor="r.promedio" tam="lg" :decimales="1" /></div>
     </header>

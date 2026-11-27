@@ -244,7 +244,7 @@ export function crearNegocio({ nombre, categoria, sub, ciudad, distrito }) {
   const cat = categoriaPorId[categoria]
   const esLugar = cat.tipo === 'lugar'
   const n = {
-    id, tipo: cat.tipo, nombre: nombre.trim(), categoria, sub, ciudad: ciudad || '', distrito: esLugar ? distrito || '' : '',
+    id, tipo: cat.tipo, nombre: nombre.trim(), categoria, sub, ciudad: ciudad || '', distrito: distrito || '',
     precio: esLugar ? 2 : 0, atributos: [], foto: cat.fotos[0] || '', descripcion: 'Creado por la comunidad de Opinea.', verificado: false,
     historico: [0, 0, 0, 0, 0], resenas: [], seguidores: 0, creadoPorMi: true
   }
