@@ -29,7 +29,7 @@ function irAPersona(p) {
 }
 // Lo que coincide por nombre, pero solo de la ubicación elegida (en Moquegua no salen lugares de Chorrillos)
 const porNombreAqui = computed(() => segunUbicacion(porNombre.value))
-const lugarTxt = computed(() => distritoActual.value || (provinciaActual.value ? 'Prov. ' + provinciaActual.value : '') || ciudadActual.value)
+const lugarTxt = computed(() => distritoActual.value || provinciaActual.value || ciudadActual.value)
 
 // Categoría elegida en las sugerencias: Tendencias lista todo lo de esa categoría
 const catFiltro = ref(null)

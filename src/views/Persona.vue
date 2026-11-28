@@ -39,7 +39,7 @@ function volver() { window.history.length > 1 ? router.back() : router.push('/')
     <section class="cab">
       <span class="av"><img v-if="soyYo && estado.usuario.foto" :src="estado.usuario.foto" alt="" /><template v-else>{{ iniciales }}</template></span>
       <div class="quien">
-        <h1>{{ nombre }}</h1>
+        <h1 :title="nombre">{{ nombre }}</h1>
         <p class="arroba">@{{ u }}</p>
         <p v-if="soyYo && estado.usuario.bio" class="bio">{{ estado.usuario.bio }}</p>
         <div class="cifras">
@@ -83,7 +83,7 @@ function volver() { window.history.length > 1 ? router.back() : router.push('/')
 .no-existe h1 { font-size: 21px; font-weight: 800; color: var(--tinta); }
 .no-existe .btn { margin-top: 6px; }
 .bio { color: var(--suave); margin-top: 4px; overflow-wrap: anywhere; }
-.quien h1 { font-size: 22px; font-weight: 800; line-height: 1.2; overflow-wrap: break-word; }
+.quien h1 { font-size: 22px; font-weight: 800; line-height: 1.2; overflow-wrap: break-word; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .cifras { display: flex; align-items: center; gap: 22px; margin-top: 12px; }
 .cifra { display: grid; justify-items: center; gap: 2px; }
 .cifra__v { display: inline-flex; align-items: center; gap: 8px; font-size: 24px; font-weight: 800; color: var(--tinta); line-height: 1; }

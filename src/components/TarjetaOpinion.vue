@@ -143,7 +143,7 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
       <!-- Avatar: en mis opiniones, mi foto de perfil; tocarlo también abre el perfil -->
       <button type="button" class="op__av" :aria-label="`Ver perfil de ${o.autor}`" @click="irAPerfil"><img v-if="o.propia && estado.usuario?.foto" :src="estado.usuario.foto" alt="" /><template v-else>{{ iniciales(o.autor) }}</template></button>
       <div class="op__quien">
-        <strong><button class="op__autor" :aria-label="`Ver perfil de ${o.autor}`" @click="irAPerfil">{{ o.autor }}</button><span v-if="o.propia" class="op__tu">Tú</span></strong>
+        <strong><button class="op__autor" :title="o.autor" :aria-label="`Ver perfil de ${o.autor}`" @click="irAPerfil">{{ o.autor }}</button><span v-if="o.propia" class="op__tu">Tú</span></strong>
         <small>{{ fecha(o.fecha) }}<template v-if="negocio?.tipo !== 'lugar' && o.ubicacion"> · {{ sinRepetir(o.ubicacion) }}</template></small>
       </div>
       <!-- Mi historial aquí: junto a la nota -->
@@ -310,9 +310,10 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
 .op__av img { width: 100%; height: 100%; object-fit: cover; }
 .op__av { padding: 0; border: 0; cursor: pointer; overflow: hidden; width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--linea-suave); color: var(--suave); font-weight: 600; font-size: 15px; }
 .op__quien { flex: 1; display: grid; min-width: 0; }
-.op__quien strong { font-size: 16px; color: var(--tinta); display: flex; align-items: center; gap: 6px; }
-.op__quien small { color: var(--suave); font-size: 13px; }
-.op__tu { font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 5px; background: var(--primario-50); color: var(--primario); }
+.op__quien strong { font-size: 16px; color: var(--tinta); display: flex; align-items: center; gap: 6px; min-width: 0; }
+/* Nombres largos o compuestos: una sola línea con «…» (el nombre completo se ve al pasar el cursor) */
+.op__quien small { color: var(--suave); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.op__tu { flex: none; font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 5px; background: var(--primario-50); color: var(--primario); }
 .op__sobre { font-size: 13px; color: var(--suave); }
 .op__sobre b { color: var(--tinta); font-weight: 600; }
 .op__txt { font-size: 15.5px; color: var(--tinta); line-height: 1.45; overflow-wrap: anywhere; }
@@ -335,7 +336,7 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
 .op__acc button.on { color: var(--primario); }
 .op__sep { width: 1px; height: 20px; background: var(--linea); margin: 0 10px 0 6px; }
 .op__acc .apagado { opacity: .45; }
-.op__autor { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--tinta); cursor: pointer; text-align: left; }
+.op__autor { min-width: 0; border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--tinta); cursor: pointer; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .op__autor:hover { text-decoration: underline; color: var(--primario-700); }
 .op__menu { position: relative; margin-left: auto; }
 .op__puntos { border: 0; background: none; padding: 6px; border-radius: 8px; color: var(--suave); cursor: pointer; display: grid; place-items: center; }

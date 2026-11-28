@@ -25,7 +25,7 @@ function despues() { estado.permisoUbicacion = 'despues'; emit('cerrar') }
 function guardar() {
   const d = deptoSel.value
   if (!d) return
-  const etiqueta = distrito.value ? `${distrito.value}, ${d.nombre}` : provincia.value && d.provincias.length > 1 ? `Prov. ${provincia.value}, ${d.nombre}` : d.nombre
+  const etiqueta = distrito.value ? `${distrito.value}, ${d.nombre}` : provincia.value && d.provincias.length > 1 ? `${provincia.value}, ${d.nombre}` : d.nombre
   elegirUbicacion({ ciudad: d.ciudad, departamento: d.nombre, provincia: provincia.value, distrito: distrito.value, etiqueta })
   avisar(`Mostrando lo más opinado en ${etiqueta}`)
   emit('cerrar')

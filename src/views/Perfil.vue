@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, watch, nextTick, onUnmounted } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import Icono from '../components/Icono.vue'
 import Nota from '../components/Nota.vue'
@@ -21,6 +21,16 @@ import { conPunto, textoReal } from '../lib/texto.js'
 // Menú (⋯) y «Ver más» de cada publicación
 const menuId = ref(null)
 const expandidos = ref({})
+// Textos que no entran en 2 líneas (se mide en pantalla): solo esos muestran «Ver más»
+const desborda = ref({})
+function medirTextos() {
+  const m = {}
+  document.querySelectorAll('.pub__texto.corto[data-op]').forEach(el => { m[el.dataset.op] = el.scrollHeight > el.clientHeight + 1 })
+  desborda.value = { ...desborda.value, ...m }
+}
+const alRedimensionar = () => medirTextos()
+onMounted(() => { window.addEventListener('resize', alRedimensionar); nextTick(medirTextos) })
+onUnmounted(() => window.removeEventListener('resize', alRedimensionar))
 function accion(fn, o) { fn(o); menuId.value = null }
 const router = useRouter()
 // Tocar una publicación lleva directo a esa opinión en su lugar (el menú de tres puntos no navega)
@@ -93,6 +103,7 @@ const guardadas = computed(() => [...estado.guardados].reverse().map(buscarOpini
 const compartidas = computed(() => [...estado.compartidos].reverse().map(buscarOpinion).filter(Boolean))
 function verTab(t) { verOcultos.value = t === 'ocultos'; verCompartidos.value = t === 'compartidos'; verGuardados.value = t === 'guardados' }
 const lista = computed(() => verOcultos.value ? privadas.value : publicas.value)
+watch(lista, () => nextTick(medirTextos))
 const seguidos = computed(() => estado.siguiendo.map(negocioPorId).filter(Boolean))
 // Resumen del perfil: cuántas opiniones y el promedio de estrellas que da
 // Solo las opiniones con estrellas (las de debates VS eligen una opción)
@@ -178,7 +189,7 @@ const bonito = t => {
     <section class="cab" :class="{ 'cab--form': configurando }">
       <span v-if="!configurando" class="av"><img v-if="estado.usuario?.foto" :src="estado.usuario.foto" alt="Foto de perfil" /><template v-else>{{ inicial }}</template></span>
       <div v-if="estado.usuario && !configurando" class="quien">
-        <h1>{{ [bonito(estado.usuario.nombre), bonito(estado.usuario.apellido)].filter(Boolean).join(' ') }}</h1>
+        <h1 :title="[bonito(estado.usuario.nombre), bonito(estado.usuario.apellido)].filter(Boolean).join(' ')">{{ [bonito(estado.usuario.nombre), bonito(estado.usuario.apellido)].filter(Boolean).join(' ') }}</h1>
         <p v-if="estado.usuario.usuario" class="arroba">@{{ estado.usuario.usuario }}</p>
         <p v-if="estado.usuario.bio" class="bio">{{ estado.usuario.bio }}</p>
         <div class="cifras">
@@ -297,8 +308,9 @@ const bonito = t => {
     </div>
     <div v-else-if="pestana === 'opiniones'">
       <div v-if="lista.length" class="pubs">
-        <!-- Publicaciones compactas: ícono de la categoría, nombre, fecha, estrellas y texto -->
-        <article v-for="{ resena: o, negocio: n } in lista" :key="o.id" class="pub" :class="{ oculta: o.enPerfil === false }" @click="irA($event, n, o)">
+        <!-- Publicaciones compactas: todas miden lo mismo. El cuadro de la imagen ocupa todo el alto de la tarjeta;
+             nombre en 1 línea, texto en 2 y, si no cabe, «Ver más» -->
+        <article v-for="{ resena: o, negocio: n } in lista" :key="o.id" class="pub" :class="{ oculta: o.enPerfil === false, abierta: expandidos[o.id] }" @click="irA($event, n, o)">
           <span class="pub__mini" :class="{ 'pub__mini--foto': fotoDe(o) }" :role="fotoDe(o) ? 'button' : null" :tabindex="fotoDe(o) ? 0 : null" :aria-label="fotoDe(o) ? 'Ver fotos' : null" @click="abrirFotos($event, o)" @keydown.enter="abrirFotos($event, o)" :style="fotoDe(o) ? null : { background: (categoriaPorId[n.categoria]?.color || '#6114f0') + '14', color: categoriaPorId[n.categoria]?.color || 'var(--primario)' }">
             <Carrusel v-if="fotoDe(o)" :fotos="o.fotos?.length ? o.fotos : [fotoDe(o)]" />
             <Icono v-else :nombre="iconoDe(n)" :tam="30" />
@@ -309,13 +321,12 @@ const bonito = t => {
               <span v-if="(o.opcion === 0 || o.opcion === 1) && n.opciones" class="pub__nota pub__voto">Por {{ n.opciones[o.opcion] }}</span>
               <span v-else class="pub__nota">{{ Number(o.estrellas).toFixed(1) }} <Icono nombre="estrella" :tam="15" :relleno="true" /></span>
             </div>
-            <p class="pub__meta"><b>{{ tipoDe(n) }}</b> · {{ fecha(o.fecha) }}</p>
-            <p v-if="dondeDe(o, n)" class="pub__donde"><Icono nombre="ubicacion" :tam="13" /> <span>{{ dondeDe(o, n) }}</span></p>
-            <p v-if="textoReal(o.texto)" class="pub__texto" :class="{ corto: !expandidos[o.id] && textoReal(o.texto).length > 70 }"><TextoMenciones :texto="conPunto(textoReal(o.texto))" :menciones="o.menciones" /></p>
-            <p v-else class="pub__texto" aria-hidden="true"></p>
-            <!-- Siempre ocupa su lugar (invisible si no hace falta) para que todas las tarjetas midan igual -->
-            <button class="pub__mas" :style="textoReal(o.texto).length > 70 ? null : { visibility: 'hidden' }" :tabindex="textoReal(o.texto).length > 70 ? 0 : -1" @click="expandidos[o.id] = !expandidos[o.id]">{{ expandidos[o.id] ? 'Ver menos' : 'Ver más' }}</button>
-            <small v-if="o.enPerfil === false && !verOcultos" class="pub__oculta">Oculta de tu perfil</small>
+            <p class="pub__meta"><b>{{ tipoDe(n) }}</b> · {{ fecha(o.fecha) }}<template v-if="o.enPerfil === false && !verOcultos"> · <span class="pub__oculta">Oculta</span></template></p>
+            <!-- La ubicación siempre ocupa su línea (vacía si no hay) para que todas las tarjetas midan igual -->
+            <p class="pub__donde" :style="dondeDe(o, n) ? null : { visibility: 'hidden' }"><Icono nombre="ubicacion" :tam="13" /> <span>{{ dondeDe(o, n) || '—' }}</span></p>
+            <p class="pub__texto" :class="{ corto: !expandidos[o.id] }" :data-op="o.id"><TextoMenciones v-if="textoReal(o.texto)" :texto="conPunto(textoReal(o.texto))" :menciones="o.menciones" /></p>
+            <!-- «Ver más» solo si el texto no entra en 2 líneas; si no, su lugar queda vacío -->
+            <button class="pub__mas" :style="desborda[o.id] || expandidos[o.id] ? null : { visibility: 'hidden' }" :tabindex="desborda[o.id] || expandidos[o.id] ? 0 : -1" @click="expandidos[o.id] = !expandidos[o.id]">{{ expandidos[o.id] ? 'Ver menos' : 'Ver más' }}</button>
             <div class="pub__acc">
               <span class="pub__dato" title="Útil"><Icono nombre="estrella" :tam="18" /> {{ o.likes || 0 }}</span>
               <span class="pub__dato" title="Comentarios"><Icono nombre="chat" :tam="18" /> {{ (o.comentarios || []).length }}</span>
@@ -391,6 +402,8 @@ const bonito = t => {
 .quien { flex: 1; min-width: 0; padding-right: 48px; }
 /* Nombre: solo se corta entre palabras (nunca a mitad de una) */
 .cab h1 { font-size: 22px; font-weight: 700; min-width: 0; overflow-wrap: break-word; word-break: normal; hyphens: manual; line-height: 1.2; }
+/* Nombre largo o compuesto: como máximo 2 líneas */
+.cab h1 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .bio { overflow-wrap: anywhere; }
 .av { min-width: 0; }
 @media (max-width: 420px) { .cab { gap: 16px; } .av { width: 84px; height: 84px; font-size: 30px; } .cab h1 { font-size: 22px; } .cab--form { padding: 18px; } }
@@ -495,10 +508,11 @@ const bonito = t => {
 .pub:hover { background: var(--fondo); }
 
 .pub.oculta { opacity: .65; }
-.pub__mini { width: 88px; height: 118px; align-self: flex-start; flex: none; border-radius: 14px; overflow: hidden; display: grid; place-items: center; }
+.pub__mini { width: 88px; align-self: stretch; flex: none; border-radius: 14px; overflow: hidden; display: grid; place-items: center; }
 .pub__mini img { width: 100%; height: 100%; object-fit: cover; }
+.pub__mini > * { width: 100%; height: 100%; }
 /* Miniatura vertical 3:4 (con foto o con ícono): todas las tarjetas tienen la misma estructura */
-@media (max-width: 420px) { .pub__mini { width: 72px; height: 96px; } .pub { gap: 12px; padding: 14px; } }
+@media (max-width: 420px) { .pub__mini { width: 76px; } .pub { gap: 12px; padding: 14px; } }
 .pub__mini--foto { cursor: zoom-in; }
 .pub__donde { display: flex; align-items: center; gap: 4px; margin-top: -2px; color: var(--suave); font-size: 13px; min-width: 0; }
 .pub__donde svg { flex: none; }
@@ -511,9 +525,13 @@ const bonito = t => {
 .pub__btn { border: 0; background: none; color: var(--suave); padding: 4px; border-radius: 8px; display: grid; cursor: pointer; }
 .pub__btn:hover { background: var(--linea-suave); color: var(--tinta); }
 .pub__acc .pub__menu-wrap { margin-left: auto; }
-.pub__cuerpo { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.pub__cuerpo { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 4px; }
+/* Todas las tarjetas miden lo mismo (salvo la que se abre con «Ver más») */
+.pub:not(.abierta) { height: 214px; }
+.pub:not(.abierta) .pub__cuerpo { grid-template-rows: auto auto auto auto auto 1fr; }
+.pub__acc { align-self: end; }
 .pub__cab { display: flex; align-items: flex-start; gap: 8px; }
-.pub__nombre { flex: 1; min-width: 0; font-weight: 700; font-size: 15.5px; color: var(--tinta); overflow-wrap: anywhere; white-space: normal; line-height: 1.3; }
+.pub__nombre { flex: 1; min-width: 0; font-weight: 700; font-size: 15.5px; color: var(--tinta); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
 .pub__meta { color: var(--suave); font-size: 13px; margin-top: -4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pub__meta b { color: var(--primario-700); font-weight: 700; }
 .pub__estrellas { display: flex; gap: 1px; flex: none; font-size: 15px; line-height: 1; color: #d9d9e3; }

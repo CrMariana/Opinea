@@ -19,7 +19,7 @@ const prov = ref(null)
 const departamentos = computed(() => pais.value?.departamentos || [])
 const q = ref('')
 const norm = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-// Búsqueda: departamentos, provincias y distritos, con su jerarquía («Distrito · Prov. Ilo, Dpto. Moquegua»).
+// Búsqueda: departamentos, provincias y distritos, con su jerarquía («Distrito · Ilo, Moquegua»), sin abreviaturas.
 // Primero lo que empieza con lo escrito; a igual nombre, primero el nivel más grande
 const resultados = computed(() => {
   const t = norm(q.value.trim())
@@ -28,9 +28,9 @@ const resultados = computed(() => {
   PAISES.forEach(p => p.departamentos.forEach(d => {
     if (norm(d.nombre).includes(t)) out.push({ key: 'd' + d.nombre, texto: d.nombre, sub: 'Departamento', nivel: 0, d })
     d.provincias.forEach(pr => {
-      if (norm(pr.nombre).includes(t)) out.push({ key: 'p' + d.nombre + pr.nombre, texto: pr.nombre, sub: `Provincia · Dpto. ${d.nombre}`, nivel: 1, d, pr })
+      if (norm(pr.nombre).includes(t)) out.push({ key: 'p' + d.nombre + pr.nombre, texto: pr.nombre, sub: `Provincia · ${d.nombre}`, nivel: 1, d, pr })
       pr.distritos.forEach(di => {
-        if (norm(di).includes(t)) out.push({ key: 'di' + d.nombre + pr.nombre + di, texto: di, sub: `Distrito · Prov. ${pr.nombre}, Dpto. ${d.nombre}`, nivel: 2, d, pr, di })
+        if (norm(di).includes(t)) out.push({ key: 'di' + d.nombre + pr.nombre + di, texto: di, sub: `Distrito · ${pr.nombre}, ${d.nombre}`, nivel: 2, d, pr, di })
       })
     })
   }))
@@ -52,7 +52,7 @@ function elegirDepto(d) {
 }
 function elegirProv(pr) { prov.value = pr; q.value = ''; paso.value = 'distrito' }
 const todoDepto = d => confirmar({ ciudad: d.ciudad, departamento: d.nombre, etiqueta: d.nombre })
-const todaProv = (d, pr) => confirmar({ ciudad: d.ciudad, departamento: d.nombre, provincia: pr.nombre, etiqueta: `Prov. ${pr.nombre}, ${d.nombre}` })
+const todaProv = (d, pr) => confirmar({ ciudad: d.ciudad, departamento: d.nombre, provincia: pr.nombre, etiqueta: `${pr.nombre}, ${d.nombre}` })
 const elegirDistrito = (d, pr, di) => confirmar({ ciudad: d.ciudad, departamento: d.nombre, provincia: pr.nombre, distrito: di, etiqueta: `${di}, ${d.nombre}` })
 function confirmar(opciones) {
   elegirUbicacion(opciones)
