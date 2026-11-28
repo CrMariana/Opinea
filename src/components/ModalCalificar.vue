@@ -1,14 +1,14 @@
 <script setup>
 // Calificar en una sola pantalla: lugar o tema, categoría, ciudad, estrellas, opinión (opcional), foto y publicar.
 // Si el lugar no existe, se escribe y se crea por defecto (la categoría y la ciudad se deducen de lo que escribes).
-import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import Icono from './Icono.vue'
 import TarjetaPublicada from './TarjetaPublicada.vue'
 import ListaMenciones from './ListaMenciones.vue'
 import RecortarFoto from './RecortarFoto.vue'
 import { usarMenciones } from '../lib/menciones.js'
-import { estado, negocioPorId, agregarResena, crearNegocio, avisar, ciudadActual, modalCalificar, cerrarCalificar, resumen, MAX_OPINION } from '../store.js'
+import { estado, negocioPorId, agregarResena, crearNegocio, avisar, ciudadActual, modalCalificar, cerrarCalificar, resumen, MAX_OPINION, esVS, miVoto, opcionesDeNombre } from '../store.js'
 import { categoriaPorId, CATEGORIAS, CIUDADES, tipoDe, iconoDe } from '../data/categorias.js'
 import { DEPARTAMENTOS } from '../data/ubicaciones.js'
 import { normalizar, analizar } from '../lib/buscar.js'
@@ -177,6 +177,28 @@ const etiquetas = computed(() => esLugar.value
   ? ['', 'Muy malo', 'Malo', 'Regular', 'Bueno', '¡Excelente!']
   : ['', 'Lo odio', 'No me gusta', 'Normal', 'Me gusta', '¡Me encanta!'])
 
+// Debate VS («Chejo VS Abraham»): en vez de estrellas se elige una de las dos opciones.
+// Al crearlo en «Debate» se escriben las dos opciones; si el nombre trae «VS», se llenan solas.
+// «Crear encuesta»: solo aparece en la categoría Debate y es opcional
+const encuesta = ref(false)
+const opA = ref('')
+const opB = ref('')
+const esDebate = computed(() => negocio.value?.categoria === 'ideas' && negocio.value?.sub === 'debates' && negocio.value?.categoriaElegida !== false)
+watch(() => negocio.value?.id, () => { const o = negocio.value?.opciones; opA.value = o?.[0] || ''; opB.value = o?.[1] || '' }, { immediate: true })
+watch(() => negocio.value?.nombre, nom => {
+  if (!puedeEditar.value) return
+  const p = opcionesDeNombre(nom)
+  if (p) { opA.value = p[0]; opB.value = p[1]; encuesta.value = true }
+})
+function alternarEncuesta() {
+  encuesta.value = !encuesta.value
+  if (encuesta.value) nextTick(() => document.querySelector('.vs-campos input')?.focus())
+}
+const esDebateVS = computed(() => puedeEditar.value ? esDebate.value && encuesta.value && opA.value.trim().length > 0 && opB.value.trim().length > 0 : esVS(negocio.value))
+const opcionesVS = computed(() => puedeEditar.value ? [opA.value.trim(), opB.value.trim()] : negocio.value?.opciones || [])
+const opcion = ref(negocio.value && esVS(negocio.value) ? miVoto(negocio.value) : null)
+watch(() => negocio.value?.id, () => { opcion.value = negocio.value && esVS(negocio.value) ? miVoto(negocio.value) : null })
+
 // Opinión y foto
 const texto = ref('')
 // Hasta 3 fotos por opinión
@@ -184,7 +206,7 @@ const MAX_FOTOS = 3
 const fotos = ref([])
 const enPerfil = ref(estado.mostrarEnPerfilPorDefecto)
 const restantes = computed(() => MAX_OPINION - texto.value.length)
-const puedePublicar = computed(() => !!negocio.value && estrellas.value > 0 && negocio.value.categoriaElegida !== false && (negocio.value.nombre || '').trim().length >= 2)
+const puedePublicar = computed(() => !!negocio.value && (esDebateVS.value ? opcion.value === 0 || opcion.value === 1 : estrellas.value > 0) && negocio.value.categoriaElegida !== false && (negocio.value.nombre || '').trim().length >= 2)
 
 // Menciones con @ (como en Facebook): desde 3 caracteres sugiere páginas de Opinea
 const campoTxt = ref(null)
@@ -216,11 +238,13 @@ function publicar() {
   // Escribió el nombre de algo que ya existe: la opinión va a esa página, sin crear un duplicado
   const igual = borrador.value && yaCreado(negocio.value.nombre)
   if (igual) { quitarCreado(recienCreado.value); recienCreado.value = null; borrador.value = false; negocio.value = igual }
+  // Debate nuevo: se guardan sus dos opciones (o se quitan si no es VS)
+  if (puedeEditar.value) { if (esDebateVS.value) negocio.value.opciones = [...opcionesVS.value]; else delete negocio.value.opciones }
   seGuardo = true
   // Tomamos lo que realmente hay en el campo (en iOS el autocorrector o el dictado pueden no haberlo guardado aún)
   if (campoTxt.value) texto.value = campoTxt.value.value
   const r = agregarResena(negocio.value.id, {
-    estrellas: estrellas.value,
+    estrellas: estrellas.value, opcion: esDebateVS.value ? opcion.value : null,
     texto: texto.value.trim().slice(0, MAX_OPINION),
     aspectos: null, foto: fotos.value[0] || '', fotos: [...fotos.value], enPerfil: enPerfil.value,
     menciones: menc.vigentes()
@@ -331,8 +355,30 @@ function terminar() {
         <span v-else>Online <small class="opc">(no es de una ciudad)</small></span>
       </label>
 
+      <!-- Solo en Debate: «Crear encuesta» (opcional). Con el nombre «Chejo VS Abraham» se activa y se llena sola -->
+      <button v-if="negocio && puedeEditar && esDebate" type="button" class="encuesta-btn" :class="{ on: encuesta }" :aria-pressed="encuesta" @click="alternarEncuesta">
+        <Icono nombre="encuesta" :tam="18" />
+        <span><b>Crear encuesta</b><small>Dos opciones para que la gente vote</small></span>
+        <span class="encuesta-btn__sw" aria-hidden="true"></span>
+      </button>
+      <div v-if="negocio && puedeEditar && esDebate && encuesta" class="campo">
+        <span class="etiq">Opciones de la encuesta</span>
+        <div class="vs-campos">
+          <input v-model="opA" class="input" placeholder="Opción 1" maxlength="40" aria-label="Opción 1" />
+          <span class="vs-campos__vs">VS</span>
+          <input v-model="opB" class="input" placeholder="Opción 2" maxlength="40" aria-label="Opción 2" />
+        </div>
+      </div>
+
+      <!-- Debate VS: se elige una de las dos opciones (en vez de estrellas) -->
+      <div v-if="negocio && esDebateVS" class="campo vs-elegir" role="radiogroup" aria-label="¿Cuál eliges?">
+        <button v-for="(op, i) in opcionesVS" :key="i" type="button" role="radio" :aria-checked="opcion === i" class="vs-op" :class="{ on: opcion === i }" @click="opcion = i">
+          <span class="vs-op__radio" aria-hidden="true"></span> <span class="vs-op__n">{{ op }}</span>
+        </button>
+      </div>
+
       <!-- Calificación: bloque central, protagonista -->
-      <div v-if="negocio" class="campo estrellas-bloque">
+      <div v-else-if="negocio" class="campo estrellas-bloque">
         <div class="estrellas-xl" @mouseleave="hover = 0">
           <button v-for="i in 5" :key="i" :aria-label="`${i} estrellas`" :class="{ on: i <= (hover || estrellas) }" @mouseenter="hover = i" @click="estrellas = i">
             <svg viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.7 6.3.9-4.6 4.4 1.1 6.2L12 17l-5.6 3 1.1-6.2L2.9 9.4l6.3-.9z" /></svg>
@@ -410,6 +456,26 @@ function terminar() {
 @media (max-width: 420px) { .online-largo { display: none; } .online-corto { display: inline; } }
 .campo--ancho { grid-column: 1 / -1; }
 .online-btn.on { background: var(--primario-50); border-color: var(--primario-200); color: var(--primario-700); }
+.encuesta-btn { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border: 1px solid var(--linea); border-radius: 12px; background: #fff; color: var(--tinta); text-align: left; cursor: pointer; }
+.encuesta-btn > svg { flex: none; color: var(--primario); }
+.encuesta-btn > span:not(.encuesta-btn__sw) { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.encuesta-btn b { font-size: 15px; font-weight: 700; }
+.encuesta-btn small { font-size: 12.5px; color: var(--suave); }
+.encuesta-btn.on { border-color: var(--primario-200); background: var(--primario-50); }
+/* Interruptor */
+.encuesta-btn__sw { flex: none; position: relative; width: 40px; height: 24px; border-radius: 99px; background: #d9d5e4; transition: background .15s; }
+.encuesta-btn__sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform .15s; }
+.encuesta-btn.on .encuesta-btn__sw { background: var(--primario); }
+.encuesta-btn.on .encuesta-btn__sw::after { transform: translateX(16px); }
+.vs-campos { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+.vs-campos .input { min-width: 0; width: 100%; }
+.vs-campos__vs { font-size: 13px; font-weight: 800; color: var(--primario-700); }
+.vs-elegir { grid-template-columns: 1fr 1fr; gap: 10px; }
+.vs-op { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 10px 14px; border: 1px solid var(--linea); border-radius: 14px; background: #fff; color: var(--tinta); font-size: 16px; font-weight: 700; text-align: left; cursor: pointer; }
+.vs-op__n { min-width: 0; overflow-wrap: anywhere; }
+.vs-op__radio { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #d6d2e2; }
+.vs-op.on { border-color: var(--primario); background: var(--primario-50); }
+.vs-op.on .vs-op__radio { border: 6px solid var(--primario); }
 .estrellas-bloque { justify-items: center; text-align: center; padding: 14px 12px; border-radius: 16px; background: var(--fondo); border: 1px solid var(--linea-suave); }
 .estrellas-bloque .estrellas-xl { justify-content: center; }
 /* Selector propio: 5 opciones visibles (44 px cada una) y el resto se desplaza */

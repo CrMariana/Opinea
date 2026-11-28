@@ -58,6 +58,8 @@ export function datosTarjeta(opinion, negocio) {
     ubicacion: negocio.tipo === 'lugar' ? [negocio.distrito, negocio.ciudad, 'Perú'].filter(Boolean).join(', ') : '',
     icono: sub?.icono || cat.icono,
     nota: opinion.estrellas,
+    // Debate VS: la opción elegida en vez de la nota
+    voto: (opinion.opcion === 0 || opinion.opcion === 1) && negocio.opciones ? negocio.opciones[opinion.opcion] : '',
     cita: conPunto(textoReal(opinion.texto))
   }
 }
@@ -130,13 +132,20 @@ async function dibujarLarga(canvas, d) {
   }
 
   // Nota: número grande y estrella, en su propia fila
+  ctx.textAlign = 'left'
+  if (d.voto) {
+    ctx.font = `500 36px ${FUENTE}`; ctx.fillStyle = C.suave; ctx.fillText('Voté por', P, Y + 236)
+    const w = ctx.measureText('Voté por ').width
+    ctx.font = `700 50px ${FUENTE}`; ctx.fillStyle = C.violeta; ctx.fillText(recortar(ctx, d.voto, CW - 128 - w), P + w, Y + 238)
+  } else {
   const nota = Number(d.nota).toFixed(1)
-  ctx.textAlign = 'left'; ctx.font = `700 58px ${FUENTE}`; ctx.fillStyle = C.tinta
+  ctx.font = `700 58px ${FUENTE}`; ctx.fillStyle = C.tinta
   ctx.fillText(nota, P, Y + 238)
   const wNota = ctx.measureText(nota).width
   ctx.font = `500 32px ${FUENTE}`; ctx.fillStyle = C.suave
   ctx.fillText('/ 5', P + wNota + 10, Y + 236)
   icono(ctx, 'estrella', P + wNota + 84, Y + 200, 40, C.estrella, true)
+  }
 
   // Separador y texto (sin degradados ni ola: solo texto limpio)
   ctx.fillStyle = C.linea; ctx.fillRect(P, Y + 268, CW - 128, 3)
@@ -213,6 +222,12 @@ async function dibujarCuadrada(canvas, d) {
   ctx.fillStyle = C.linea; ctx.fillRect(P, Y + 214, W - 128, 3)
 
   // Nota grande: "4.0 /5 ★"
+  if (d.voto) {
+    ctx.textAlign = 'center'
+    ctx.font = `500 52px ${FUENTE}`; ctx.fillStyle = C.suave; ctx.fillText('Voté por', L / 2, Y + 310)
+    ctx.font = `800 96px ${FUENTE}`; ctx.fillStyle = C.violeta; ctx.fillText(recortar(ctx, d.voto, W - 170), L / 2, Y + 410)
+    ctx.textAlign = 'left'
+  } else {
   const nota = Number(d.nota).toFixed(1)
   ctx.font = `700 150px ${FUENTE}`; const wN = ctx.measureText(nota).width
   ctx.font = `500 56px ${FUENTE}`; const wD = ctx.measureText('/5').width
@@ -223,6 +238,7 @@ async function dibujarCuadrada(canvas, d) {
   x += wD + gap
   redondeado(ctx, x, base - 92, wE, wE, 26); ctx.fillStyle = C.estrellaFondo; ctx.fill()
   icono(ctx, 'estrella', x + 16, base - 76, 68, C.estrella, true)
+  }
 
   // La opinión entre comillas (máximo 4 líneas)
   // Si el texto no cabe en 3 líneas, la última termina en «Ver más» (morado), como en la referencia

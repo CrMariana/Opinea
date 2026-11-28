@@ -77,7 +77,11 @@ const negocio = computed(() => props.sobre || estado.negocios.find(n => n.resena
 // Mi historial en este lugar o tema: todas mis opiniones sobre lo mismo, de la más reciente a la más antigua
 const misDelLugar = computed(() => (negocio.value?.resenas || []).filter(r => r.propia).sort((a, b) => b.fecha.localeCompare(a.fecha)))
 // Mi tarjeta agrupa todas mis opiniones aquí: muestra el promedio de todas (p. ej. 5 y 1 → 3.0)
-const miPromedio = computed(() => o.value.propia && misDelLugar.value.length > 1 ? misDelLugar.value.reduce((s, r) => s + r.estrellas, 0) / misDelLugar.value.length : 0)
+const misConNota = computed(() => misDelLugar.value.filter(r => typeof r.estrellas === 'number' && r.estrellas > 0))
+const miPromedio = computed(() => o.value.propia && misConNota.value.length > 1 ? misConNota.value.reduce((s, r) => s + r.estrellas, 0) / misConNota.value.length : 0)
+// Debate VS: en vez de estrellas, la opción que eligió («Por Chejo»)
+const eleccion = r => (r.opcion === 0 || r.opcion === 1) && negocio.value?.opciones ? negocio.value.opciones[r.opcion] : ''
+const notaTxt = r => eleccion(r) ? `Por ${eleccion(r)}` : `${r.estrellas} ★`
 // Tocar el nombre lleva al perfil: el mío o el público de esa persona
 const router = useRouter()
 const irAPerfil = () => router.push(o.value.propia ? '/perfil' : `/@${usuarioDe(o.value)}`)
@@ -136,7 +140,8 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
         <strong><button class="op__autor" :aria-label="`Ver perfil de ${o.autor}`" @click="irAPerfil">{{ o.autor }}</button><span v-if="o.propia" class="op__tu">Tú</span></strong>
         <small>{{ fecha(o.fecha) }}<template v-if="negocio?.tipo !== 'lugar' && o.ubicacion"> · {{ sinRepetir(o.ubicacion) }}</template></small>
       </div>
-      <Nota v-if="miPromedio" :valor="miPromedio" tam="md" :decimales="1" :title="`Promedio de tus ${misDelLugar.length} opiniones`" />
+      <span v-if="eleccion(o)" class="op__voto">Por {{ eleccion(o) }}</span>
+      <Nota v-else-if="miPromedio" :valor="miPromedio" tam="md" :decimales="1" :title="`Promedio de tus ${misDelLugar.length} opiniones`" />
       <Nota v-else :valor="o.estrellas" tam="md" />
     </div>
 
@@ -194,7 +199,7 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
             <div class="com__lista">
               <div v-for="r in misDelLugar" :key="r.id" class="com__item">
                 <span class="com__av"><Icono nombre="reloj" :tam="16" /></span>
-                <div><small class="com__sobre">{{ fecha(r.fecha) }} · {{ r.estrellas }} ★</small><p>{{ r.texto }}</p></div>
+                <div><small class="com__sobre">{{ fecha(r.fecha) }} · {{ notaTxt(r) }}</small><p>{{ r.texto }}</p></div>
               </div>
             </div>
           </div>
@@ -220,7 +225,7 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
         <div v-if="verCompleta" class="velo" @click.self="verCompleta = false">
           <div class="hoja larga" role="dialog" aria-modal="true" aria-labelledby="largaTit">
             <div class="com__cab">
-              <h2 id="largaTit">{{ o.autor }} <Nota :valor="o.estrellas" tam="sm" /></h2>
+              <h2 id="largaTit">{{ o.autor }} <span v-if="eleccion(o)" class="op__voto">Por {{ eleccion(o) }}</span><Nota v-else :valor="o.estrellas" tam="sm" /></h2>
               <button class="com__x" aria-label="Cerrar" @click="verCompleta = false"><Icono nombre="cerrar" :tam="18" /></button>
             </div>
             <p v-if="negocio" class="op__sobre">sobre <b>{{ negocio.nombre }}</b> · {{ fecha(o.fecha) }}</p>
@@ -261,7 +266,7 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
               <button class="com__x" aria-label="Cerrar" @click="verComentarios = false"><Icono nombre="cerrar" :tam="18" /></button>
             </div>
             <div class="com__op">
-              <strong>{{ o.autor }}</strong> <span class="com__nota">{{ o.estrellas }} ★</span>
+              <strong>{{ o.autor }}</strong> <span class="com__nota">{{ notaTxt(o) }}</span>
               <p><TextoMenciones :texto="textoFinal" :menciones="o.menciones" /></p>
             </div>
             <div ref="listaEl" class="com__lista">
@@ -293,6 +298,7 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
 <style scoped>
 .op { background: #fff; border-radius: 16px; padding: 16px 18px; display: grid; gap: 8px; align-content: start; }
 .op__cab { display: flex; align-items: center; gap: 12px; }
+.op__voto { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 4px 10px; border-radius: 99px; background: var(--primario-50); color: var(--primario-700); font-size: 13px; font-weight: 700; }
 .op__av img { width: 100%; height: 100%; object-fit: cover; }
 .op__av { padding: 0; border: 0; cursor: pointer; overflow: hidden; width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--linea-suave); color: var(--suave); font-weight: 600; font-size: 15px; }
 .op__quien { flex: 1; display: grid; min-width: 0; }

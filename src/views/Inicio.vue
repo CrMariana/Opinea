@@ -233,9 +233,11 @@ const mostrar = computed(() => ciudadActual.value
               <span class="tend__t">
                 <strong>{{ t.n.nombre }}</strong>
                 <span class="tend__cat">{{ tipoDe(t.n) }}</span>
-                <small><b>{{ resumen(t.n).total.toLocaleString('es-PE') }}</b> {{ resumen(t.n).total === 1 ? 'opinión' : 'opiniones' }}</small>
+                <small><b>{{ resumen(t.n).total.toLocaleString('es-PE') }}</b> {{ resumen(t.n).vs ? (resumen(t.n).total === 1 ? 'voto' : 'votos') : (resumen(t.n).total === 1 ? 'opinión' : 'opiniones') }}</small>
               </span>
-              <Nota :valor="resumen(t.n).promedio" :decimales="1" tam="sm" />
+              <!-- Debate VS: porcentaje de la opción que va ganando -->
+              <span v-if="resumen(t.n).vs" class="tend__vs"><b>{{ Math.max(...resumen(t.n).vs.pct) }}%</b><small>{{ t.n.opciones[resumen(t.n).vs.pct[0] >= resumen(t.n).vs.pct[1] ? 0 : 1] }}</small></span>
+              <Nota v-else :valor="resumen(t.n).promedio" :decimales="1" tam="sm" />
             </RouterLink>
           </li>
         </ol>
@@ -377,4 +379,7 @@ button.tend__link { width: 100%; border: 0; background: none; font: inherit; tex
   .hero { min-height: calc(40dvh - 60px); padding: 28px 0 4px; }
   .hero__cta { width: 100%; }
 }
+.tend__vs { flex: none; display: grid; justify-items: end; line-height: 1.15; max-width: 96px; }
+.tend__vs b { font-size: 15px; font-weight: 700; color: var(--tinta); }
+.tend__vs small { font-size: 11.5px; font-weight: 600; color: var(--primario-700); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>

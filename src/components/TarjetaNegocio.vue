@@ -21,13 +21,15 @@ const distTxt = d => d < 1 ? `${Math.round(d * 1000)} m` : `${d.toFixed(1)} km`
     <span class="tn__ic"><Icono :nombre="iconoDe(negocio)" :tam="26" /></span>
     <div class="tn__info">
       <h3>{{ negocio.nombre }}</h3>
-      <p class="tn__op">Opiniones · <span>{{ r.total.toLocaleString('es-PE') }}</span></p>
+      <p class="tn__op">{{ r.vs ? 'Votos' : 'Opiniones' }} · <span>{{ r.total.toLocaleString('es-PE') }}</span></p>
       <p class="tn__meta">
         {{ sub?.nombre || cat.nombre }}<template v-if="esLugar"> · {{ negocio.ciudad }}</template><template v-if="km != null"> · {{ distTxt(km) }}</template>
       </p>
       <p v-if="modo === 'lista' && ultima" class="tn__cita">“{{ ultima.texto }}”</p>
     </div>
-    <div class="tn__nota"><Nota :valor="r.promedio" :decimales="1" tam="md" /></div>
+    <!-- Debate VS: la opción que va ganando y su porcentaje -->
+    <div v-if="r.vs" class="tn__nota tn__vs"><b>{{ Math.max(...r.vs.pct) }}%</b><small>{{ negocio.opciones[r.vs.pct[0] >= r.vs.pct[1] ? 0 : 1] }}</small></div>
+    <div v-else class="tn__nota"><Nota :valor="r.promedio" :decimales="1" tam="md" /></div>
   </RouterLink>
 </template>
 
@@ -42,6 +44,9 @@ const distTxt = d => d < 1 ? `${Math.round(d * 1000)} m` : `${d.toFixed(1)} km`
 .tn__op span { font-weight: 400; color: var(--suave); }
 .tn__meta { font-size: 13.5px; color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tn__cita { margin-top: 6px; font-size: 14.5px; color: var(--texto); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tn__vs { display: grid; justify-items: end; line-height: 1.1; max-width: 110px; }
+.tn__vs b { font-size: 20px; font-weight: 800; color: var(--tinta); }
+.tn__vs small { font-size: 12px; font-weight: 600; color: var(--primario-700); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tn__nota { flex: none; align-self: flex-start; padding: 2px 0 2px 12px; border-left: 1px solid var(--linea); }
 
 /* Cuadrícula: misma información apilada */

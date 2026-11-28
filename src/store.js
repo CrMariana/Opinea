@@ -64,8 +64,19 @@ export const estado = reactive({
   ubicacion: guardado?.ubicacion || null,            // { lat, lng, ciudad, precisa }
   permisoUbicacion: guardado?.permisoUbicacion || 'pendiente', // pendiente | concedido | denegado | despues
   ciudadPreferida: guardado?.ciudadPreferida || '',
-  mostrarEnPerfilPorDefecto: guardado?.mostrarEnPerfilPorDefecto ?? true // preferencia para nuevas opiniones
+  mostrarEnPerfilPorDefecto: guardado?.mostrarEnPerfilPorDefecto ?? true, // preferencia para nuevas opiniones
+  votos: guardado?.votos || {}                       // debates VS: id → opción que voté (0 o 1)
 })
+
+// Datos guardados de antes: se suman los temas de ejemplo nuevos y los debates que ahora son VS
+for (const ini of iniciales) {
+  const n = estado.negocios.find(x => x.id === ini.id)
+  if (!n) { estado.negocios.push(structuredClone(ini)); continue }
+  if (ini.opciones && !n.opciones) {
+    Object.assign(n, { nombre: ini.nombre, opciones: [...ini.opciones], votosBase: [...ini.votosBase], opinionesBase: ini.opinionesBase })
+    n.resenas = [...n.resenas.filter(r => r.propia), ...structuredClone(ini.resenas)]
+  }
+}
 
 watch(estado, val => {
   try { localStorage.setItem(CLAVE, JSON.stringify(val)) } catch { /* sin espacio o modo privado */ }
@@ -119,8 +130,34 @@ if (estado.usuario && !estado.usuario.usuario) estado.usuario.usuario = sugerirU
 // como una sola opinión: no sube el conteo, ni el promedio, ni el puesto en Tendencias o en el buscador.
 // `total` = personas distintas que opinaron; `opiniones` = todas las publicadas; `conteo` reparte los votos de 1 a 5.
 export const personaDe = r => r.propia ? 'yo' : '@' + usuarioDe(r) // «@» evita confundir a alguien llamado «yo» conmigo
+// Opiniones con estrellas (las de un debate VS no tienen: eligen una opción)
+export const conEstrellas = r => typeof r.estrellas === 'number' && r.estrellas > 0
+
+// ---------- Debates VS ----------
+// Dos opciones (p. ej. «Chejo VS Abraham»). UNA PERSONA = UN VOTO: si cambia de opinión, su voto se mueve, no se suma.
+export const esVS = n => Array.isArray(n?.opciones) && n.opciones.length === 2
+// Mi voto: el que marqué en la página; si no, la opción de mi última opinión
+export function miVoto(n) {
+  const v = estado.votos[n.id]
+  if (v === 0 || v === 1) return v
+  const ultima = n.resenas.filter(r => r.propia && (r.opcion === 0 || r.opcion === 1)).sort((a, b) => b.fecha.localeCompare(a.fecha))[0]
+  return ultima ? ultima.opcion : null
+}
+export function votosDe(n) {
+  const votos = [...(n.votosBase || [0, 0])]
+  const porPersona = new Map() // la última elección de cada persona
+  for (const r of [...n.resenas].sort((a, b) => a.fecha.localeCompare(b.fecha))) if (!r.propia && (r.opcion === 0 || r.opcion === 1)) porPersona.set(personaDe(r), r.opcion)
+  for (const o of porPersona.values()) votos[o]++
+  const mio = miVoto(n)
+  if (mio !== null) votos[mio]++
+  const total = votos[0] + votos[1]
+  const p0 = total ? Math.round(votos[0] * 100 / total) : 0
+  return { votos, total, pct: total ? [p0, 100 - p0] : [0, 0], mio, opiniones: (n.opinionesBase || 0) + n.resenas.length }
+}
+export function votar(n, i) { estado.votos[n.id] = i }
+
 export function resumen(n) {
-  const resenas = n.resenas || []
+  const resenas = (n.resenas || []).filter(conEstrellas)
   const porPersona = new Map()
   for (const r of resenas) {
     const quien = personaDe(r)
@@ -132,6 +169,8 @@ export function resumen(n) {
   const conteo = [0, 0, 0, 0, 0]
   for (const v of votos) conteo[Math.min(5, Math.max(1, Math.round(v))) - 1]++
   const promedio = votos.length ? votos.reduce((a, b) => a + b, 0) / votos.length : 0
+  // Debate VS: lo que cuenta para el puesto (Tendencias, buscador) son sus votos
+  if (esVS(n)) { const v = votosDe(n); return { total: v.total, opiniones: v.opiniones, promedio: 0, conteo, vs: v } }
   return { total: votos.length, opiniones: resenas.length, promedio, conteo }
 }
 
@@ -223,20 +262,27 @@ export const etiquetaUbicacion = computed(() => sinRepetir(estado.ubicacion?.eti
 // ---------- Acciones ----------
 export const negocioPorId = id => estado.negocios.find(n => n.id === id)
 
-export function agregarResena(negocioId, { estrellas, texto, aspectos, foto, fotos = [], enPerfil = true, menciones = [] }) {
+export function agregarResena(negocioId, { estrellas, opcion = null, texto, aspectos, foto, fotos = [], enPerfil = true, menciones = [] }) {
   const n = negocioPorId(negocioId)
   if (!n) return null
   const r = {
     id: `${negocioId}-u${Date.now()}`,
     autor: estado.usuario?.nombre || 'Tú',
     color: '#6114f0',
-    estrellas, texto, aspectos, foto: foto || null, fotos: fotos.length ? fotos : (foto ? [foto] : []), menciones,
+    estrellas: opcion === null ? estrellas : null, ...(opcion === null ? {} : { opcion }), texto, aspectos, foto: foto || null, fotos: fotos.length ? fotos : (foto ? [foto] : []), menciones,
     fecha: new Date().toISOString(), likes: 0, propia: true, comentarios: [], guardados: 0,
     enPerfil, // si es false, no se lista en el perfil público (sigue visible en la página del negocio)
     ubicacion: etiquetaUbicacion.value || '' // dónde se publicó (la ubicación elegida o la del GPS)
   }
   n.resenas.unshift(r)
+  if (opcion !== null) votar(n, opcion) // opinar en un debate VS también es votar
   return r
+}
+
+// «Chejo VS Abraham», «Chejo vs. Abraham» → ['Chejo', 'Abraham']; si no hay «vs», null
+export function opcionesDeNombre(nombre) {
+  const p = (nombre || '').split(/\s+vs\.?\s+/i).map(x => x.trim()).filter(Boolean)
+  return p.length === 2 ? p : null
 }
 
 export function crearNegocio({ nombre, categoria, sub, ciudad, distrito }) {
@@ -248,6 +294,9 @@ export function crearNegocio({ nombre, categoria, sub, ciudad, distrito }) {
     precio: esLugar ? 2 : 0, atributos: [], foto: cat.fotos[0] || '', descripcion: 'Creado por la comunidad de Opinea.', verificado: false,
     historico: [0, 0, 0, 0, 0], resenas: [], seguidores: 0, creadoPorMi: true
   }
+  // «Chejo VS Abraham» en Debates: se crea con sus dos opciones (se pueden corregir antes de publicar)
+  const op = cat.subcategorias.find(x => x.id === sub)?.id === 'debates' ? opcionesDeNombre(n.nombre) : null
+  if (op) n.opciones = op
   n.coords = esLugar ? semillaCoords(n) : null
   estado.negocios.push(n)
   return n

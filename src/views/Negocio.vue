@@ -6,7 +6,7 @@ import Icono from '../components/Icono.vue'
 import Nota from '../components/Nota.vue'
 import TarjetaOpinion from '../components/TarjetaOpinion.vue'
 import Paginacion from '../components/Paginacion.vue'
-import { negocioPorId, resumen, avisar, abrirCalificar, sinRepetir } from '../store.js'
+import { negocioPorId, resumen, avisar, abrirCalificar, sinRepetir, esVS, votosDe, votar } from '../store.js'
 import { CIUDAD_TEMA } from '../data/temas.js'
 import { categoriaPorId, subcategoria, iconoDe } from '../data/categorias.js'
 
@@ -28,6 +28,17 @@ const ciudadTema = computed(() => {
   const c = [n.value?.distrito, n.value?.ciudad].filter(Boolean).join(', ') || CIUDAD_TEMA[n.value?.id] || n.value?.resenas.map(r => r.ubicacion).find(Boolean) || ''
   return c ? sinRepetir(`${c}, Perú`) : 'Perú'
 })
+
+// Debate VS: dos opciones con su porcentaje; tocar una es votar (una persona = un voto, se puede cambiar)
+const vs = computed(() => n.value && esVS(n.value) ? votosDe(n.value) : null)
+const verInfoVotos = ref(false)
+const fmt = x => x.toLocaleString('en-US') // 2,348 (como en el diseño)
+function elegirOpcion(i) {
+  if (vs.value.mio === i) return
+  const antes = vs.value.mio
+  votar(n.value, i)
+  avisar(antes === null ? `Votaste por ${n.value.opciones[i]}` : `Cambiaste tu voto a ${n.value.opciones[i]}`)
+}
 
 // Orden de opiniones (botón ↑↓)
 // Solo dos órdenes: de mayor a menor y de menor a mayor (por estrellas)
@@ -97,8 +108,33 @@ async function compartir() {
       </div>
     </div>
 
+    <!-- Debate VS: cabecera con votos y opiniones, sello de votos verificados y las dos opciones -->
+    <template v-if="vs">
+      <header class="det__cab vs__cab">
+        <span class="det__icono"><Icono :nombre="iconoDe(n)" :tam="30" /></span>
+        <div class="det__info">
+          <h1>{{ n.nombre }}</h1>
+          <p class="vs__linea"><span class="det__cat">{{ sub?.nombre || cat.nombre }}</span><span class="vs__div" aria-hidden="true"></span><span class="vs__lugar"><Icono :nombre="n.online ? 'globo' : 'ubicacion'" :tam="16" /> {{ ciudadTema.replace(/, Perú$/, '') }}</span></p>
+          <p class="vs__cifras">{{ fmt(vs.total) }} {{ vs.total === 1 ? 'voto' : 'votos' }} · {{ fmt(vs.opiniones) }} {{ vs.opiniones === 1 ? 'opinión' : 'opiniones' }}</p>
+        </div>
+      </header>
+      <div class="vs__sello-w">
+        <button class="vs__sello" :aria-expanded="verInfoVotos" @click="verInfoVotos = !verInfoVotos">
+          <Icono nombre="escudo" :tam="18" /> Votos Verificados <Icono nombre="info" :tam="18" />
+        </button>
+        <p v-if="verInfoVotos" class="vs__info">Cada persona vota una sola vez. Si cambias de opinión, tu voto se mueve a la otra opción; nunca se suma dos veces.</p>
+      </div>
+      <div class="vs__ops" role="radiogroup" :aria-label="`Vota: ${n.opciones.join(' o ')}`">
+        <button v-for="(op, i) in n.opciones" :key="i" role="radio" :aria-checked="vs.mio === i" class="vs__op" :class="{ on: vs.mio === i, lider: vs.mio === null ? false : vs.mio === i }" @click="elegirOpcion(i)">
+          <span class="vs__op-cab"><span class="vs__radio" aria-hidden="true"></span><strong>{{ op }}</strong></span>
+          <span class="vs__pct"><b>{{ vs.pct[i] }}%</b> <small>({{ fmt(vs.votos[i]) }} {{ vs.votos[i] === 1 ? 'voto' : 'votos' }})</small></span>
+          <span class="vs__barra" aria-hidden="true"><span :style="{ width: vs.pct[i] + '%' }"></span></span>
+        </button>
+      </div>
+    </template>
+
     <!-- Cabecera -->
-    <header class="det__cab">
+    <header v-else class="det__cab">
       <span class="det__icono"><Icono :nombre="iconoDe(n)" :tam="30" /></span>
       <div class="det__info">
         <h1>{{ n.nombre }}</h1>
@@ -175,6 +211,30 @@ async function compartir() {
 .det__espacio { flex: 1; }
 .det__lista-cab .det__ic { color: var(--suave); }
 .det__ops { display: grid; gap: 12px; }
+/* Debate VS */
+.vs__cab { align-items: flex-start; margin-bottom: 16px; }
+.vs__linea { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.vs__div { width: 1px; height: 20px; background: var(--linea); }
+.vs__lugar { display: inline-flex; align-items: center; gap: 5px; font-size: 16px; color: var(--texto); }
+.vs__lugar svg { color: var(--suave); }
+.vs__cifras { font-size: 16px; color: var(--tinta); }
+.vs__sello-w { display: grid; justify-items: center; gap: 8px; margin-bottom: 18px; }
+.vs__sello { display: inline-flex; align-items: center; gap: 10px; height: 42px; padding: 0 16px; border: 1px solid var(--linea); border-radius: 99px; background: var(--linea-suave); color: var(--tinta); font-size: 15px; font-weight: 500; cursor: pointer; }
+.vs__sello svg { color: var(--texto); }
+.vs__info { max-width: 420px; text-align: center; font-size: 13.5px; line-height: 1.45; color: var(--suave); animation: aparecer .15s ease both; }
+.vs__ops { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px; }
+.vs__op { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--linea); border-radius: 14px; background: #fff; text-align: left; cursor: pointer; box-shadow: 0 0 0 4px #fff; transition: border-color .15s, background .15s; }
+.vs__op:hover { border-color: var(--primario-200); }
+.vs__op.on { border-color: var(--primario); background: var(--primario-50); }
+.vs__op-cab { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.vs__op-cab strong { font-size: 18px; font-weight: 800; color: var(--tinta); min-width: 0; overflow-wrap: anywhere; }
+.vs__radio { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 2px solid #dcd8e6; background: #fff; }
+.vs__op.on .vs__radio { border: 2px solid var(--primario); background: radial-gradient(circle, var(--primario) 0 6px, #fff 6.5px); }
+.vs__pct { color: var(--suave); font-size: 14px; }
+.vs__pct b { font-size: 18px; font-weight: 800; color: var(--tinta); }
+.vs__barra { display: block; height: 8px; border-radius: 99px; background: var(--linea-suave); overflow: hidden; }
+.vs__barra span { display: block; height: 100%; border-radius: 99px; background: #8a8799; transition: width .4s ease; }
+.vs__op.on .vs__barra span { background: var(--primario); }
 .det__vacio { color: var(--suave); text-align: center; padding: 30px 0; }
 @media (max-width: 480px) {
   .det__cab { gap: 12px; }
@@ -185,5 +245,11 @@ async function compartir() {
   .det__info h1 { font-size: 23px; line-height: 1.2; }
   .det__cat { font-size: 16px; }
   .det__op, .det__meta { font-size: 15px; }
+  .vs__ops { gap: 10px; }
+  .vs__op { padding: 14px 12px; gap: 10px; }
+  .vs__op-cab strong { font-size: 16.5px; }
+  .vs__pct { font-size: 12.5px; }
+  .vs__pct b { font-size: 16.5px; }
+  .vs__lugar, .vs__cifras { font-size: 15px; }
 }
 </style>

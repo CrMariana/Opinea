@@ -1,6 +1,11 @@
 // Temas de ejemplo: en Opinea se opina de todo, no solo de negocios.
 // [id, nombre, categoria, sub, descripcion, nota base, nº de opiniones, opiniones [estrellas, texto]]
 // Ciudad de los temas que son de un lugar concreto (los demás son de todo el Perú)
+// Debates VS: dos opciones; `votos` y `opiniones` de ejemplo de la comunidad (personas que no están en la demo)
+export const DEBATES_VS = {
+  t10: { opciones: ['Con piña', 'Sin piña'], votos: [1032, 1394], opiniones: 1187 },
+  t27: { opciones: ['Ceviche', 'Lomo saltado'], votos: [1464, 884], opiniones: 1056 }
+}
 export const CIUDAD_TEMA = { t5: 'Lima', t6: 'Lima', t20: 'Cusco', t21: 'Piura', t23: 'Lima' }
 
 export const TEMAS_INICIALES = [
@@ -40,10 +45,16 @@ export const TEMAS_INICIALES = [
   ['t9', 'El café de las mañanas', 'comida', 'bebidas', 'El combustible del día.', 4.5, 1210, [
     [5, 'Sin café no soy persona.'],
     [4, 'Mejor si es peruano y recién pasado.']]],
-  ['t10', 'La pizza con piña', 'ideas', 'debates', 'El debate que divide familias.', 2.9, 2210, [
-    [5, 'Dulce y salado: combinación perfecta. Que no me juzguen.'],
+  // Debate VS: en vez de estrellas, cada opinión elige una de las dos opciones ([opción, texto]); ver DEBATES_VS
+  ['t10', 'Pizza con piña VS Pizza sin piña', 'ideas', 'debates', 'El debate que divide familias.', 2.9, 2210, [
+    [0, 'Dulce y salado: combinación perfecta. Que no me juzguen.'],
     [1, 'La piña no va en la pizza. Fin del debate.'],
-    [3, 'Ni fu ni fa, pero respeto a quien la pide.']]],
+    [1, 'Respeto a quien la pide, pero la pizza clásica no se toca.'],
+    [0, 'La probé por obligación y ahora es mi favorita.']]],
+  ['t27', 'Ceviche VS Lomo saltado', 'ideas', 'debates', '¿Cuál es el plato bandera?', 0, 0, [
+    [0, 'El ceviche es el Perú en un plato. Fresco, ácido y con su leche de tigre.'],
+    [1, 'Lomo saltado con sus papas fritas y arroz. Nada lo supera.'],
+    [0, 'Ceviche de mediodía frente al mar, no hay discusión.']]],
   ['t11', 'Trabajar desde casa', 'ideas', 'debates', 'Home office: ¿bendición o trampa?', 4.2, 1630, [
     [5, 'Cero tráfico y almuerzo casero. Para siempre.'],
     [3, 'Extraño a los compañeros y la pausa del café.'],

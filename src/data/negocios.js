@@ -1,4 +1,4 @@
-import { TEMAS_INICIALES } from './temas.js'
+import { TEMAS_INICIALES, DEBATES_VS } from './temas.js'
 
 // Negocios de ejemplo (nombres ficticios) para la demo local.
 // Formato compacto: [id, nombre, categoria, subcategoria, ciudad, distrito, precio 1-4, atributos, foto, descripcion, nota base, nº reseñas, verificado]
@@ -158,16 +158,18 @@ export function negociosIniciales(aspectosDe) {
 
   const temas = TEMAS_INICIALES.map(([id, nombre, categoria, sub, descripcion, base, total, ops]) => {
     const r = rng(id)
-    const resenas = ops.map(([estrellas, texto], i) => {
+    const vs = DEBATES_VS[id]
+    const resenas = ops.map(([valor, texto], i) => {
       const fecha = fechaAzar(r, hoy, i)
       return {
         id: `${id}-r${i}`, autor: NOMBRES[Math.floor(r() * NOMBRES.length)], color: COLORES[Math.floor(r() * COLORES.length)],
-        estrellas, texto, aspectos: null, fecha, likes: Math.floor(r() * 60), propia: false, ...extrasOpinion(r, fecha)
+        // En un debate VS el valor es la opción elegida (0 o 1) y no hay estrellas
+        estrellas: vs ? null : valor, ...(vs ? { opcion: valor } : {}), texto, aspectos: null, fecha, likes: Math.floor(r() * 60), propia: false, ...extrasOpinion(r, fecha)
       }
     })
     const dist = [0, 0, 0, 0, 0]
     for (let i = 0; i < total; i++) dist[estrellasCerca(base, r) - 1]++
-    return { id, tipo: 'tema', nombre, categoria, sub, ciudad: '', distrito: '', precio: 0, atributos: [], foto: '', descripcion, verificado: false, historico: dist, resenas, seguidores: Math.floor(total * (0.2 + r() * 0.5)) }
+    return { id, tipo: 'tema', nombre, categoria, sub, ciudad: '', distrito: '', precio: 0, atributos: [], foto: '', descripcion, verificado: false, historico: dist, resenas, seguidores: Math.floor(total * (0.2 + r() * 0.5)), ...(vs ? { opciones: [...vs.opciones], votosBase: [...vs.votos], opinionesBase: vs.opiniones } : {}) }
   })
   return [...temas, ...lugares]
 }

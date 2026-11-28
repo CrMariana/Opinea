@@ -16,7 +16,9 @@ const nombre = computed(() => soyYo.value ? [estado.usuario.nombre, estado.usuar
 const opiniones = computed(() => estado.negocios
   .flatMap(n => n.resenas.filter(r => (soyYo.value ? r.propia : !r.propia && usuarioDe(r) === u.value) && r.enPerfil !== false).map(r => ({ r, n })))
   .sort((a, b) => b.r.fecha.localeCompare(a.r.fecha)))
-const promedio = computed(() => opiniones.value.length ? (opiniones.value.reduce((s, x) => s + x.r.estrellas, 0) / opiniones.value.length).toFixed(1) : '–')
+// Promedio solo de las opiniones con estrellas (las de debates VS eligen una opción)
+const conNota = computed(() => opiniones.value.filter(x => typeof x.r.estrellas === 'number' && x.r.estrellas > 0))
+const promedio = computed(() => conNota.value.length ? (conNota.value.reduce((s, x) => s + x.r.estrellas, 0) / conNota.value.length).toFixed(1) : '–')
 const iniciales = computed(() => (nombre.value || '?').split(' ').filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase())
 const tab = ref('opiniones')
 const compartidos = computed(() => soyYo.value ? [...estado.compartidos].reverse().map(buscarOpinion).filter(Boolean) : compartidosDe(nombre.value))

@@ -15,6 +15,8 @@ const cat = categoriaPorId[props.negocio.categoria] || categoriaPorId.vida
 // Se muestra la opción concreta (p. ej. «Cevicherías») si la hay
 const tipo = cat.subcategorias.find(s => s.id === props.negocio.sub)?.nombre || cat.nombre
 const nota = Number(props.opinion.estrellas).toFixed(1)
+// Debate VS: «Voté por Chejo» en vez de la nota
+const voto = (props.opinion.opcion === 0 || props.opinion.opcion === 1) && props.negocio.opciones ? props.negocio.opciones[props.opinion.opcion] : ''
 const comentario = conPunto(textoReal(props.opinion.texto))
 // Comentario: 3 líneas; si no cabe, «Ver más» y la tarjeta crece para leerlo completo
 const comentEl = ref(null)
@@ -52,7 +54,8 @@ onUnmounted(() => { window.removeEventListener('keydown', alTeclear); document.d
             <small>{{ tipo }}<template v-if="ciudad"> · {{ ciudad }}</template></small>
           </div>
         </div>
-        <div class="tpub__nota">
+        <p v-if="voto" class="tpub__voto">Voté por <b>{{ voto }}</b></p>
+        <div v-else class="tpub__nota">
           <b>{{ nota }}</b><span>/5</span>
           <span class="tpub__estrella"><Icono nombre="estrella" :tam="22" :relleno="true" /></span>
         </div>
@@ -78,6 +81,8 @@ onUnmounted(() => { window.removeEventListener('keydown', alTeclear); document.d
 .tpub__txt { display: grid; min-width: 0; }
 .tpub__txt strong { font-size: 17px; font-weight: 800; color: var(--tinta); overflow-wrap: anywhere; line-height: 1.25; }
 .tpub__txt small { color: var(--suave); font-size: 13.5px; }
+.tpub__voto { text-align: center; font-size: 17px; color: var(--suave); padding: 6px 0 2px; }
+.tpub__voto b { display: block; font-size: 26px; font-weight: 800; color: var(--primario-700); line-height: 1.2; overflow-wrap: anywhere; }
 .tpub__nota { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 0 2px; }
 .tpub__nota b { font-size: 46px; font-weight: 800; line-height: 1; color: var(--tinta); letter-spacing: -.02em; }
 .tpub__nota > span:not(.tpub__estrella) { font-size: 18px; color: var(--suave); font-weight: 600; align-self: flex-end; padding-bottom: 6px; }

@@ -89,7 +89,9 @@ function verTab(t) { verOcultos.value = t === 'ocultos'; verCompartidos.value = 
 const lista = computed(() => verOcultos.value ? privadas.value : publicas.value)
 const seguidos = computed(() => estado.siguiendo.map(negocioPorId).filter(Boolean))
 // Resumen del perfil: cuántas opiniones y el promedio de estrellas que da
-const promedio = computed(() => mias.value.length ? (mias.value.reduce((s, x) => s + x.resena.estrellas, 0) / mias.value.length).toFixed(1) : '–')
+// Solo las opiniones con estrellas (las de debates VS eligen una opción)
+const conNota = computed(() => mias.value.filter(x => typeof x.resena.estrellas === 'number' && x.resena.estrellas > 0))
+const promedio = computed(() => conNota.value.length ? (conNota.value.reduce((s, x) => s + x.resena.estrellas, 0) / conNota.value.length).toFixed(1) : '–')
 // «Opinador activo»: un promedio de 5 opiniones o más por semana, contando desde su primera opinión
 const META_SEMANAL = 5
 const SEMANA = 7 * 24 * 60 * 60 * 1000
@@ -290,7 +292,8 @@ const bonito = t => {
           <div class="pub__cuerpo">
             <div class="pub__cab">
               <RouterLink :to="`/negocio/${n.id}`" class="pub__nombre">{{ n.nombre }}</RouterLink>
-              <span class="pub__nota">{{ Number(o.estrellas).toFixed(1) }} <Icono nombre="estrella" :tam="15" :relleno="true" /></span>
+              <span v-if="(o.opcion === 0 || o.opcion === 1) && n.opciones" class="pub__nota pub__voto">Por {{ n.opciones[o.opcion] }}</span>
+              <span v-else class="pub__nota">{{ Number(o.estrellas).toFixed(1) }} <Icono nombre="estrella" :tam="15" :relleno="true" /></span>
             </div>
             <p class="pub__meta"><b>{{ tipoDe(n) }}</b> · {{ fecha(o.fecha) }}</p>
             <p v-if="dondeDe(o, n)" class="pub__donde"><Icono nombre="ubicacion" :tam="13" /> <span>{{ dondeDe(o, n) }}</span></p>
@@ -481,6 +484,7 @@ const bonito = t => {
 .pub__donde span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pub__nota { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 99px; background: var(--primario-50); font-weight: 800; font-size: 14.5px; color: var(--tinta); }
 .pub__nota svg { color: var(--primario); }
+.pub__voto { max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; font-size: 13px; font-weight: 700; color: var(--primario-700); }
 .pub__acc { display: flex; align-items: center; gap: 18px; margin-top: 6px; color: var(--suave); }
 .pub__dato { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
 .pub__btn { border: 0; background: none; color: var(--suave); padding: 4px; border-radius: 8px; display: grid; cursor: pointer; }
