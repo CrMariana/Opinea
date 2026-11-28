@@ -207,6 +207,10 @@ const conPestanas = computed(() => !catFiltro.value && !buscando.value)
               <p class="op-res__tit">Lugares y temas</p>
               <button v-for="n in porNombreAqui.slice(0, 5)" :key="n.id" type="button" class="op-res__item" @mousedown.prevent @click="irAPagina(n)">
                 <span class="op-res__t"><strong>{{ n.nombre }}</strong><small>{{ tipoDe(n) }}<template v-if="lugarDe(n)"> · {{ lugarDe(n) }}</template></small></span>
+                <!-- Tipo de página y qué tan relevante es: votos (debate), comentarios (comunidad) o nota (opiniones) -->
+                <span v-if="n.comunidad" class="op-res__dato" :title="`${resumen(n).total} respuestas · Consulta`">{{ resumen(n).total.toLocaleString('en-US') }}<svg class="op-res__chat" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5c-5 0-9 3.3-9 7.4 0 2.3 1.3 4.4 3.3 5.7L5.6 20.5l4.3-2.3c.7.1 1.4.2 2.1.2 5 0 9-3.3 9-7.5s-4-7.4-9-7.4z" fill="#eef0f4" stroke="#9aa1ad" stroke-width="1.3" stroke-linejoin="round"/><circle cx="8" cy="11" r="1.2" fill="#6b7280"/><circle cx="12" cy="11" r="1.2" fill="#6b7280"/><circle cx="16" cy="11" r="1.2" fill="#6b7280"/></svg></span>
+                <span v-else-if="resumen(n).vs" class="op-res__dato" :title="`${resumen(n).total} votos · Votación`">{{ resumen(n).total.toLocaleString('en-US') }}<svg class="op-res__barras" viewBox="0 0 18 18" aria-hidden="true"><rect x="1" y="1" width="16" height="16" rx="3" fill="#eef0f4"/><rect x="3.5" y="9" width="3" height="6" rx="1" fill="#2fb36b"/><rect x="7.5" y="4" width="3" height="11" rx="1" fill="#e5484d"/><rect x="11.5" y="7" width="3" height="8" rx="1" fill="#3b82f6"/></svg></span>
+                <span v-else-if="resumen(n).promedio > 0" class="op-res__dato op-res__dato--nota" :title="`Nota ${resumen(n).promedio.toFixed(1)} · Opiniones`">{{ resumen(n).promedio.toFixed(1) }}<svg class="op-res__estrella" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.7 6.3.9-4.6 4.4 1.1 6.2L12 17l-5.6 3 1.1-6.2-4.6-4.4 6.3-.9z" fill="#ffc531" stroke="#f0a400" stroke-width="1.2" stroke-linejoin="round"/></svg></span>
                 <Icono nombre="der" :tam="15" />
               </button>
             </template>
@@ -330,6 +334,11 @@ const conPestanas = computed(() => !catFiltro.value && !buscando.value)
 .op-res__av { flex: none; width: 32px; height: 32px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: var(--degradado); color: #fff; font-size: 12.5px; font-weight: 700; }
 .op-res__av img { width: 100%; height: 100%; object-fit: cover; }
 .op-res__nada { margin: 4px 10px 6px; font-size: 14px; color: var(--suave); }
+.op-res__dato { flex: none; display: inline-flex; align-items: center; gap: 5px; font-size: 15px; font-weight: 800; color: var(--tinta); font-variant-numeric: tabular-nums; }
+.op-res__dato--nota { font-size: 19px; }
+.op-res__chat { width: 21px; height: 21px; }
+.op-res__barras { width: 18px; height: 18px; }
+.op-res__estrella { width: 22px; height: 22px; }
 .op-res__ub { flex: none; display: grid; color: var(--primario); }
 .op-res__item--cat strong { color: var(--primario-700) !important; }
 .op-res__t { flex: 1; min-width: 0; display: grid; }
@@ -397,6 +406,10 @@ button.tend__link { width: 100%; border: 0; background: none; font: inherit; tex
 @media (max-width: 640px) {
   .hero { min-height: calc(40dvh - 60px); padding: 28px 0 4px; }
   .hero__cta { width: 100%; }
+  /* Más espacio para el título: una consulta de hasta 50 caracteres entra en 2 líneas */
+  .tend__link { gap: 10px; padding: 13px 14px 13px 10px; }
+  .tend__n { width: 18px; }
+  .tend__t strong { font-size: 15px; }
 }
 .tend__vs { flex: none; display: grid; justify-items: end; line-height: 1.15; max-width: 96px; }
 .tend__vs b { font-size: 15px; font-weight: 700; color: var(--tinta); }

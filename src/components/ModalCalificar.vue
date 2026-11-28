@@ -220,7 +220,7 @@ function invitarComunidad() {
   modo.value = 'comunidad'
 }
 function comunidadCreada(c) {
-  avisar('¡Listo! Tu comunidad está abierta')
+  avisar(c.opciones ? '¡Listo! Tu debate está publicado' : '¡Listo! Tu consulta está publicada')
   cerrarCalificar()
   router.push(`/negocio/${c.id}`)
 }
@@ -276,7 +276,7 @@ function publicar() {
     menciones: menc.vigentes()
   })
   // Comentario en una comunidad: se publica y se vuelve a la conversación (sin tarjeta para compartir)
-  if (r && esComunidad.value) { avisar('Comentario publicado'); const id = negocio.value.id; cerrarCalificar(); router.push(`/negocio/${id}`); return }
+  if (r && esComunidad.value) { avisar('Respuesta publicada'); const id = negocio.value.id; cerrarCalificar(); router.push(`/negocio/${id}`); return }
   if (r) { avisar('¡Gracias! Tu opinión ayuda a otros'); publicado.value = { r, n: negocio.value } }
 }
 function terminar() {
@@ -292,7 +292,7 @@ function terminar() {
     <CrearComunidad v-if="modo === 'comunidad' && !publicado" v-bind="preComunidad" @volver="modo = 'opinar'" @creada="comunidadCreada" />
     <div v-else-if="!publicado" class="hoja cal" role="dialog" aria-modal="true" aria-labelledby="calTitulo">
       <div class="cal__cab">
-        <h2 id="calTitulo">{{ esComunidad ? 'Tu comentario' : 'Tu opinión' }}</h2>
+        <h2 id="calTitulo">{{ esComunidad ? 'Tu respuesta' : 'Tu opinión' }}</h2>
       </div>
 
       <!-- Lugar o tema: se busca, o se escribe para crearlo -->
@@ -307,15 +307,15 @@ function terminar() {
             <button v-for="n in encontrados" :key="n.id" class="item" @mousedown.prevent @click="elegir(n)">
               <span class="item__t">
                 <strong>{{ n.nombre }}</strong>
-                <small>{{ n.comunidad ? 'Comunidad' : tipo(n) }} · {{ meta(n) }}</small>
+                <small>{{ n.comunidad ? 'Consulta' : tipo(n) }} · {{ meta(n) }}</small>
               </span>
               <span class="item__n">{{ resumen(n).total.toLocaleString('es-PE') }} <Icono nombre="der" :tam="14" /></span>
             </button>
           </div>
           <!-- Invitación: en vez de calificar, abrir una comunidad para conversar -->
           <button type="button" class="invita" @mousedown.prevent @click="invitarComunidad">
-            <span class="invita__ic"><Icono nombre="comunidad" :tam="20" /></span>
-            <span class="invita__t"><b>¿Prefieres preguntar?</b><small>Abre una comunidad y conversa con todos</small></span>
+            <span class="invita__ic"><Icono nombre="chat" :tam="20" /></span>
+            <span class="invita__t"><b>¿Prefieres preguntar?</b><small>Crea una consulta y recibe respuestas de todos</small></span>
             <Icono nombre="der" :tam="16" />
           </button>
         </template>
@@ -424,10 +424,10 @@ function terminar() {
 
       <!-- Opinión (opcional) y foto -->
       <div v-if="negocio" class="campo campo--txt">
-        <span v-if="esComunidad" class="etiq">Comentario</span>
+        <span v-if="esComunidad" class="etiq">Respuesta</span>
         <span v-else class="etiq">Opinión <small>(opcional)</small></span>
         <div class="txt-wrap">
-        <textarea ref="campoTxt" :value="texto" class="input" :maxlength="MAX_OPINION" rows="4" :placeholder="esComunidad ? 'Escribe tu comentario. Usa @ para etiquetar un lugar y se verá su calificación.' : 'Tu opinión ayuda a otros a tomar mejores decisiones. Usa @ para etiquetar.'"
+        <textarea ref="campoTxt" :value="texto" class="input" :maxlength="MAX_OPINION" rows="4" :placeholder="esComunidad ? 'Escribe tu respuesta. Usa @ para etiquetar un lugar y se verá su calificación.' : 'Tu opinión ayuda a otros a tomar mejores decisiones. Usa @ para etiquetar.'"
           @input="menc.alEscribir" @click="menc.detectar" @keyup.left="menc.detectar" @keyup.right="menc.detectar" @keydown="menc.tecla" @blur="menc.cerrar"></textarea>
         <ListaMenciones v-if="menc.mencion.value" arriba :items="menc.sugerencias.value" :activo="menc.idx.value" @activar="i => (menc.idx.value = i)" @elegir="menc.mencionar" />
         </div>
@@ -446,9 +446,9 @@ function terminar() {
         </div>
       </div>
 
-      <button v-if="negocio" class="btn btn-primario btn-lg btn-bloque" :disabled="!puedePublicar" @click="publicar">{{ esComunidad ? 'Comentar' : 'Publicar opinión' }}</button>
+      <button v-if="negocio" class="btn btn-primario btn-lg btn-bloque" :disabled="!puedePublicar" @click="publicar">{{ esComunidad ? 'Responder' : 'Publicar opinión' }}</button>
       <!-- Invitación a conversar del mismo tema en una comunidad -->
-      <button v-if="negocio && !esComunidad" type="button" class="invita-link" @click="invitarComunidad"><Icono nombre="comunidad" :tam="16" /> ¿Quieres conversar de esto? <b>Abre una comunidad</b></button>
+      <button v-if="negocio && !esComunidad" type="button" class="invita-link" @click="invitarComunidad"><Icono nombre="chat" :tam="16" /> ¿Tienes una duda sobre esto? <b>Crea una consulta</b></button>
     </div>
     <!-- Elegir ícono (Lucide) de la página nueva -->
     <!-- Recortar cada foto elegida antes de agregarla -->

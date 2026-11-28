@@ -46,7 +46,7 @@ function confirmarVoto() {
 
 // Comunidad: los comentarios con más «me gusta» primero
 const esComunidad = computed(() => !!n.value?.comunidad)
-const lugarComunidad = computed(() => n.value?.online ? 'Online' : [n.value?.distrito, n.value?.ciudad, 'Perú'].filter(Boolean).join(', '))
+const lugarComunidad = computed(() => n.value?.online ? 'Online' : n.value?.ciudad ? [n.value.distrito, n.value.ciudad, 'Perú'].filter(Boolean).join(', ') : 'Todo el Perú')
 
 // Orden de opiniones (botón ↑↓)
 // Solo dos órdenes: de mayor a menor y de menor a mayor (por estrellas)
@@ -130,15 +130,15 @@ async function compartir() {
 
     <!-- Comunidad: tarjeta con la pregunta, su descripción y el botón para comentar -->
     <section v-if="esComunidad" class="com-cab">
-      <span class="com-cab__pill"><Icono nombre="comunidad" :tam="17" /> Comunidad</span>
+      <span class="com-cab__pill"><Icono nombre="chat" :tam="17" /> Consulta</span>
       <h1>{{ n.nombre }}</h1>
       <p v-if="n.descripcion" class="com-cab__desc">{{ n.descripcion }}</p>
       <p class="com-cab__meta">
-        <span><Icono nombre="chat" :tam="18" /> <b>Opiniones</b> · {{ r.total.toLocaleString('es-PE') }}</span>
+        <span><Icono nombre="chat" :tam="18" /> <b>Respuestas</b> · {{ r.total.toLocaleString('es-PE') }}</span>
         <span class="vs__div" aria-hidden="true"></span>
         <span><Icono :nombre="n.online ? 'globo' : 'ubicacion'" :tam="18" /> {{ lugarComunidad }}</span>
       </p>
-      <button class="btn btn-primario btn-lg btn-bloque com-cab__btn" @click="abrirCalificar(n.id)"><Icono nombre="chat" :tam="20" /> Comentar en la comunidad</button>
+      <button class="btn btn-primario btn-lg btn-bloque com-cab__btn" @click="abrirCalificar(n.id)"><Icono nombre="chat" :tam="20" /> Responder la consulta</button>
     </section>
 
     <!-- Debate VS: cabecera con votos y opiniones, sello de votos verificados y las dos opciones -->
@@ -198,7 +198,7 @@ async function compartir() {
     <TransitionGroup name="pagina" tag="div" class="det__ops">
       <TarjetaOpinion v-for="o in visibles" :key="o.id" :opinion="o" />
     </TransitionGroup>
-    <p v-if="!opiniones.length" class="det__vacio">{{ esComunidad ? 'Aún no hay comentarios. ¡Empieza la conversación!' : 'Sé la primera persona en opinar.' }}</p>
+    <p v-if="!opiniones.length" class="det__vacio">{{ esComunidad ? 'Aún no hay respuestas. ¡Sé la primera persona en responder!' : 'Sé la primera persona en opinar.' }}</p>
     <Paginacion :pagina="pagina" :total="totalPag" @cambiar="p => (pagina = p)" />
   </div>
 

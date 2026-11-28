@@ -307,7 +307,18 @@ export function crearNegocio({ nombre, categoria, sub, ciudad, distrito }) {
 
 // ---------- Comunidades ----------
 // Una pregunta abierta para conversar («¿Qué restobares en Lima recomiendan?»). Los comentarios no llevan estrellas.
-export function crearComunidad({ pregunta, descripcion = '', categoria = 'vida', ciudad = '', distrito = '', online = false }) {
+export function crearComunidad({ pregunta, descripcion = '', categoria = 'vida', ciudad = '', distrito = '', online = false, opciones = null }) {
+  // Consulta convertida en debate: página de votación con sus dos opciones
+  if (opciones) {
+    const n = {
+      id: 'n' + Date.now().toString(36), tipo: 'tema', nombre: pregunta.trim(), descripcion: descripcion.trim(),
+      categoria, sub: '', ciudad: online ? '' : ciudad, distrito: online ? '' : distrito, online,
+      precio: 0, atributos: [], foto: categoriaPorId[categoria]?.fotos?.[0] || '', verificado: false, historico: [0, 0, 0, 0, 0], seguidores: 0, coords: null,
+      opciones: opciones.map(o => o.trim()), votosBase: [0, 0], opinionesBase: 0, resenas: [], creadoPorMi: true
+    }
+    estado.negocios.push(n)
+    return n
+  }
   const n = {
     id: 'k' + Date.now().toString(36), tipo: 'comunidad', comunidad: true, nombre: pregunta.trim(), descripcion: descripcion.trim(),
     categoria, sub: '', ciudad: online ? '' : ciudad, distrito: online ? '' : distrito, online,

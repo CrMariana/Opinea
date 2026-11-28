@@ -21,14 +21,14 @@ const distTxt = d => d < 1 ? `${Math.round(d * 1000)} m` : `${d.toFixed(1)} km`
     <span class="tn__ic"><Icono :nombre="iconoDe(negocio)" :tam="26" /></span>
     <div class="tn__info">
       <h3>{{ negocio.nombre }}</h3>
-      <p class="tn__op">{{ r.vs ? 'Votos' : r.comunidad ? 'Comunidad · Opiniones' : 'Opiniones' }} · <span>{{ r.total.toLocaleString('es-PE') }}</span></p>
+      <p class="tn__op">{{ r.vs ? 'Votos' : r.comunidad ? 'Consulta · Respuestas' : 'Opiniones' }} · <span>{{ r.total.toLocaleString('es-PE') }}</span></p>
       <p class="tn__meta">
         {{ sub?.nombre || cat.nombre }}<template v-if="esLugar"> · {{ negocio.ciudad }}</template><template v-if="km != null"> · {{ distTxt(km) }}</template>
       </p>
       <p v-if="modo === 'lista' && ultima" class="tn__cita">“{{ ultima.texto }}”</p>
     </div>
     <!-- Debate VS: la opción que va ganando y su porcentaje -->
-    <div v-if="r.comunidad" class="tn__nota tn__vs"><Icono nombre="comunidad" :tam="22" /></div>
+    <div v-if="r.comunidad" class="tn__nota tn__vs"><Icono nombre="chat" :tam="22" /></div>
     <div v-else-if="r.vs" class="tn__nota tn__vs"><b>{{ Math.max(...r.vs.pct) }}%</b><small>{{ negocio.opciones[r.vs.pct[0] >= r.vs.pct[1] ? 0 : 1] }}</small></div>
     <div v-else class="tn__nota"><Nota :valor="r.promedio" :decimales="1" tam="md" /></div>
   </RouterLink>
