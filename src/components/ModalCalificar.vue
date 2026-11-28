@@ -411,7 +411,7 @@ function terminar() {
           <span class="vs-op__radio" aria-hidden="true"></span> <span class="vs-op__n">{{ op }}</span>
         </button>
       </div>
-      <ConfirmarVoto v-if="negocio && esDebateVS && opcion !== null" :key="opcion" :texto="`Desliza para votar por ${opcionesVS[opcion]}`" @listo="votoOk = true" />
+      <ConfirmarVoto v-if="negocio && esDebateVS && opcion !== null" :key="opcion" @listo="votoOk = true" />
 
       <!-- Calificación: bloque central, protagonista -->
       <div v-else-if="negocio && !esComunidad" class="campo estrellas-bloque">
