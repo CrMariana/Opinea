@@ -129,6 +129,10 @@ function alternarMenuPropio(accion) {
   accion(o.value)
   menuAbierto.value = false
 }
+async function copiarEnlace() {
+  const url = `${location.origin}/negocio/${negocio.value?.id || ''}#op-${o.value.id}`
+  try { await navigator.clipboard.writeText(url); avisar('Enlace copiado') } catch { avisar('No se pudo copiar el enlace') }
+}
 function intentarReaccion() { if (reaccionesCerradas.value) avisar('El autor cerró las reacciones en esta opinión') }
 function intentarComentar() { if (comentariosCerrados.value) avisar('El autor cerró los comentarios en esta opinión'); else verComentarios.value = true }
 </script>
@@ -142,6 +146,8 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
         <strong><button class="op__autor" :aria-label="`Ver perfil de ${o.autor}`" @click="irAPerfil">{{ o.autor }}</button><span v-if="o.propia" class="op__tu">Tú</span></strong>
         <small>{{ fecha(o.fecha) }}<template v-if="negocio?.tipo !== 'lugar' && o.ubicacion"> · {{ sinRepetir(o.ubicacion) }}</template></small>
       </div>
+      <!-- Mi historial aquí: junto a la nota -->
+      <button v-if="o.propia && misDelLugar.length > 1" class="op__hist" aria-label="Mi historial en este lugar" title="Mi historial aquí" @click="verHistorial = true"><Icono nombre="reloj" :tam="16" /> {{ misDelLugar.length }}</button>
       <span v-if="eleccion(o)" class="op__voto">Por {{ eleccion(o) }}</span>
       <Nota v-else-if="miPromedio" :valor="miPromedio" tam="md" :decimales="1" :title="`Promedio de tus ${misDelLugar.length} opiniones`" />
       <Nota v-else-if="typeof o.estrellas === 'number' && o.estrellas > 0" :valor="o.estrellas" tam="md" />
@@ -163,22 +169,22 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
       <button :class="{ apagado: comentariosCerrados }" aria-label="Ver comentarios" @click="intentarComentar">
         <Icono nombre="chat" :tam="19" /> {{ comentarios.length }}
       </button>
-      <template v-if="o.propia && misDelLugar.length">
-        <span class="op__sep"></span>
-        <button class="op__hist" aria-label="Mi historial en este lugar" title="Mi historial aquí" @click="verHistorial = true"><Icono nombre="reloj" :tam="19" /> {{ misDelLugar.length }}</button>
-      </template>
-      <button v-if="negocio" class="op__img" :class="{ on: compartida }" aria-label="Compartir" title="Compartir" @click="verCompartir = true"><Icono nombre="compartirRedes" :tam="19" /><template v-if="o.compartidas"> {{ o.compartidas }}</template></button>
+      <!-- Enlace: copia directo el enlace a esta opinión (el resto de opciones para compartir va en «…») -->
+      <button v-if="negocio" class="op__img" aria-label="Copiar enlace" title="Copiar enlace" @click="copiarEnlace"><Icono nombre="enlace" :tam="19" /></button>
       <!-- Guardar (marcador, privado): opiniones de otras personas; se ven en Perfil › Guardados -->
       <button v-if="!o.propia" class="op__guardar" :class="{ on: guardada }" :aria-pressed="guardada" :aria-label="guardada ? 'Quitar de Guardados' : 'Guardar'" :title="guardada ? 'Quitar de Guardados' : 'Guardar'" @click="guardar"><Icono nombre="marcador" :tam="19" :relleno="guardada" /></button>
-      <div v-if="o.propia" class="op__menu">
-        <button class="op__puntos" aria-label="Opciones de mi opinión" :aria-expanded="menuAbierto" @click="menuAbierto = !menuAbierto"><Icono nombre="puntos" :tam="19" /></button>
+      <div v-if="negocio || o.propia" class="op__menu">
+        <button class="op__puntos" aria-label="Opciones de la opinión" :aria-expanded="menuAbierto" @click="menuAbierto = !menuAbierto"><Icono nombre="puntos" :tam="19" /></button>
         <template v-if="menuAbierto">
           <div class="op__fondo" @click="menuAbierto = false"></div>
           <div class="op__menu-lista" role="menu">
-            <button role="menuitem" @click="alternarMenuPropio(alternarEnPerfil)">
+            <button v-if="negocio" role="menuitem" @click="menuAbierto = false; verCompartir = true">
+              <Icono nombre="compartirRedes" :tam="16" /> Compartir<template v-if="o.compartidas"> · {{ o.compartidas }}</template>
+            </button>
+            <button v-if="o.propia" role="menuitem" @click="alternarMenuPropio(alternarEnPerfil)">
               <Icono :nombre="o.enPerfil === false ? 'ojo' : 'ojoOff'" :tam="16" /> {{ o.enPerfil === false ? 'Mostrar en mi perfil' : 'Ocultar de mi perfil' }}
             </button>
-            <button role="menuitem" @click="alternarMenuPropio(alternarComentarios)">
+            <button v-if="o.propia" role="menuitem" @click="alternarMenuPropio(alternarComentarios)">
               <Icono nombre="chat" :tam="16" /> {{ comentariosCerrados ? 'Abrir comentarios' : 'Cerrar comentarios' }}
             </button>
           </div>
@@ -341,7 +347,10 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
 .op__menu-lista svg { color: var(--primario); flex: none; }
 /* Compartir siempre en el mismo lugar, junto a las demás acciones */
 .op__img { color: var(--tenue) !important; margin-left: 0 !important; }
-.op__img.on { color: var(--primario) !important; }
+/* Historial: junto a la nota, en la cabecera */
+.op__hist { flex: none; display: inline-flex; align-items: center; gap: 4px; margin-left: auto; padding: 4px 8px; border: 1px solid var(--linea); border-radius: 99px; background: #fff; font: inherit; font-size: 13px; font-weight: 600; color: var(--suave); cursor: pointer; }
+.op__hist:hover { color: var(--primario-700); border-color: var(--primario-200); }
+.op__hist + .op__voto, .op__hist + * { margin-left: 0; }
 .op__guardar { margin-left: auto !important; color: var(--suave) !important; }
 .op__guardar.on { color: var(--primario) !important; }
 .op__mas { display: inline; border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--primario); cursor: pointer; }

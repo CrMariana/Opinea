@@ -1,6 +1,6 @@
 <script setup>
 // Pre-permiso: explicamos para qué usamos la ubicación ANTES de que el navegador la pida. Versión corta y liviana.
-// «Elegir manualmente»: dos listas desplegables (departamento y distrito), con los mismos lugares que el selector de la cabecera.
+// «Elegir manualmente»: tres listas desplegables (departamento, provincia y distrito), con los mismos lugares que el selector de la cabecera.
 import { ref, computed } from 'vue'
 import Icono from './Icono.vue'
 import { estado, pedirUbicacion, elegirUbicacion, avisar } from '../store.js'
@@ -9,9 +9,11 @@ import { DEPARTAMENTOS } from '../data/ubicaciones.js'
 const emit = defineEmits(['cerrar'])
 const paso = ref('pregunta') // pregunta | cargando | manual
 const depto = ref('')
+const provincia = ref('')
 const distrito = ref('')
 const deptoSel = computed(() => DEPARTAMENTOS.find(d => d.nombre === depto.value) || null)
-function alCambiarDepto() { distrito.value = '' }
+const provSel = computed(() => deptoSel.value?.provincias.find(p => p.nombre === provincia.value) || null)
+function alCambiarDepto() { distrito.value = ''; provincia.value = deptoSel.value?.provincias.length === 1 ? deptoSel.value.provincias[0].nombre : '' }
 
 async function permitir() {
   paso.value = 'cargando'
@@ -23,8 +25,8 @@ function despues() { estado.permisoUbicacion = 'despues'; emit('cerrar') }
 function guardar() {
   const d = deptoSel.value
   if (!d) return
-  const etiqueta = distrito.value ? `${distrito.value}, ${d.nombre}` : d.nombre
-  elegirUbicacion({ ciudad: d.ciudad, distrito: distrito.value, etiqueta })
+  const etiqueta = distrito.value ? `${distrito.value}, ${d.nombre}` : provincia.value && d.provincias.length > 1 ? `Prov. ${provincia.value}, ${d.nombre}` : d.nombre
+  elegirUbicacion({ ciudad: d.ciudad, departamento: d.nombre, provincia: provincia.value, distrito: distrito.value, etiqueta })
   avisar(`Mostrando lo más opinado en ${etiqueta}`)
   emit('cerrar')
 }
@@ -46,17 +48,23 @@ function guardar() {
 
       <template v-else>
         <h2 id="ubTitulo">¿Dónde estás?</h2>
-        <p class="ub__txt">{{ estado.permisoUbicacion === 'denegado' ? 'No pudimos obtener tu ubicación. ' : '' }}Elige tu departamento y, si quieres, tu distrito.</p>
+        <p class="ub__txt">{{ estado.permisoUbicacion === 'denegado' ? 'No pudimos obtener tu ubicación. ' : '' }}Elige tu departamento y, si quieres, tu provincia y distrito.</p>
         <label class="ub__campo">Departamento
           <select v-model="depto" class="input" @change="alCambiarDepto">
             <option value="" disabled>Elige tu departamento</option>
             <option v-for="d in DEPARTAMENTOS" :key="d.nombre" :value="d.nombre">{{ d.nombre }}</option>
           </select>
         </label>
-        <label class="ub__campo"><span>Distrito <small>(opcional)</small></span>
-          <select v-model="distrito" class="input" :disabled="!deptoSel || !deptoSel.distritos.length">
+        <label v-if="!deptoSel || deptoSel.provincias.length > 1" class="ub__campo"><span>Provincia <small>(opcional)</small></span>
+          <select v-model="provincia" class="input" :disabled="!deptoSel" @change="distrito = ''">
             <option value="">{{ deptoSel ? 'Todo ' + deptoSel.nombre : 'Primero elige el departamento' }}</option>
-            <option v-for="di in deptoSel?.distritos || []" :key="di" :value="di">{{ di }}</option>
+            <option v-for="p in deptoSel?.provincias || []" :key="p.nombre" :value="p.nombre">{{ p.nombre }}</option>
+          </select>
+        </label>
+        <label class="ub__campo"><span>Distrito <small>(opcional)</small></span>
+          <select v-model="distrito" class="input" :disabled="!provSel">
+            <option value="">{{ provSel ? 'Todos los distritos' + (deptoSel.provincias.length > 1 ? ' de ' + provSel.nombre : '') : 'Primero elige la provincia' }}</option>
+            <option v-for="di in provSel?.distritos || []" :key="di" :value="di">{{ di }}</option>
           </select>
         </label>
         <button class="btn btn-primario btn-bloque" :disabled="!deptoSel" @click="guardar">Ver lo más opinado</button>

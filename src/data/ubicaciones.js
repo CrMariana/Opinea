@@ -1,7 +1,8 @@
-// País → departamentos → distritos, para el selector de ubicación.
+import { UBIGEO } from './ubigeo.js'
+
+// País → departamentos → provincias → distritos, para el selector de ubicación.
 // `ciudad` es la ciudad (capital) que usamos para filtrar lugares y tendencias.
-// Lima y Callao: todos sus distritos. Los demás departamentos: capitales de provincia y distritos
-// principales (Ilo, Juliaca, Chimbote…). Siempre está también «Todo el departamento».
+// `principales`: lista corta (Lima y Callao completos; en los demás, capitales y distritos más conocidos).
 export const LIMA_DISTRITOS = [
   'Ancón', 'Ate', 'Barranco', 'Breña', 'Carabayllo', 'Chaclacayo', 'Chorrillos', 'Cieneguilla', 'Comas',
   'El Agustino', 'Independencia', 'Jesús María', 'La Molina', 'La Victoria', 'Lince', 'Los Olivos',
@@ -13,7 +14,7 @@ export const LIMA_DISTRITOS = [
 ]
 export const CALLAO_DISTRITOS = ['Bellavista', 'Callao', 'Carmen de la Legua Reynoso', 'La Perla', 'La Punta', 'Ventanilla', 'Mi Perú']
 
-export const DEPARTAMENTOS = [
+const BASE = [
   { nombre: 'Amazonas', ciudad: 'Chachapoyas', distritos: ['Chachapoyas', 'Bagua', 'Bagua Grande', 'Jumbilla', 'Lamud', 'Mendoza', 'Nieva', 'Pedro Ruiz Gallo'] },
   { nombre: 'Áncash', ciudad: 'Huaraz', distritos: ['Huaraz', 'Independencia', 'Chimbote', 'Nuevo Chimbote', 'Casma', 'Huarmey', 'Caraz', 'Yungay', 'Carhuaz', 'Recuay', 'Pomabamba', 'Huari', 'Chacas', 'Corongo', 'Cabana', 'Sihuas', 'Aija', 'Chiquián', 'Ocros', 'Piscobamba', 'Llamellín', 'San Luis', 'Chavín de Huántar'] },
   { nombre: 'Apurímac', ciudad: 'Abancay', distritos: ['Abancay', 'Andahuaylas', 'Talavera', 'San Jerónimo', 'Chalhuanca', 'Antabamba', 'Tambobamba', 'Chuquibambilla', 'Chincheros'] },
@@ -40,5 +41,28 @@ export const DEPARTAMENTOS = [
   { nombre: 'Tumbes', ciudad: 'Tumbes', distritos: ['Tumbes', 'Corrales', 'La Cruz', 'Zorritos', 'Canoas de Punta Sal', 'Zarumilla', 'Aguas Verdes', 'Papayal'] },
   { nombre: 'Ucayali', ciudad: 'Pucallpa', distritos: ['Pucallpa', 'Callería', 'Yarinacocha', 'Manantay', 'Campo Verde', 'Aguaytía', 'Atalaya', 'Purús'] }
 ]
+
+// Departamento → provincias → distritos (ubigeo completo del INEI). `principales` es la lista corta de antes
+// (capitales y distritos más conocidos), usada donde una lista larga no es práctica.
+export const DEPARTAMENTOS = BASE.map(d => {
+  const provincias = Object.entries(UBIGEO[d.nombre] || {}).map(([nombre, distritos]) => ({ nombre, distritos }))
+  const todos = [...new Set(provincias.flatMap(p => p.distritos))]
+  return { ...d, principales: d.distritos, provincias, distritos: todos.length ? todos : d.distritos }
+})
+
+const sinTildes = t => (t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
+// Nombres de uso común que no son el nombre oficial del distrito (p. ej. «Surco» → Santiago de Surco)
+const ALIAS = {
+  'surco': 'santiago de surco', 'chosica': 'lurigancho', 'lurigancho-chosica': 'lurigancho', 'san vicente': 'san vicente de canete',
+  'tingo maria': 'rupa-rupa', 'quillabamba': 'santa ana', 'puerto maldonado': 'tambopata', 'pucallpa': 'calleria',
+  'cerro de pasco': 'chaupimarca', 'huacachina': 'ica', 'la merced': 'chanchamayo', 'aguaytia': 'padre abad'
+}
+// Provincia de un distrito dentro de un departamento (p. ej. Moquegua + «Ilo» → «Ilo»)
+export function provinciaDe(depto, distrito) {
+  const d = typeof depto === 'string' ? DEPARTAMENTOS.find(x => x.nombre === depto) : depto
+  const t = ALIAS[sinTildes(distrito)] || sinTildes(distrito)
+  if (!d || !t) return ''
+  return d.provincias.find(p => p.distritos.some(di => sinTildes(di) === t))?.nombre || d.provincias.find(p => sinTildes(p.nombre) === t)?.nombre || ''
+}
 
 export const PAISES = [{ id: 'pe', nombre: 'Perú', departamentos: DEPARTAMENTOS }]

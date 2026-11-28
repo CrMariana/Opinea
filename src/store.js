@@ -5,7 +5,7 @@ import { reactive, computed, watch } from 'vue'
 import { negociosIniciales } from './data/negocios.js'
 import { comunidadesIniciales } from './data/comunidades.js'
 import { categoriaPorId, CIUDADES } from './data/categorias.js'
-import { DEPARTAMENTOS } from './data/ubicaciones.js'
+import { DEPARTAMENTOS, provinciaDe } from './data/ubicaciones.js'
 
 const CLAVE = 'opinea_v2'
 const VERSION_DATOS = 3 // v3: tendencias del momento y opiniones largas de ejemplo
@@ -219,7 +219,8 @@ export async function lugarDeCoords(lat, lng) {
     const candidatos = [a.city, a.town, a.village, a.municipality, a.suburb, a.city_district, a.county].filter(Boolean)
     const enLista = candidatos.map(c => d.distritos.find(di => sinTildes(di) === sinTildes(c))).find(Boolean)
     const distrito = enLista || a.city || a.town || a.village || a.municipality || ''
-    const provincia = a.region || a.county || ''
+    // Provincia según el ubigeo (no el texto del mapa), para que el filtro por provincia funcione
+    const provincia = provinciaDe(d, distrito) || ''
     return { departamento: d.nombre, provincia, distrito, ciudad: d.ciudad, etiqueta: distrito ? `${distrito}, ${d.nombre}` : d.nombre }
   } catch { return null } finally { clearTimeout(corte) }
 }
@@ -250,12 +251,22 @@ export function elegirCiudad(ciudad) {
   estado.ubicacion = { lat, lng, ciudad, precisa: false }
 }
 
-// Elegida en el selector (país → departamento → distrito). `ciudad` filtra; `etiqueta` es lo que se muestra
-export function elegirUbicacion({ ciudad = '', etiqueta = '', distrito = '' }) {
+// Elegida en el selector (departamento → provincia → distrito). `ciudad` (capital del departamento) filtra;
+// `provincia` y `distrito` afinan; `etiqueta` es lo que se muestra
+export function elegirUbicacion({ ciudad = '', etiqueta = '', distrito = '', provincia = '', departamento = '' }) {
   estado.ciudadPreferida = ciudad
   const coords = COORDS[ciudad] || null
-  estado.ubicacion = { lat: coords ? coords[0] : null, lng: coords ? coords[1] : null, ciudad, distrito, etiqueta: etiqueta || ciudad, precisa: false }
+  estado.ubicacion = { lat: coords ? coords[0] : null, lng: coords ? coords[1] : null, ciudad, departamento, provincia, distrito, etiqueta: etiqueta || ciudad, precisa: false }
 }
+// Departamento elegido (objeto); para ubicaciones guardadas antes, se deduce por la etiqueta o la ciudad
+export const departamentoActual = computed(() => {
+  const u = estado.ubicacion
+  if (!ciudadActual.value) return null
+  return DEPARTAMENTOS.find(d => d.nombre === u?.departamento) || DEPARTAMENTOS.find(d => d.nombre === (u?.etiqueta || '').split(', ').pop())
+    || DEPARTAMENTOS.find(d => d.ciudad === ciudadActual.value && d.nombre !== 'Callao') || null
+})
+// Provincia elegida (p. ej. «Ilo»); vacía si eligió todo el departamento
+export const provinciaActual = computed(() => estado.ubicacion?.provincia || '')
 // Distrito elegido en el selector (p. ej. «Miraflores»); vacío si eligió todo el departamento
 export const distritoActual = computed(() => estado.ubicacion?.distrito || '')
 // Sin repetir: distrito y departamento con el mismo nombre («Moquegua, Moquegua») se muestran una vez

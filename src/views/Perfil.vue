@@ -81,6 +81,12 @@ const verOcultos = ref(false)
 // «Compartidos»: opiniones de otras personas que compartí en mi perfil (públicas: las ve quien entre a mi perfil)
 const verCompartidos = ref(false)
 const compartiendoPerfil = ref(false)
+const menuPerfil = ref(false)
+// Copia el enlace del perfil directamente (el popup con redes queda solo para la primera opinión)
+async function copiarPerfil() {
+  menuPerfil.value = false
+  try { await navigator.clipboard.writeText(`${location.origin}/@${estado.usuario.usuario}`); avisar('Enlace de tu perfil copiado') } catch { avisar('No se pudo copiar el enlace') }
+}
 // «Guardados»: opiniones que guardé con el marcador. Privado: solo lo veo yo (p. ej. recomendaciones para un viaje)
 const verGuardados = ref(false)
 const guardadas = computed(() => [...estado.guardados].reverse().map(buscarOpinion).filter(Boolean))
@@ -116,6 +122,9 @@ function abrirFotos(e, o) {
   viendoFotos.value = o.fotos?.length ? o.fotos : [fotoDe(o)]
 }
 const compartiendo = ref(null)
+async function copiarOpinion(n, o) {
+  try { await navigator.clipboard.writeText(`${location.origin}/negocio/${n.id}#op-${o.id}`); avisar('Enlace copiado') } catch { avisar('No se pudo copiar el enlace') }
+}
 const inicial = computed(() => (estado.usuario?.nombre || '?')[0].toUpperCase())
 
 // Foto de perfil: primero se recorta (marco redondo) y luego se reduce a 256 px para que pese poco
@@ -216,9 +225,14 @@ const bonito = t => {
           <button class="btn btn-primario">Guardar</button>
         </div>
       </form>
-      <button v-if="!configurando" class="config" aria-label="Configurar perfil" title="Configurar perfil" @click="configurando = true"><Icono nombre="tuerca" :tam="17" /></button>
-      <!-- Compartir mi perfil (enlace a mi perfil público) -->
-      <button v-if="!configurando && estado.usuario" class="config config--compartir" aria-label="Compartir mi perfil" title="Compartir mi perfil" @click="compartiendoPerfil = true"><Icono nombre="compartirRedes" :tam="17" /></button>
+      <!-- Acciones del perfil en un solo menú ⋮: configurar y copiar el enlace (sin abrir el popup de redes) -->
+      <div v-if="!configurando" class="menu-perfil" @focusout="e => !e.currentTarget.contains(e.relatedTarget) && (menuPerfil = false)">
+        <button class="config" aria-label="Más opciones" title="Más opciones" :aria-expanded="menuPerfil" @click="menuPerfil = !menuPerfil"><Icono nombre="puntosV" :tam="20" :grosor="3" /></button>
+        <div v-if="menuPerfil" class="menu-perfil__lista" role="menu">
+          <button role="menuitem" @click="menuPerfil = false; configurando = true"><Icono nombre="tuerca" :tam="17" /> Configurar perfil</button>
+          <button v-if="estado.usuario" role="menuitem" @click="copiarPerfil"><Icono nombre="enlace" :tam="17" /> Copiar enlace del perfil</button>
+        </div>
+      </div>
     </section>
 
     <!-- Verificación del perfil (solo en Configurar perfil) -->
@@ -251,10 +265,10 @@ const bonito = t => {
     </div>
 
     <div v-if="!configurando" class="tabs" role="tablist">
-      <button type="button" role="tab" class="tab" :class="{ on: !verOcultos && !verCompartidos && !verGuardados }" :aria-selected="!verOcultos && !verCompartidos && !verGuardados" @click="verTab('mias')"><span class="solo-ancho">Mis opiniones</span><span class="solo-corto">Opiniones</span></button>
-      <button type="button" role="tab" class="tab" :class="{ on: verOcultos }" :aria-selected="verOcultos" @click="verTab('ocultos')">Ocultos<span v-if="privadas.length" class="tab__n">{{ privadas.length }}</span></button>
-      <button type="button" role="tab" class="tab" :class="{ on: verCompartidos }" :aria-selected="verCompartidos" @click="verTab('compartidos')">Compartidos<span v-if="compartidas.length" class="tab__n">{{ compartidas.length }}</span></button>
-      <button type="button" role="tab" class="tab" :class="{ on: verGuardados }" :aria-selected="verGuardados" @click="verTab('guardados')">Guardados<span v-if="guardadas.length" class="tab__n">{{ guardadas.length }}</span></button>
+      <button type="button" role="tab" class="tab" :class="{ on: !verOcultos && !verCompartidos && !verGuardados }" :aria-selected="!verOcultos && !verCompartidos && !verGuardados" @click="verTab('mias')" aria-label="Mis opiniones" title="Mis opiniones"><Icono nombre="chat" :tam="22" /></button>
+      <button type="button" role="tab" class="tab" :class="{ on: verOcultos }" :aria-selected="verOcultos" @click="verTab('ocultos')" aria-label="Ocultos" title="Ocultos"><Icono nombre="ojoOff" :tam="22" /><span v-if="privadas.length" class="tab__n">{{ privadas.length }}</span></button>
+      <button type="button" role="tab" class="tab" :class="{ on: verCompartidos }" :aria-selected="verCompartidos" @click="verTab('compartidos')" aria-label="Compartidos" title="Compartidos"><Icono nombre="compartirRedes" :tam="22" /><span v-if="compartidas.length" class="tab__n">{{ compartidas.length }}</span></button>
+      <button type="button" role="tab" class="tab" :class="{ on: verGuardados }" :aria-selected="verGuardados" @click="verTab('guardados')" aria-label="Guardados" title="Guardados"><Icono nombre="marcador" :tam="22" /><span v-if="guardadas.length" class="tab__n">{{ guardadas.length }}</span></button>
     </div>
 
     <!-- Al configurar solo se ve el formulario: las opiniones se ocultan -->
@@ -305,10 +319,12 @@ const bonito = t => {
             <div class="pub__acc">
               <span class="pub__dato" title="Útil"><Icono nombre="estrella" :tam="18" /> {{ o.likes || 0 }}</span>
               <span class="pub__dato" title="Comentarios"><Icono nombre="chat" :tam="18" /> {{ (o.comentarios || []).length }}</span>
-              <button class="pub__btn" aria-label="Compartir" title="Compartir" @click="compartiendo = { o, n }"><Icono nombre="compartirRedes" :tam="18" /></button>
+              <!-- Enlace: copia directo el enlace a la opinión; «Compartir» (redes) va en el menú «…» -->
+              <button class="pub__btn" aria-label="Copiar enlace" title="Copiar enlace" @click="copiarOpinion(n, o)"><Icono nombre="enlace" :tam="18" /></button>
               <div class="pub__menu-wrap">
                 <button class="pub__puntos" aria-label="Opciones de mi publicación" @click="menuId = menuId === o.id ? null : o.id"><Icono nombre="puntos" :tam="18" /></button>
                 <div v-if="menuId === o.id" class="pub__menu">
+                  <button @click="menuId = null; compartiendo = { o, n }">Compartir</button>
                   <button @click="accion(alternarEnPerfil, o)">{{ o.enPerfil === false ? 'Mostrar en mi perfil' : 'Ocultar de mi perfil' }}</button>
                   <button @click="accion(alternarComentarios, o)">{{ o.comentariosCerrados ? 'Abrir comentarios' : 'Cerrar comentarios' }}</button>
                 </div>
@@ -368,7 +384,7 @@ const bonito = t => {
 .perfil { padding-top: 26px; padding-bottom: 40px; max-width: 900px; }
 .cab { display: flex; align-items: center; gap: 20px; margin-bottom: 26px; position: relative; padding: 4px 0; }
 .cab--form { background: #fff; border-radius: 20px; border: 1px solid var(--linea-suave); box-shadow: var(--sombra-md); padding: 22px 24px; }
-.av { width: 96px; height: 96px; overflow: hidden; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 30px; font-weight: 800; color: #fff; background: var(--degradado); box-shadow: 0 0 0 5px var(--primario-50), 0 10px 24px -10px rgba(97, 20, 240, .6); }
+.av { width: 96px; height: 96px; overflow: hidden; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 30px; font-weight: 800; color: #fff; background: var(--degradado); }
 .stats { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .stats span { padding: 6px 12px; border-radius: 99px; background: var(--fondo); color: var(--suave); font-size: 13.5px; }
 .stats b { color: var(--tinta); font-weight: 800; margin-right: 2px; }
@@ -382,7 +398,12 @@ const bonito = t => {
 .bio { color: var(--texto) !important; margin: 2px 0 4px; }
 .config { position: absolute; top: 0; right: 0; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--linea-suave); color: var(--texto); display: grid; place-items: center; cursor: pointer; }
 .config:hover { background: var(--linea); }
-.config--compartir { top: 48px; color: var(--primario-700); background: var(--primario-50); }
+.menu-perfil { position: absolute; top: 0; right: 0; z-index: 15; }
+.menu-perfil .config { position: static; }
+.menu-perfil__lista { position: absolute; right: 0; top: calc(100% + 6px); min-width: 230px; display: grid; padding: 6px; background: #fff; border: 1px solid var(--linea); border-radius: 12px; box-shadow: var(--sombra-md); }
+.menu-perfil__lista button { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 0; border-radius: 8px; background: none; font: inherit; font-size: 14.5px; color: var(--tinta); text-align: left; cursor: pointer; }
+.menu-perfil__lista button:hover { background: var(--primario-50); }
+.menu-perfil__lista svg { color: var(--suave); }
 /* Cifras: opiniones y promedio */
 .cifras { display: flex; align-items: center; gap: 22px; margin-top: 12px; }
 .cifra { display: grid; justify-items: center; gap: 2px; }
@@ -396,13 +417,13 @@ const bonito = t => {
 .nivel strong { font-size: 15.5px; color: var(--tinta); }
 .nivel p { font-size: 13.5px; color: var(--suave); }
 /* Pestañas subrayadas */
-.tabs { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--linea-suave); margin-bottom: 18px; }
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--linea-suave); margin-bottom: 18px; }
 .tab { position: relative; height: 46px; border: 0; background: none; font: inherit; font-size: 14.5px; padding: 0 6px; white-space: nowrap; font-weight: 500; color: var(--suave); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .solo-corto { display: none; }
 /* Celular: 4 pestañas en una fila; sin contadores para que entren */
-@media (max-width: 520px) { .solo-ancho, .tab .tab__n { display: none; } .solo-corto { display: inline; } .tab { font-size: 14px; padding: 0 2px; height: 42px; } }
+@media (max-width: 520px) { .tab { height: 44px; } }
 .tab.on { color: var(--primario-700); font-weight: 600; }
-.tab.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: var(--primario); }
+.tab.on::after { content: ''; position: absolute; left: 22%; right: 22%; bottom: -1px; height: 2px; border-radius: 2px; background: var(--primario); }
 .tab__n { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; background: var(--linea-suave); font-size: 12px; display: inline-grid; place-items: center; }
 .cab--form { display: block; }
 .nombre { flex: 1; display: grid; gap: 16px; padding-right: 44px; }
@@ -411,7 +432,7 @@ const bonito = t => {
 .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .etq { display: grid; gap: 6px; font-size: 13.5px; color: var(--suave); font-weight: 600; }
 .foto-cambiar { display: flex; align-items: center; gap: 14px; cursor: pointer; color: var(--primario-700); font-weight: 700; }
-.foto-cambiar__av { width: 84px; height: 84px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: var(--degradado); color: #fff; font-weight: 800; font-size: 30px; flex: none; box-shadow: 0 0 0 5px var(--primario-50); }
+.foto-cambiar__av { width: 84px; height: 84px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: var(--degradado); color: #fff; font-weight: 800; font-size: 30px; flex: none; }
 .foto-cambiar__txt { display: grid; gap: 4px; min-width: 0; }
 .foto-cambiar__accion { display: inline-flex; align-items: center; gap: 6px; }
 .foto-cambiar__txt small { color: var(--suave); font-weight: 500; font-size: 13px; line-height: 1.4; }

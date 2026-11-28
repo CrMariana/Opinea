@@ -6,10 +6,10 @@ import Icono from '../components/Icono.vue'
 import Nota from '../components/Nota.vue'
 import { TENDENCIAS } from '../data/tendencias.js'
 import { useRouter } from 'vue-router'
-import { estado, resumen, abrirCalificar, negocioPorId, ciudadActual, distritoActual, elegirUbicacion, avisar, personas, aUsuario, esVS, actividadDe, haceCuanto } from '../store.js'
-import { DEPARTAMENTOS } from '../data/ubicaciones.js'
-import { categoriaPorId, CATEGORIAS } from '../data/categorias.js'
+import { estado, resumen, abrirCalificar, negocioPorId, ciudadActual, distritoActual, provinciaActual, aUsuario, esVS, actividadDe, haceCuanto } from '../store.js'
 import { normalizar } from '../lib/buscar.js'
+import SugerenciasBusqueda from '../components/SugerenciasBusqueda.vue'
+import { porOpiniones, paginasPorNombre, categoriasPorTexto, conArroba, personasPorTexto, segunUbicacion, deCategoria, tipoDe } from '../lib/sugerencias.js'
 
 // Campo «Opina ahora»: desde 2 letras sugiere lugares, temas y categorías.
 // Los resultados se pintan en lugar de Tendencias (con pestañas por categoría) y se puede crear lo que no existe.
@@ -17,78 +17,19 @@ const q = ref('')
 const enfocado = ref(false)
 const consulta = computed(() => q.value.trim())
 const buscando = computed(() => normalizar(consulta.value).length >= 2)
-const porOpiniones = (a, b) => resumen(b).total - resumen(a).total
-// Coincide si alguna palabra empieza con lo escrito
-const empiezaPalabra = (texto, t) => (' ' + normalizar(texto).replace(/[^a-z0-9ñ]+/g, ' ')).includes(' ' + t)
-
-// Lugares y temas cuyo nombre coincide
-const porNombre = computed(() => {
-  const t = normalizar(consulta.value)
-  if (t.length < 2) return []
-  return estado.negocios.filter(n => empiezaPalabra(`${n.nombre} ${n.ciudad} ${n.distrito || ''}`, t))
-    .sort((a, b) => (normalizar(b.nombre).startsWith(t) - normalizar(a.nombre).startsWith(t)) || porOpiniones(a, b))
-})
-// Categorías que coinciden (p. ej. «resta» → Restaurante)
-const OPCIONES_CAT = CATEGORIAS.flatMap(c => c.subcategorias.map(sc => ({
-  key: c.id + '/' + sc.id, cat: c, sub: sc, nombre: sc.nombre,
-  buscar: [sc.nombre, ...(sc.palabras || [])].join(' ')
-})))
-const categoriasSug = computed(() => {
-  const t = normalizar(consulta.value)
-  if (t.length < 2) return []
-  const rango = o => normalizar(o.nombre).startsWith(t) ? 0 : normalizar(o.nombre).includes(t) ? 1 : 2
-  return OPCIONES_CAT.filter(o => empiezaPalabra(o.buscar, t)).sort((a, b) => rango(a) - rango(b)).slice(0, 4)
-})
-// Ubicaciones que coinciden (p. ej. «ilo» → Ilo, Moquegua): al tocarla, Tendencias pasa a ese lugar
-const UBICACIONES = DEPARTAMENTOS.flatMap(d => [
-  { key: 'd' + d.nombre, nombre: d.nombre, sub: 'Departamento', ciudad: d.ciudad, distrito: '', etiqueta: d.nombre },
-  ...d.distritos.map(di => ({ key: 'di' + d.nombre + di, nombre: di, sub: d.nombre, ciudad: d.ciudad, distrito: di, etiqueta: `${di}, ${d.nombre}` }))
-])
-const ubicacionesSug = computed(() => {
-  const t = normalizar(consulta.value)
-  if (t.length < 2) return []
-  return UBICACIONES.filter(u => empiezaPalabra(u.nombre, t))
-    .sort((a, b) => (normalizar(b.nombre) === t) - (normalizar(a.nombre) === t) || (b.sub === 'Departamento') - (a.sub === 'Departamento'))
-    .slice(0, 3)
-})
-// Personas: por nombre («David») o por @usuario («@davidcruz»). Con «@» al inicio solo se buscan personas
-const buscaArroba = computed(() => consulta.value.startsWith('@'))
-const personasSug = computed(() => {
-  const t = normalizar(consulta.value.replace(/^@+/, '')), h = aUsuario(t)
-  if (t.length < 2 && !(buscaArroba.value && h)) return []
-  return [...personas.value.values()]
-    .filter(p => p.usuario.startsWith(h) || (!buscaArroba.value && empiezaPalabra(p.nombre, t)))
-    .sort((a, b) => (b.usuario === h) - (a.usuario === h) || b.opiniones - a.opiniones)
-    .slice(0, buscaArroba.value ? 6 : 3)
-})
-const inicialesDe = t => (t || '?').split(' ').filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase()
+// Personas solo con «@»; categorías y páginas según la ubicación elegida (ver lib/sugerencias.js)
+const porNombre = computed(() => paginasPorNombre(consulta.value))
+const categoriasSug = computed(() => categoriasPorTexto(consulta.value))
+const buscaArroba = computed(() => conArroba(consulta.value))
+const personasSug = computed(() => personasPorTexto(consulta.value))
 function irAPersona(p) {
   q.value = ''
   document.activeElement?.blur?.()
   router.push(p.yo ? '/perfil' : `/@${p.usuario}`)
 }
-function irAUbicacion(u) {
-  elegirUbicacion({ ciudad: u.ciudad, distrito: u.distrito, etiqueta: u.etiqueta })
-  avisar(`Mostrando lo más opinado en ${u.etiqueta}`)
-  q.value = ''
-  document.activeElement?.blur?.()
-}
-// Lo de una categoría: su opción concreta; si es la genérica (p. ej. «Restaurante»), toda la categoría
-// Ubicación elegida (ciudad y, si hay, distrito): Tendencias y categorías muestran solo lo de ese lugar.
-// Si en el distrito aún no hay nada, se muestra lo de toda la ciudad. Los temas (libros, series…) no tienen ubicación.
-const mismoDistrito = (a, b) => normalizar(a || '') === normalizar(b || '') || (normalizar(b) === 'santiago de surco' && normalizar(a) === 'surco')
-function segunUbicacion(lista) {
-  if (!ciudadActual.value) return lista
-  // Online sin ciudad atiende en todo el Perú: aparece en cualquier ubicación
-  const enCiudad = lista.filter(n => n.tipo !== 'lugar' || n.ciudad === ciudadActual.value || (n.online && !n.ciudad))
-  if (!distritoActual.value) return enCiudad
-  const enDistrito = enCiudad.filter(n => n.tipo !== 'lugar' || (n.online && !n.distrito) || mismoDistrito(n.distrito, distritoActual.value))
-  return enDistrito.some(n => n.tipo === 'lugar') ? enDistrito : enCiudad
-}
 // Lo que coincide por nombre, pero solo de la ubicación elegida (en Moquegua no salen lugares de Chorrillos)
 const porNombreAqui = computed(() => segunUbicacion(porNombre.value))
-const lugarTxt = computed(() => distritoActual.value || ciudadActual.value)
-const deCategoria = o => segunUbicacion(estado.negocios).filter(n => n.categoria === o.cat.id && (n.sub === o.sub.id || o.sub.id === o.cat.subcategorias.find(x => /varios|general/.test(x.id))?.id || o.cat.subcategorias.length === 1))
+const lugarTxt = computed(() => distritoActual.value || (provinciaActual.value ? 'Prov. ' + provinciaActual.value : '') || ciudadActual.value)
 
 // Categoría elegida en las sugerencias: Tendencias lista todo lo de esa categoría
 const catFiltro = ref(null)
@@ -129,10 +70,9 @@ const resultados = computed(() => {
   }
   return out.slice(0, 50)
 })
+// Mientras se ven las sugerencias, Tendencias se oculta para no competir con la lista
+const desplegado = computed(() => enfocado.value && buscando.value && !catFiltro.value)
 const existeIgual = computed(() => porNombre.value.some(n => normalizar(n.nombre) === normalizar(consulta.value)))
-const tipoDe = n => { const c = categoriaPorId[n.categoria]; return c?.subcategorias.find(s => s.id === n.sub)?.nombre || c?.nombre || '' }
-// Lugares y también temas con ubicación (o «Online»)
-const lugarDe = n => n.online ? 'Online' : [n.distrito, n.ciudad].filter(Boolean).join(', ')
 
 // Una página que ya existe: se entra a ella (ahí se puede leer y opinar)
 const router = useRouter()
@@ -145,12 +85,10 @@ function limpiar() { q.value = '' }
 // Si no, solo cierra el teclado para ver los resultados en Tendencias. Crear algo nuevo es siempre con «Crear».
 function alEnter() {
   const t = normalizar(consulta.value)
-  const p = porNombre.value.find(n => normalizar(n.nombre) === t), u = ubicacionesSug.value.find(x => normalizar(x.nombre) === t)
-  const per = personasSug.value.find(x => x.usuario === aUsuario(consulta.value) || normalizar(x.nombre) === t)
-  if (buscaArroba.value && per) irAPersona(per)
-  else if (p && !buscaArroba.value) irAPagina(p)
-  else if (u && !buscaArroba.value) irAUbicacion(u)
-  else if (per) irAPersona(per)
+  const p = porNombre.value.find(n => normalizar(n.nombre) === t)
+  const per = personasSug.value.find(x => x.usuario === aUsuario(consulta.value)) || personasSug.value[0]
+  if (buscaArroba.value) { if (per) irAPersona(per); else document.activeElement?.blur?.() }
+  else if (p) irAPagina(p)
   else document.activeElement?.blur?.()
 }
 
@@ -166,7 +104,7 @@ const mostrar = computed(() => (ciudadActual.value
 const pestana = ref('opina')
 const comunidades = computed(() => {
   const todas = estado.negocios.filter(n => n.comunidad)
-  const aqui = ciudadActual.value ? todas.filter(n => !n.ciudad || n.ciudad === ciudadActual.value) : todas
+  const aqui = ciudadActual.value ? todas.filter(n => !n.ciudad || n.online || n.ciudad === ciudadActual.value) : todas
   return aqui.sort((a, b) => resumen(b).total - resumen(a).total).map(n => ({ id: n.id, n }))
 })
 const conPestanas = computed(() => !catFiltro.value && !buscando.value)
@@ -186,47 +124,7 @@ const conPestanas = computed(() => !catFiltro.value && !buscando.value)
           <button v-if="q" type="button" class="op-campo__x" aria-label="Borrar" @mousedown.prevent @click="limpiar"><Icono nombre="cerrar" :tam="16" /></button>
           <!-- Sugerencias: lista compacta con su propio scroll, para que se siga viendo lo de abajo -->
           <Transition name="desp">
-          <div v-if="enfocado && buscando && !catFiltro" class="op-res">
-            <template v-if="personasSug.length">
-              <p class="op-res__tit">Personas</p>
-              <button v-for="p in personasSug" :key="p.usuario" type="button" class="op-res__item" @mousedown.prevent @click="irAPersona(p)">
-                <span class="op-res__av"><img v-if="p.foto" :src="p.foto" alt="" /><template v-else>{{ inicialesDe(p.nombre) }}</template></span>
-                <span class="op-res__t"><strong>{{ p.nombre }}</strong><small>@{{ p.usuario }} · {{ p.opiniones }} {{ p.opiniones === 1 ? 'opinión' : 'opiniones' }}</small></span>
-              </button>
-            </template>
-            <p v-if="buscaArroba && !personasSug.length" class="op-res__nada">No encontramos a {{ consulta }}</p>
-            <template v-if="!buscaArroba">
-            <template v-if="categoriasSug.length">
-              <p class="op-res__tit">Categorías</p>
-              <button v-for="o in categoriasSug" :key="o.key" type="button" class="op-res__item op-res__item--cat" @mousedown.prevent @click="verCategoria(o)">
-                <span class="op-res__t"><strong>{{ o.nombre }}</strong><small>Ver todo en {{ o.nombre }}</small></span>
-                <Icono nombre="der" :tam="15" />
-              </button>
-            </template>
-            <template v-if="porNombreAqui.length">
-              <p class="op-res__tit">Lugares y temas</p>
-              <button v-for="n in porNombreAqui.slice(0, 5)" :key="n.id" type="button" class="op-res__item" @mousedown.prevent @click="irAPagina(n)">
-                <span class="op-res__t"><strong>{{ n.nombre }}</strong><small>{{ tipoDe(n) }}<template v-if="lugarDe(n)"> · {{ lugarDe(n) }}</template></small></span>
-                <!-- Tipo de página y qué tan relevante es: votos (debate), comentarios (comunidad) o nota (opiniones) -->
-                <span v-if="n.comunidad" class="op-res__dato" :title="`${resumen(n).total} respuestas · Consulta`">{{ resumen(n).total.toLocaleString('en-US') }}<Icono nombre="chat" :tam="18" class="op-res__ic" /></span>
-                <span v-else-if="resumen(n).vs" class="op-res__dato" :title="`${resumen(n).total} votos · Votación`">{{ resumen(n).total.toLocaleString('en-US') }}<Icono nombre="encuesta" :tam="18" class="op-res__ic" /></span>
-                <span v-else-if="resumen(n).promedio > 0" class="op-res__dato op-res__dato--nota" :title="`Nota ${resumen(n).promedio.toFixed(1)} · Opiniones`">{{ resumen(n).promedio.toFixed(1) }}<Icono nombre="estrella" :tam="19" relleno class="op-res__ic op-res__ic--nota" /></span>
-                <Icono nombre="der" :tam="15" />
-              </button>
-            </template>
-            <template v-if="ubicacionesSug.length">
-              <p class="op-res__tit">Ubicaciones</p>
-              <button v-for="u in ubicacionesSug" :key="u.key" type="button" class="op-res__item" @mousedown.prevent @click="irAUbicacion(u)">
-                <span class="op-res__ub"><Icono nombre="ubicacion" :tam="17" /></span>
-                <span class="op-res__t"><strong>{{ u.nombre }}</strong><small>{{ u.sub === 'Departamento' ? 'Departamento · Perú' : u.sub }} · Ver lo más opinado</small></span>
-                <Icono nombre="der" :tam="15" />
-              </button>
-            </template>
-            <button v-if="!existeIgual" type="button" class="op-res__item op-res__crear" @mousedown.prevent @click="opinarNuevo">
-              <Icono nombre="mas" :tam="18" /> <span>Crear “{{ consulta }}”</span> <Icono nombre="flecha" :tam="18" class="op-res__flecha" />
-            </button>
-            </template>
-          </div>
+          <SugerenciasBusqueda v-if="desplegado" :texto="consulta" @persona="irAPersona" @categoria="verCategoria" @pagina="irAPagina" @crear="opinarNuevo" />
           </Transition>
         </div>
         <p class="hero__frase">Tu opinión <b>ayuda</b> a otros a decidir mejor.</p>
@@ -234,7 +132,7 @@ const conPestanas = computed(() => !catFiltro.value && !buscando.value)
     </section>
 
     <!-- Tendencias: al buscar, muestra lo que coincide; si no hay nada, la sección no aparece -->
-    <section v-if="lista.length" class="seccion tend-sec">
+    <section v-if="lista.length && !desplegado" class="seccion tend-sec">
       <div class="contenedor">
         <div class="titulo-fila">
           <h2 class="titulo"><Icono nombre="tendencia" :tam="17" /> Tendencias<template v-if="catFiltro || buscando"><span class="titulo__q"> · {{ catFiltro ? catFiltro.nombre : consulta }}</span></template><span v-if="lugarTxt" class="titulo__q"> · {{ lugarTxt }}</span></h2>
@@ -269,16 +167,10 @@ const conPestanas = computed(() => !catFiltro.value && !buscando.value)
       </div>
     </section>
     <!-- Ubicación sin nada todavía (p. ej. Moquegua): se avisa en vez de mostrar lugares de otra ciudad -->
-    <section v-else-if="lugarTxt" class="seccion tend-sec">
+    <section v-else-if="lugarTxt && !desplegado" class="seccion tend-sec">
       <div class="contenedor">
         <h2 class="titulo"><Icono nombre="tendencia" :tam="17" /> Tendencias<span class="titulo__q"> · {{ lugarTxt }}</span></h2>
         <p class="tend-vacio">Aún no hay opiniones<template v-if="catFiltro || buscando"> de «{{ catFiltro ? catFiltro.nombre : consulta }}»</template> en {{ lugarTxt }}. ¡Sé la primera persona en opinar!</p>
-        <!-- Lo escrito es una ubicación (p. ej. «ILO»): se ofrece ir a ella -->
-        <div v-if="buscando && !catFiltro && ubicacionesSug.length" class="tend-ubic">
-          <button v-for="u in ubicacionesSug.slice(0, 2)" :key="u.key" type="button" class="tend-ubic__btn" @click="irAUbicacion(u)">
-            <Icono nombre="ubicacion" :tam="17" /> Ver lo más opinado en {{ u.etiqueta }}
-          </button>
-        </div>
       </div>
     </section>
 
@@ -290,9 +182,6 @@ const conPestanas = computed(() => !catFiltro.value && !buscando.value)
 .hero { min-height: calc(44dvh - 68px); display: grid; align-content: center; padding: 40px 0 8px; text-align: center; }
 /* Tendencias más abajo, con aire respecto al botón */
 .tend-sec { padding-top: 28px; }
-.tend-ubic { display: grid; gap: 8px; margin-top: 12px; }
-.tend-ubic__btn { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 14px; border: 1px solid var(--primario-200); border-radius: 12px; background: var(--primario-50); color: var(--primario-700); font: inherit; font-weight: 600; font-size: 15px; cursor: pointer; }
-.tend-ubic__btn:hover { background: #fff; }
 .tend-vacio { margin-top: 12px; padding: 22px 18px; border: 1px dashed var(--linea); border-radius: 14px; color: var(--suave); text-align: center; font-size: 15px; }
 @media (max-width: 640px) { .tend-sec { padding-top: 24px; } }
 .hero__in { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; }
@@ -325,29 +214,6 @@ const conPestanas = computed(() => !catFiltro.value && !buscando.value)
 .op-campo__x { flex: none; width: 30px; height: 30px; margin-right: -6px; border: 0; border-radius: 50%; background: none; color: var(--suave); display: grid; place-items: center; cursor: pointer; }
 .op-campo__x:hover { background: var(--linea-suave); color: var(--tinta); }
 /* Sugerencias: tarjeta compacta con scroll propio (no tapa toda la pantalla) */
-.op-res { position: absolute; z-index: 20; left: -2px; right: -2px; top: calc(100% + 8px); max-height: min(260px, 36dvh); overflow-y: auto; overscroll-behavior: contain; padding: 10px 8px 8px; background: #fff; border: 1px solid var(--linea); border-radius: 16px; box-shadow: 0 18px 40px -18px rgba(20, 10, 60, .35); display: grid; gap: 2px; text-align: left; }
-.op-res__tit { margin: 6px 0 4px 10px; font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--suave); }
-.op-res__tit:first-child { margin-top: 0; }
-.op-res__item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 0; border-radius: 10px; background: none; font: inherit; text-align: left; cursor: pointer; color: var(--suave); }
-.op-res__item:hover { background: var(--primario-50); }
-.op-res__item--cat { background: var(--fondo); margin-bottom: 2px; }
-.op-res__av { flex: none; width: 32px; height: 32px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: var(--degradado); color: #fff; font-size: 12.5px; font-weight: 700; }
-.op-res__av img { width: 100%; height: 100%; object-fit: cover; }
-.op-res__nada { margin: 4px 10px 6px; font-size: 14px; color: var(--suave); }
-.op-res__dato { flex: none; display: inline-flex; align-items: center; gap: 5px; font-size: 15px; font-weight: 800; color: var(--tinta); font-variant-numeric: tabular-nums; }
-.op-res__dato--nota { font-size: 17px; }
-.op-res__ic { color: var(--tinta); }
-.op-res__ic--nota { color: var(--primario); }
-.op-res__ub { flex: none; display: grid; color: var(--primario); }
-.op-res__item--cat strong { color: var(--primario-700) !important; }
-.op-res__t { flex: 1; min-width: 0; display: grid; }
-.op-res__t strong { font-size: 15px; color: var(--tinta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.op-res__t small { color: var(--suave); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.op-res__crear { margin-top: 6px; min-height: 50px; padding: 0 16px !important; gap: 12px !important; border-radius: 12px !important; background: var(--primario-50) !important; color: var(--primario-700) !important; font-weight: 700; font-size: 15px; }
-.op-res__crear:first-child { margin-top: 0; }
-.op-res__crear:hover { background: var(--primario-100) !important; }
-.op-res__crear span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.op-res__flecha { flex: none; }
 .desp-enter-active, .desp-leave-active { transition: opacity .15s ease, transform .15s ease; }
 .desp-enter-from, .desp-leave-to { opacity: 0; transform: translateY(-4px); }
 /* Cargando más al bajar: tres puntitos discretos */

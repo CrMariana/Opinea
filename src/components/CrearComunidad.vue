@@ -17,7 +17,7 @@ const cat = ref(props.categoria && props.categoria !== 'otros' ? props.categoria
 // Ubicación: un solo campo. «Sin ubicación» (por defecto), «Online» o una ciudad / distrito
 const UBICACIONES = CIUDADES.map(c => {
   // Lima reúne sus distritos y los del Callao
-  const distritos = DEPARTAMENTOS.filter(x => x.ciudad === c).flatMap(x => x.distritos)
+  const distritos = DEPARTAMENTOS.filter(x => x.ciudad === c).flatMap(x => x.principales)
   return { ciudad: c, distritos: [...new Set(distritos)].filter(di => di !== c) }
 })
 const ciudadIni = props.ciudad || (estado.permisoUbicacion === 'concedido' ? estado.ubicacion?.ciudad || '' : '')

@@ -74,7 +74,7 @@ function volver() { window.history.length > 1 ? router.back() : router.push('/')
 .persona { max-width: 720px; padding-top: 12px; padding-bottom: 40px; }
 .volver { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; font-size: 17px; font-weight: 600; color: var(--tinta); cursor: pointer; padding: 6px 4px 6px 0; margin-bottom: 14px; }
 .cab { display: flex; align-items: center; gap: 20px; margin-bottom: 22px; }
-.av { width: 96px; height: 96px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 30px; font-weight: 800; color: #fff; background: var(--degradado); box-shadow: 0 0 0 5px var(--primario-50), 0 10px 24px -10px rgba(97, 20, 240, .6); }
+.av { width: 96px; height: 96px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 30px; font-weight: 800; color: #fff; background: var(--degradado); }
 .quien { flex: 1; min-width: 0; }
 .av { overflow: hidden; }
 .av img { width: 100%; height: 100%; object-fit: cover; }

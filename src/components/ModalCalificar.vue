@@ -5,6 +5,7 @@ import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import Icono from './Icono.vue'
 import TarjetaPublicada from './TarjetaPublicada.vue'
+import CompartirPerfil from './CompartirPerfil.vue'
 import ListaMenciones from './ListaMenciones.vue'
 import RecortarFoto from './RecortarFoto.vue'
 import ConfirmarVoto from './ConfirmarVoto.vue'
@@ -279,7 +280,12 @@ function publicar() {
   if (r && esComunidad.value) { avisar('Respuesta publicada'); const id = negocio.value.id; cerrarCalificar(); router.push(`/negocio/${id}`); return }
   if (r) { avisar('¡Gracias! Tu opinión ayuda a otros'); publicado.value = { r, n: negocio.value } }
 }
+// Primera opinión: después de la tarjeta se invita a compartir el perfil (el único momento en que sale ese popup)
+const invitarPerfil = ref(false)
 function terminar() {
+  const primera = estado.usuario?.usuario && estado.negocios.reduce((t, n) => t + n.resenas.filter(r => r.propia).length, 0) === 1
+  if (primera && !invitarPerfil.value) { invitarPerfil.value = true; return }
+  invitarPerfil.value = false
   const id = publicado.value.n.id
   publicado.value = null
   cerrarCalificar()
@@ -454,7 +460,8 @@ function terminar() {
     <!-- Recortar cada foto elegida antes de agregarla -->
     <RecortarFoto v-if="colaFotos.length" :key="colaFotos[0]" :src="colaFotos[0]" :paso="pasoRecorte" @listo="fotoRecortada" @cancelar="siguienteFoto" />
     <!-- Tras publicar: popup para compartir la opinión -->
-    <TarjetaPublicada v-if="publicado" :opinion="publicado.r" :negocio="publicado.n" @cerrar="terminar" />
+    <CompartirPerfil v-if="publicado && invitarPerfil" :usuario="estado.usuario.usuario" @cerrar="terminar" />
+    <TarjetaPublicada v-else-if="publicado" :opinion="publicado.r" :negocio="publicado.n" @cerrar="terminar" />
   </div>
 </template>
 
