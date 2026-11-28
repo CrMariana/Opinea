@@ -7,6 +7,8 @@ import Icono from './Icono.vue'
 import TarjetaPublicada from './TarjetaPublicada.vue'
 import ListaMenciones from './ListaMenciones.vue'
 import RecortarFoto from './RecortarFoto.vue'
+import ConfirmarVoto from './ConfirmarVoto.vue'
+import CrearComunidad from './CrearComunidad.vue'
 import { usarMenciones } from '../lib/menciones.js'
 import { estado, negocioPorId, agregarResena, crearNegocio, avisar, ciudadActual, modalCalificar, cerrarCalificar, resumen, MAX_OPINION, esVS, miVoto, opcionesDeNombre } from '../store.js'
 import { categoriaPorId, CATEGORIAS, CIUDADES, tipoDe, iconoDe } from '../data/categorias.js'
@@ -198,6 +200,30 @@ const esDebateVS = computed(() => puedeEditar.value ? esDebate.value && encuesta
 const opcionesVS = computed(() => puedeEditar.value ? [opA.value.trim(), opB.value.trim()] : negocio.value?.opciones || [])
 const opcion = ref(negocio.value && esVS(negocio.value) ? miVoto(negocio.value) : null)
 watch(() => negocio.value?.id, () => { opcion.value = negocio.value && esVS(negocio.value) ? miVoto(negocio.value) : null })
+// Filtro anti-bots: casilla «No soy un robot» + deslizar con el dedo. Al cambiar de opción hay que confirmar otra vez
+const votoOk = ref(false)
+watch(opcion, () => (votoOk.value = false))
+
+// Comunidades: en una comunidad se comenta (texto obligatorio, sin estrellas).
+// Desde aquí también se invita a abrir una comunidad para conversar del tema.
+const esComunidad = computed(() => !!negocio.value?.comunidad)
+const modo = ref('opinar') // opinar | comunidad
+const preComunidad = ref({})
+function invitarComunidad() {
+  const n = negocio.value
+  const nombre = (n?.nombre || consulta.value || '').trim()
+  preComunidad.value = {
+    pregunta: n && nombre ? `¿Qué opinan de ${nombre}?` : nombre,
+    categoria: n && n.categoriaElegida !== false ? n.categoria : '',
+    ciudad: n?.ciudad || '', distrito: n?.distrito || ''
+  }
+  modo.value = 'comunidad'
+}
+function comunidadCreada(c) {
+  avisar('¡Listo! Tu comunidad está abierta')
+  cerrarCalificar()
+  router.push(`/negocio/${c.id}`)
+}
 
 // Opinión y foto
 const texto = ref('')
@@ -206,7 +232,7 @@ const MAX_FOTOS = 3
 const fotos = ref([])
 const enPerfil = ref(estado.mostrarEnPerfilPorDefecto)
 const restantes = computed(() => MAX_OPINION - texto.value.length)
-const puedePublicar = computed(() => !!negocio.value && (esDebateVS.value ? opcion.value === 0 || opcion.value === 1 : estrellas.value > 0) && negocio.value.categoriaElegida !== false && (negocio.value.nombre || '').trim().length >= 2)
+const puedePublicar = computed(() => !!negocio.value && esComunidad.value ? texto.value.trim().length >= 2 : !!negocio.value && (esDebateVS.value ? (opcion.value === 0 || opcion.value === 1) && votoOk.value : estrellas.value > 0) && negocio.value.categoriaElegida !== false && (negocio.value.nombre || '').trim().length >= 2)
 
 // Menciones con @ (como en Facebook): desde 3 caracteres sugiere páginas de Opinea
 const campoTxt = ref(null)
@@ -244,11 +270,13 @@ function publicar() {
   // Tomamos lo que realmente hay en el campo (en iOS el autocorrector o el dictado pueden no haberlo guardado aún)
   if (campoTxt.value) texto.value = campoTxt.value.value
   const r = agregarResena(negocio.value.id, {
-    estrellas: estrellas.value, opcion: esDebateVS.value ? opcion.value : null,
+    estrellas: esComunidad.value ? null : estrellas.value, opcion: esDebateVS.value ? opcion.value : null,
     texto: texto.value.trim().slice(0, MAX_OPINION),
     aspectos: null, foto: fotos.value[0] || '', fotos: [...fotos.value], enPerfil: enPerfil.value,
     menciones: menc.vigentes()
   })
+  // Comentario en una comunidad: se publica y se vuelve a la conversación (sin tarjeta para compartir)
+  if (r && esComunidad.value) { avisar('Comentario publicado'); const id = negocio.value.id; cerrarCalificar(); router.push(`/negocio/${id}`); return }
   if (r) { avisar('¡Gracias! Tu opinión ayuda a otros'); publicado.value = { r, n: negocio.value } }
 }
 function terminar() {
@@ -261,9 +289,10 @@ function terminar() {
 
 <template>
   <div class="velo" @click.self="cerrarCalificar">
-    <div v-if="!publicado" class="hoja cal" role="dialog" aria-modal="true" aria-labelledby="calTitulo">
+    <CrearComunidad v-if="modo === 'comunidad' && !publicado" v-bind="preComunidad" @volver="modo = 'opinar'" @creada="comunidadCreada" />
+    <div v-else-if="!publicado" class="hoja cal" role="dialog" aria-modal="true" aria-labelledby="calTitulo">
       <div class="cal__cab">
-        <h2 id="calTitulo">Tu opinión</h2>
+        <h2 id="calTitulo">{{ esComunidad ? 'Tu comentario' : 'Tu opinión' }}</h2>
       </div>
 
       <!-- Lugar o tema: se busca, o se escribe para crearlo -->
@@ -278,11 +307,17 @@ function terminar() {
             <button v-for="n in encontrados" :key="n.id" class="item" @mousedown.prevent @click="elegir(n)">
               <span class="item__t">
                 <strong>{{ n.nombre }}</strong>
-                <small>{{ tipo(n) }} · {{ meta(n) }}</small>
+                <small>{{ n.comunidad ? 'Comunidad' : tipo(n) }} · {{ meta(n) }}</small>
               </span>
               <span class="item__n">{{ resumen(n).total.toLocaleString('es-PE') }} <Icono nombre="der" :tam="14" /></span>
             </button>
           </div>
+          <!-- Invitación: en vez de calificar, abrir una comunidad para conversar -->
+          <button type="button" class="invita" @mousedown.prevent @click="invitarComunidad">
+            <span class="invita__ic"><Icono nombre="comunidad" :tam="20" /></span>
+            <span class="invita__t"><b>¿Prefieres preguntar?</b><small>Abre una comunidad y conversa con todos</small></span>
+            <Icono nombre="der" :tam="16" />
+          </button>
         </template>
         <!-- Borrador: el nombre se escribe aquí; si ya existe, se sugiere -->
         <template v-else-if="borrador">
@@ -376,9 +411,10 @@ function terminar() {
           <span class="vs-op__radio" aria-hidden="true"></span> <span class="vs-op__n">{{ op }}</span>
         </button>
       </div>
+      <ConfirmarVoto v-if="negocio && esDebateVS && opcion !== null" :key="opcion" :texto="`Desliza para votar por ${opcionesVS[opcion]}`" @listo="votoOk = true" />
 
       <!-- Calificación: bloque central, protagonista -->
-      <div v-else-if="negocio" class="campo estrellas-bloque">
+      <div v-else-if="negocio && !esComunidad" class="campo estrellas-bloque">
         <div class="estrellas-xl" @mouseleave="hover = 0">
           <button v-for="i in 5" :key="i" :aria-label="`${i} estrellas`" :class="{ on: i <= (hover || estrellas) }" @mouseenter="hover = i" @click="estrellas = i">
             <svg viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.7 6.3.9-4.6 4.4 1.1 6.2L12 17l-5.6 3 1.1-6.2L2.9 9.4l6.3-.9z" /></svg>
@@ -388,9 +424,10 @@ function terminar() {
 
       <!-- Opinión (opcional) y foto -->
       <div v-if="negocio" class="campo campo--txt">
-        <span class="etiq">Opinión <small>(opcional)</small></span>
+        <span v-if="esComunidad" class="etiq">Comentario</span>
+        <span v-else class="etiq">Opinión <small>(opcional)</small></span>
         <div class="txt-wrap">
-        <textarea ref="campoTxt" :value="texto" class="input" :maxlength="MAX_OPINION" rows="4" placeholder="Tu opinión ayuda a otros a tomar mejores decisiones. Usa @ para etiquetar."
+        <textarea ref="campoTxt" :value="texto" class="input" :maxlength="MAX_OPINION" rows="4" :placeholder="esComunidad ? 'Escribe tu comentario. Usa @ para etiquetar un lugar y se verá su calificación.' : 'Tu opinión ayuda a otros a tomar mejores decisiones. Usa @ para etiquetar.'"
           @input="menc.alEscribir" @click="menc.detectar" @keyup.left="menc.detectar" @keyup.right="menc.detectar" @keydown="menc.tecla" @blur="menc.cerrar"></textarea>
         <ListaMenciones v-if="menc.mencion.value" arriba :items="menc.sugerencias.value" :activo="menc.idx.value" @activar="i => (menc.idx.value = i)" @elegir="menc.mencionar" />
         </div>
@@ -409,7 +446,9 @@ function terminar() {
         </div>
       </div>
 
-      <button v-if="negocio" class="btn btn-primario btn-lg btn-bloque" :disabled="!puedePublicar" @click="publicar">Publicar opinión</button>
+      <button v-if="negocio" class="btn btn-primario btn-lg btn-bloque" :disabled="!puedePublicar" @click="publicar">{{ esComunidad ? 'Comentar' : 'Publicar opinión' }}</button>
+      <!-- Invitación a conversar del mismo tema en una comunidad -->
+      <button v-if="negocio && !esComunidad" type="button" class="invita-link" @click="invitarComunidad"><Icono nombre="comunidad" :tam="16" /> ¿Quieres conversar de esto? <b>Abre una comunidad</b></button>
     </div>
     <!-- Elegir ícono (Lucide) de la página nueva -->
     <!-- Recortar cada foto elegida antes de agregarla -->
@@ -467,6 +506,16 @@ function terminar() {
 .encuesta-btn__sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform .15s; }
 .encuesta-btn.on .encuesta-btn__sw { background: var(--primario); }
 .encuesta-btn.on .encuesta-btn__sw::after { transform: translateX(16px); }
+.invita { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px dashed var(--primario-200); border-radius: 12px; background: #fff; color: var(--tinta); text-align: left; cursor: pointer; }
+.invita:hover { background: var(--primario-50); }
+.invita__ic { flex: none; width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: var(--primario-50); color: var(--primario); }
+.invita__t { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.invita__t b { font-size: 14.5px; }
+.invita__t small { font-size: 12.5px; color: var(--suave); }
+.invita > svg { flex: none; color: var(--suave); }
+.invita-link { justify-self: center; display: inline-flex; align-items: center; gap: 6px; margin-top: -4px; padding: 6px 8px; border: 0; background: none; color: var(--suave); font-size: 13.5px; cursor: pointer; text-align: center; flex-wrap: wrap; justify-content: center; }
+.invita-link b { color: var(--primario-700); }
+.invita-link svg { color: var(--primario); flex: none; }
 .vs-campos { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
 .vs-campos .input { min-width: 0; width: 100%; }
 .vs-campos__vs { font-size: 13px; font-weight: 800; color: var(--primario-700); }

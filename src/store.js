@@ -3,6 +3,7 @@
 // estas funciones para poder cambiarlas por un backend (Supabase/Firebase) sin tocar las vistas.
 import { reactive, computed, watch } from 'vue'
 import { negociosIniciales } from './data/negocios.js'
+import { comunidadesIniciales } from './data/comunidades.js'
 import { categoriaPorId, CIUDADES } from './data/categorias.js'
 import { DEPARTAMENTOS } from './data/ubicaciones.js'
 
@@ -28,7 +29,7 @@ function semillaCoords(n) {
   return [la + ((h % 1000) / 1000 - 0.5) * 0.08, lo + (((h >> 10) % 1000) / 1000 - 0.5) * 0.08]
 }
 
-const iniciales = negociosIniciales(cat => categoriaPorId[cat]?.aspectos || [])
+const iniciales = [...negociosIniciales(cat => categoriaPorId[cat]?.aspectos || []), ...comunidadesIniciales()]
   .map(n => ({ ...n, coords: n.tipo === 'lugar' ? semillaCoords(n) : null }))
 
 function cargar() {
@@ -169,6 +170,8 @@ export function resumen(n) {
   const conteo = [0, 0, 0, 0, 0]
   for (const v of votos) conteo[Math.min(5, Math.max(1, Math.round(v))) - 1]++
   const promedio = votos.length ? votos.reduce((a, b) => a + b, 0) / votos.length : 0
+  // Comunidad: se cuentan sus comentarios (no tiene estrellas)
+  if (n.comunidad) return { total: (n.opinionesBase || 0) + (n.resenas || []).length, opiniones: (n.opinionesBase || 0) + (n.resenas || []).length, promedio: 0, conteo, comunidad: true }
   // Debate VS: lo que cuenta para el puesto (Tendencias, buscador) son sus votos
   if (esVS(n)) { const v = votosDe(n); return { total: v.total, opiniones: v.opiniones, promedio: 0, conteo, vs: v } }
   return { total: votos.length, opiniones: resenas.length, promedio, conteo }
@@ -300,6 +303,30 @@ export function crearNegocio({ nombre, categoria, sub, ciudad, distrito }) {
   n.coords = esLugar ? semillaCoords(n) : null
   estado.negocios.push(n)
   return n
+}
+
+// ---------- Comunidades ----------
+// Una pregunta abierta para conversar («¿Qué restobares en Lima recomiendan?»). Los comentarios no llevan estrellas.
+export function crearComunidad({ pregunta, descripcion = '', categoria = 'vida', ciudad = '', distrito = '', online = false }) {
+  const n = {
+    id: 'k' + Date.now().toString(36), tipo: 'comunidad', comunidad: true, nombre: pregunta.trim(), descripcion: descripcion.trim(),
+    categoria, sub: '', ciudad: online ? '' : ciudad, distrito: online ? '' : distrito, online,
+    precio: 0, atributos: [], foto: '', verificado: false, historico: [0, 0, 0, 0, 0], seguidores: 0, coords: null,
+    creada: new Date().toISOString(), resenas: [], creadoPorMi: true
+  }
+  estado.negocios.push(n)
+  return n
+}
+// Última actividad de una comunidad (su comentario más reciente o cuando se abrió)
+export const actividadDe = n => [n.creada || '', ...n.resenas.map(r => r.fecha)].sort().pop()
+export function haceCuanto(iso) {
+  const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 6e4))
+  if (m < 1) return 'Ahora'
+  if (m < 60) return `Hace ${m} min`
+  const h = Math.round(m / 60)
+  if (h < 24) return `Hace ${h} ${h === 1 ? 'hora' : 'horas'}`
+  const d = Math.round(h / 24)
+  return `Hace ${d} ${d === 1 ? 'día' : 'días'}`
 }
 
 export function alternarSeguir(id) {

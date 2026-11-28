@@ -6,6 +6,7 @@ import Icono from '../components/Icono.vue'
 import Nota from '../components/Nota.vue'
 import TarjetaOpinion from '../components/TarjetaOpinion.vue'
 import Paginacion from '../components/Paginacion.vue'
+import ConfirmarVoto from '../components/ConfirmarVoto.vue'
 import { negocioPorId, resumen, avisar, abrirCalificar, sinRepetir, esVS, votosDe, votar } from '../store.js'
 import { CIUDAD_TEMA } from '../data/temas.js'
 import { categoriaPorId, subcategoria, iconoDe } from '../data/categorias.js'
@@ -33,12 +34,19 @@ const ciudadTema = computed(() => {
 const vs = computed(() => n.value && esVS(n.value) ? votosDe(n.value) : null)
 const verInfoVotos = ref(false)
 const fmt = x => x.toLocaleString('en-US') // 2,348 (como en el diseño)
-function elegirOpcion(i) {
-  if (vs.value.mio === i) return
-  const antes = vs.value.mio
+// Votar no es un simple toque: se abre un popup con «No soy un robot» y el deslizador
+const porVotar = ref(null)
+function elegirOpcion(i) { if (vs.value.mio !== i) porVotar.value = i }
+function confirmarVoto() {
+  const i = porVotar.value, antes = vs.value.mio
   votar(n.value, i)
   avisar(antes === null ? `Votaste por ${n.value.opciones[i]}` : `Cambiaste tu voto a ${n.value.opciones[i]}`)
+  setTimeout(() => (porVotar.value = null), 500)
 }
+
+// Comunidad: los comentarios con más «me gusta» primero
+const esComunidad = computed(() => !!n.value?.comunidad)
+const lugarComunidad = computed(() => n.value?.online ? 'Online' : [n.value?.distrito, n.value?.ciudad, 'Perú'].filter(Boolean).join(', '))
 
 // Orden de opiniones (botón ↑↓)
 // Solo dos órdenes: de mayor a menor y de menor a mayor (por estrellas)
@@ -53,7 +61,8 @@ const opiniones = computed(() => {
   const todas = n.value?.resenas || []
   const ultima = todas.filter(r => r.propia).sort((a, b) => b.fecha.localeCompare(a.fecha))[0]
   const l = todas.filter(r => !r.propia || r === ultima || r.id === idOpinion.value)
-  if (orden.value === 'mejores') l.sort((a, b) => b.estrellas - a.estrellas || b.fecha.localeCompare(a.fecha))
+  if (esComunidad.value) l.sort((a, b) => b.likes - a.likes || b.fecha.localeCompare(a.fecha))
+  else if (orden.value === 'mejores') l.sort((a, b) => b.estrellas - a.estrellas || b.fecha.localeCompare(a.fecha))
   else if (orden.value === 'peores') l.sort((a, b) => a.estrellas - b.estrellas || b.fecha.localeCompare(a.fecha))
   else if (orden.value === 'utiles') l.sort((a, b) => b.likes - a.likes)
   else l.sort((a, b) => b.fecha.localeCompare(a.fecha))
@@ -108,8 +117,33 @@ async function compartir() {
       </div>
     </div>
 
+    <Teleport to="body">
+      <div v-if="vs && porVotar !== null" class="velo" @click.self="porVotar = null">
+        <div class="hoja conf" role="dialog" aria-modal="true" aria-labelledby="confTit">
+          <button class="conf__x" aria-label="Cerrar" @click="porVotar = null"><Icono nombre="cerrar" :tam="18" /></button>
+          <h2 id="confTit">Votar por <span>{{ n.opciones[porVotar] }}</span></h2>
+          <p class="conf__txt">{{ vs.mio === null ? 'Confirma que eres una persona real.' : `Tu voto pasará de ${n.opciones[vs.mio]} a ${n.opciones[porVotar]}.` }}</p>
+          <ConfirmarVoto @listo="confirmarVoto" />
+        </div>
+      </div>
+    </Teleport>
+
+    <!-- Comunidad: tarjeta con la pregunta, su descripción y el botón para comentar -->
+    <section v-if="esComunidad" class="com-cab">
+      <span class="com-cab__pill"><Icono nombre="comunidad" :tam="17" /> Comunidad</span>
+      <h1>{{ n.nombre }}</h1>
+      <p v-if="n.descripcion" class="com-cab__desc">{{ n.descripcion }}</p>
+      <p class="com-cab__meta">
+        <span><Icono nombre="chat" :tam="18" /> <b>Opiniones</b> · {{ r.total.toLocaleString('es-PE') }}</span>
+        <span class="vs__div" aria-hidden="true"></span>
+        <span><Icono :nombre="n.online ? 'globo' : 'ubicacion'" :tam="18" /> {{ lugarComunidad }}</span>
+      </p>
+      <button class="btn btn-primario btn-lg btn-bloque com-cab__btn" @click="abrirCalificar(n.id)"><Icono nombre="chat" :tam="20" /> Comentar en la comunidad</button>
+    </section>
+
     <!-- Debate VS: cabecera con votos y opiniones, sello de votos verificados y las dos opciones -->
-    <template v-if="vs">
+    <template v-if="esComunidad"></template>
+    <template v-else-if="vs">
       <header class="det__cab vs__cab">
         <span class="det__icono"><Icono :nombre="iconoDe(n)" :tam="30" /></span>
         <div class="det__info">
@@ -151,7 +185,8 @@ async function compartir() {
     </header>
 
     <!-- Primera vez: «Opinar ahora» (morado). Si ya opinaste: «Volver a opinar» (gris, con nube) -->
-    <button v-if="!yaOpine" class="btn btn-primario btn-lg btn-bloque det__calificar" @click="abrirCalificar(n.id)">
+    <template v-if="esComunidad"></template>
+    <button v-else-if="!yaOpine" class="btn btn-primario btn-lg btn-bloque det__calificar" @click="abrirCalificar(n.id)">
       <Icono nombre="estrella" :tam="20" /> Opinar ahora
     </button>
     <button v-else class="btn btn-claro btn-lg btn-bloque det__calificar det__volver-opinar" @click="abrirCalificar(n.id)">
@@ -163,7 +198,7 @@ async function compartir() {
     <TransitionGroup name="pagina" tag="div" class="det__ops">
       <TarjetaOpinion v-for="o in visibles" :key="o.id" :opinion="o" />
     </TransitionGroup>
-    <p v-if="!opiniones.length" class="det__vacio">Sé la primera persona en opinar.</p>
+    <p v-if="!opiniones.length" class="det__vacio">{{ esComunidad ? 'Aún no hay comentarios. ¡Empieza la conversación!' : 'Sé la primera persona en opinar.' }}</p>
     <Paginacion :pagina="pagina" :total="totalPag" @cambiar="p => (pagina = p)" />
   </div>
 
@@ -211,6 +246,16 @@ async function compartir() {
 .det__espacio { flex: 1; }
 .det__lista-cab .det__ic { color: var(--suave); }
 .det__ops { display: grid; gap: 12px; }
+/* Comunidad */
+.com-cab { display: grid; gap: 10px; padding: 20px; margin-bottom: 14px; background: #fff; border-radius: 18px; box-shadow: var(--sombra-sm); }
+.com-cab__pill { justify-self: start; display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px; border-radius: 99px; background: var(--primario-50); color: var(--primario-700); font-size: 14.5px; font-weight: 700; }
+.com-cab h1 { font-size: clamp(23px, 4vw, 30px); font-weight: 800; line-height: 1.2; }
+.com-cab__desc { font-size: 16px; line-height: 1.45; color: var(--texto); }
+.com-cab__meta { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: 15px; color: var(--texto); margin: 2px 0 4px; }
+.com-cab__meta > span:not(.vs__div) { display: inline-flex; align-items: center; gap: 7px; }
+.com-cab__meta svg { color: var(--texto); }
+.com-cab__meta b { font-weight: 700; color: var(--tinta); }
+.com-cab__btn { border-radius: 14px; font-size: 16.5px; }
 /* Debate VS */
 .vs__cab { align-items: flex-start; margin-bottom: 16px; }
 .vs__linea { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -223,6 +268,11 @@ async function compartir() {
 .vs__sello svg { color: var(--texto); }
 .vs__info { max-width: 420px; text-align: center; font-size: 13.5px; line-height: 1.45; color: var(--suave); animation: aparecer .15s ease both; }
 .vs__ops { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px; }
+.conf { position: relative; max-width: 400px; display: grid; gap: 12px; }
+.conf h2 { font-size: 20px; font-weight: 800; padding-right: 36px; }
+.conf h2 span { color: var(--primario-700); }
+.conf__txt { color: var(--suave); font-size: 14.5px; margin-top: -6px; }
+.conf__x { position: absolute; top: 14px; right: 14px; width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--linea-suave); color: var(--texto); display: grid; place-items: center; cursor: pointer; }
 .vs__op { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--linea); border-radius: 14px; background: #fff; text-align: left; cursor: pointer; box-shadow: 0 0 0 4px #fff; transition: border-color .15s, background .15s; }
 .vs__op:hover { border-color: var(--primario-200); }
 .vs__op.on { border-color: var(--primario); background: var(--primario-50); }

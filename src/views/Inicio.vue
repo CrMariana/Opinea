@@ -6,7 +6,7 @@ import Icono from '../components/Icono.vue'
 import Nota from '../components/Nota.vue'
 import { TENDENCIAS } from '../data/tendencias.js'
 import { useRouter } from 'vue-router'
-import { estado, resumen, abrirCalificar, negocioPorId, ciudadActual, distritoActual, elegirUbicacion, avisar, personas, aUsuario } from '../store.js'
+import { estado, resumen, abrirCalificar, negocioPorId, ciudadActual, distritoActual, elegirUbicacion, avisar, personas, aUsuario, esVS, actividadDe, haceCuanto } from '../store.js'
 import { DEPARTAMENTOS } from '../data/ubicaciones.js'
 import { categoriaPorId, CATEGORIAS } from '../data/categorias.js'
 import { normalizar } from '../lib/buscar.js'
@@ -101,7 +101,8 @@ function verCategoria(o) {
 // Lo que muestra Tendencias: lo de siempre; al buscar, lo que coincide; con categoría, todo lo de esa categoría
 const listaCompleta = computed(() => {
   if (catFiltro.value) return deCategoria(catFiltro.value).sort(porOpiniones).map(n => ({ id: n.id, n }))
-  return buscando.value ? resultados.value.map(n => ({ id: n.id, n })) : mostrar.value
+  if (buscando.value) return resultados.value.map(n => ({ id: n.id, n }))
+  return pestana.value === 'consulta' ? comunidades.value : mostrar.value
 })
 // Pocos elementos para que la portada no tenga mucho scroll; al buscar, se cargan más al bajar (sin cambiar de página)
 const POR_TANDA = 5
@@ -155,11 +156,20 @@ function alEnter() {
 
 const tendencias = computed(() => TENDENCIAS.map(t => ({ ...t, n: negocioPorId(t.id) })).filter(t => t.n))
 
-// Con una ubicación elegida, la sección muestra lo más opinado en ese lugar
-const mostrar = computed(() => ciudadActual.value
+// Con una ubicación elegida, la sección muestra lo más opinado en ese lugar.
+// Pestaña «Opina»: lo que se califica con estrellas (los debates VS y las comunidades no van aquí)
+const mostrar = computed(() => (ciudadActual.value
   ? segunUbicacion(estado.negocios.filter(n => n.tipo === 'lugar'))
     .sort((a, b) => resumen(b).total - resumen(a).total).slice(0, 6).map(n => ({ id: n.id, n }))
-  : tendencias.value)
+  : tendencias.value).filter(t => !esVS(t.n) && !t.n.comunidad))
+// Pestaña «Consulta»: las comunidades más conversadas (de la ciudad elegida o de todo el Perú)
+const pestana = ref('opina')
+const comunidades = computed(() => {
+  const todas = estado.negocios.filter(n => n.comunidad)
+  const aqui = ciudadActual.value ? todas.filter(n => !n.ciudad || n.ciudad === ciudadActual.value) : todas
+  return aqui.sort((a, b) => resumen(b).total - resumen(a).total).map(n => ({ id: n.id, n }))
+})
+const conPestanas = computed(() => !catFiltro.value && !buscando.value)
 
 </script>
 
@@ -226,21 +236,30 @@ const mostrar = computed(() => ciudadActual.value
           <h2 class="titulo"><Icono nombre="tendencia" :tam="17" /> Tendencias<template v-if="catFiltro || buscando"><span class="titulo__q"> · {{ catFiltro ? catFiltro.nombre : consulta }}</span></template><span v-if="lugarTxt" class="titulo__q"> · {{ lugarTxt }}</span></h2>
         </div>
         <Transition name="cambio" mode="out-in">
-        <ol :key="catFiltro ? 'cat' + catFiltro.key : buscando ? 'res' : 'tend'" class="tend">
+        <div class="tend-card">
+        <div v-if="conPestanas" class="tend-tabs" role="tablist" aria-label="Tendencias">
+          <button role="tab" :aria-selected="pestana === 'opina'" :class="{ on: pestana === 'opina' }" @click="pestana = 'opina'"><Icono nombre="estrella" :tam="17" /> Opina</button>
+          <button role="tab" :aria-selected="pestana === 'consulta'" :class="{ on: pestana === 'consulta' }" @click="pestana = 'consulta'"><Icono nombre="chat" :tam="17" /> Consulta</button>
+        </div>
+        <ol :key="catFiltro ? 'cat' + catFiltro.key : buscando ? 'res' : 'tend' + pestana" class="tend">
           <li v-for="(t, k) in lista" :key="t.id" class="tend__item">
             <RouterLink :to="`/negocio/${t.id}`" class="tend__link">
               <span class="tend__n">{{ k + 1 }}</span>
               <span class="tend__t">
                 <strong>{{ t.n.nombre }}</strong>
-                <span class="tend__cat">{{ tipoDe(t.n) }}</span>
-                <small><b>{{ resumen(t.n).total.toLocaleString('es-PE') }}</b> {{ resumen(t.n).vs ? (resumen(t.n).total === 1 ? 'voto' : 'votos') : (resumen(t.n).total === 1 ? 'opinión' : 'opiniones') }}</small>
+                <span v-if="t.n.comunidad" class="tend__cat">{{ tipoDe(t.n) }} <span class="tend__hace">· {{ haceCuanto(actividadDe(t.n)) }}</span></span>
+                <span v-else class="tend__cat">{{ tipoDe(t.n) }}</span>
+                <small v-if="!t.n.comunidad"><b>{{ resumen(t.n).total.toLocaleString('es-PE') }}</b> {{ resumen(t.n).vs ? (resumen(t.n).total === 1 ? 'voto' : 'votos') : (resumen(t.n).total === 1 ? 'opinión' : 'opiniones') }}</small>
               </span>
+              <!-- Comunidad: cuántos comentarios tiene -->
+              <span v-if="t.n.comunidad" class="tend__com"><b>{{ resumen(t.n).total.toLocaleString('es-PE') }}</b><Icono nombre="chat" :tam="16" /></span>
               <!-- Debate VS: porcentaje de la opción que va ganando -->
-              <span v-if="resumen(t.n).vs" class="tend__vs"><b>{{ Math.max(...resumen(t.n).vs.pct) }}%</b><small>{{ t.n.opciones[resumen(t.n).vs.pct[0] >= resumen(t.n).vs.pct[1] ? 0 : 1] }}</small></span>
+              <span v-else-if="resumen(t.n).vs" class="tend__vs"><b>{{ Math.max(...resumen(t.n).vs.pct) }}%</b><small>{{ t.n.opciones[resumen(t.n).vs.pct[0] >= resumen(t.n).vs.pct[1] ? 0 : 1] }}</small></span>
               <Nota v-else :valor="resumen(t.n).promedio" :decimales="1" tam="sm" />
             </RouterLink>
           </li>
         </ol>
+        </div>
         </Transition>
         <div v-if="hayMas" ref="finEl" class="cargando" aria-hidden="true"><span></span><span></span><span></span></div>
       </div>
@@ -367,7 +386,7 @@ button.tend__link { width: 100%; border: 0; background: none; font: inherit; tex
 .tend__link:hover strong { color: var(--primario-700); }
 .tend__n { flex: none; width: 22px; font-size: 15px; font-weight: 700; color: var(--tenue); text-align: center; }
 .tend__t { flex: 1; min-width: 0; display: grid; gap: 2px; }
-.tend__t strong { font-size: 15.5px; color: var(--tinta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tend__t strong { font-size: 15.5px; line-height: 1.3; color: var(--tinta); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .tend__t small { font-size: 13px; color: var(--suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Debajo del título: la categoría en morado y, debajo, las opiniones */
 .tend__cat { font-size: 13.5px; font-weight: 600; color: var(--primario-700); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -382,4 +401,13 @@ button.tend__link { width: 100%; border: 0; background: none; font: inherit; tex
 .tend__vs { flex: none; display: grid; justify-items: end; line-height: 1.15; max-width: 96px; }
 .tend__vs b { font-size: 15px; font-weight: 700; color: var(--tinta); }
 .tend__vs small { font-size: 11.5px; font-weight: 600; color: var(--primario-700); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tend-card { background: #fff; border-radius: 18px; box-shadow: var(--sombra-sm); overflow: hidden; }
+.tend-card .tend { box-shadow: none; background: none; border-radius: 0; }
+.tend-tabs { display: flex; justify-content: center; gap: 4px; padding: 8px 10px 0; border-bottom: 1px solid var(--linea-suave); }
+.tend-tabs button { display: inline-flex; align-items: center; gap: 7px; padding: 12px 18px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--suave); font: inherit; font-size: 15px; font-weight: 500; cursor: pointer; margin-bottom: -1px; }
+.tend-tabs button.on { color: var(--tinta); font-weight: 700; border-bottom-color: var(--tinta); }
+.tend__hace { color: var(--suave); font-weight: 400; }
+.tend__com { flex: none; display: inline-flex; align-items: center; gap: 5px; font-size: 15px; color: var(--tinta); }
+.tend__com b { font-weight: 700; }
+.tend__com svg { color: var(--tinta); }
 </style>

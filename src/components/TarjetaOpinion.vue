@@ -81,7 +81,9 @@ const misConNota = computed(() => misDelLugar.value.filter(r => typeof r.estrell
 const miPromedio = computed(() => o.value.propia && misConNota.value.length > 1 ? misConNota.value.reduce((s, r) => s + r.estrellas, 0) / misConNota.value.length : 0)
 // Debate VS: en vez de estrellas, la opción que eligió («Por Chejo»)
 const eleccion = r => (r.opcion === 0 || r.opcion === 1) && negocio.value?.opciones ? negocio.value.opciones[r.opcion] : ''
-const notaTxt = r => eleccion(r) ? `Por ${eleccion(r)}` : `${r.estrellas} ★`
+const notaTxt = r => eleccion(r) ? `Por ${eleccion(r)}` : typeof r.estrellas === 'number' && r.estrellas > 0 ? `${r.estrellas} ★` : 'Comentario'
+// En una comunidad, «me gusta» es un pulgar (en las opiniones, una estrella de «útil»)
+const enComunidad = computed(() => !!negocio.value?.comunidad)
 // Tocar el nombre lleva al perfil: el mío o el público de esa persona
 const router = useRouter()
 const irAPerfil = () => router.push(o.value.propia ? '/perfil' : `/@${usuarioDe(o.value)}`)
@@ -142,7 +144,7 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
       </div>
       <span v-if="eleccion(o)" class="op__voto">Por {{ eleccion(o) }}</span>
       <Nota v-else-if="miPromedio" :valor="miPromedio" tam="md" :decimales="1" :title="`Promedio de tus ${misDelLugar.length} opiniones`" />
-      <Nota v-else :valor="o.estrellas" tam="md" />
+      <Nota v-else-if="typeof o.estrellas === 'number' && o.estrellas > 0" :valor="o.estrellas" tam="md" />
     </div>
 
     <RouterLink v-if="sobre" :to="`/negocio/${sobre.id}`" class="op__sobre">sobre <b>{{ sobre.nombre }}</b></RouterLink>
@@ -154,8 +156,8 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
     <button v-if="listaFotos.length" class="op__verfoto" @click="verFoto = true"><Icono nombre="imagen" :tam="16" /> {{ listaFotos.length > 1 ? `Ver fotos (${listaFotos.length})` : 'Ver foto' }}</button>
 
     <div class="op__acc">
-      <button :class="{ on: util, apagado: reaccionesCerradas }" :aria-pressed="util" aria-label="Marcar como útil" @click="reaccionesCerradas ? intentarReaccion() : alternarMeGusta(o)">
-        <Icono nombre="estrella" :tam="19" :relleno="util" /> {{ o.likes }}
+      <button :class="{ on: util, apagado: reaccionesCerradas }" :aria-pressed="util" :aria-label="enComunidad ? 'Me gusta' : 'Marcar como útil'" @click="reaccionesCerradas ? intentarReaccion() : alternarMeGusta(o)">
+        <Icono :nombre="enComunidad ? 'pulgar' : 'estrella'" :tam="19" :relleno="util && !enComunidad" /> {{ o.likes }}
       </button>
       <span class="op__sep"></span>
       <button :class="{ apagado: comentariosCerrados }" aria-label="Ver comentarios" @click="intentarComentar">
@@ -225,7 +227,7 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
         <div v-if="verCompleta" class="velo" @click.self="verCompleta = false">
           <div class="hoja larga" role="dialog" aria-modal="true" aria-labelledby="largaTit">
             <div class="com__cab">
-              <h2 id="largaTit">{{ o.autor }} <span v-if="eleccion(o)" class="op__voto">Por {{ eleccion(o) }}</span><Nota v-else :valor="o.estrellas" tam="sm" /></h2>
+              <h2 id="largaTit">{{ o.autor }} <span v-if="eleccion(o)" class="op__voto">Por {{ eleccion(o) }}</span><Nota v-else-if="typeof o.estrellas === 'number' && o.estrellas > 0" :valor="o.estrellas" tam="sm" /></h2>
               <button class="com__x" aria-label="Cerrar" @click="verCompleta = false"><Icono nombre="cerrar" :tam="18" /></button>
             </div>
             <p v-if="negocio" class="op__sobre">sobre <b>{{ negocio.nombre }}</b> · {{ fecha(o.fecha) }}</p>

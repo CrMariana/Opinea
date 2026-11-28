@@ -8,6 +8,8 @@ defineProps({ items: { type: Array, default: () => [] }, activo: { type: Number,
 const emit = defineEmits(['elegir', 'activar'])
 
 const tipo = n => tipoDe(n)
+// Nota de la página (solo las que tienen estrellas)
+const nota = n => { const p = resumen(n).promedio; return p > 0 ? p.toFixed(1) : '' }
 const opiniones = n => { const t = resumen(n).total; return `${t.toLocaleString('es-PE')} ${t === 1 ? 'opinión' : 'opiniones'}` }
 </script>
 
@@ -17,6 +19,7 @@ const opiniones = n => { const t = resumen(n).total; return `${t.toLocaleString(
       <button type="button" class="menc__item" :class="{ on: i === activo }" @mousedown.prevent @mouseenter="emit('activar', i)" @click="emit('elegir', n)">
         <span class="menc__ic"><Icono :nombre="iconoDe(n)" :tam="18" /></span>
         <span class="menc__t"><strong>{{ n.nombre }}</strong><small>{{ tipo(n) }} · {{ opiniones(n) }}</small></span>
+        <span v-if="nota(n)" class="menc__nota"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.7 6.3.9-4.6 4.4 1.1 6.2L12 17l-5.6 3 1.1-6.2L2.9 9.4l6.3-.9z" /></svg>{{ nota(n) }}</span>
       </button>
     </li>
   </ul>
@@ -34,4 +37,6 @@ const opiniones = n => { const t = resumen(n).total; return `${t.toLocaleString(
 .menc__t { min-width: 0; display: grid; }
 .menc__t strong { color: var(--tinta); font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .menc__t small { color: var(--suave); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menc__nota { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 700; color: var(--tinta); }
+.menc__nota svg { width: 15px; height: 15px; fill: var(--estrella); }
 </style>
