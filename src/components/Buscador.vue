@@ -1,13 +1,13 @@
 <script setup>
 // Buscador de la barra superior: se comporta igual que el del inicio (misma lista desplegable).
-// Enter: entra a la página si el nombre coincide exacto; si no, abre la búsqueda completa.
+// Enter: entra a la página si el nombre coincide exacto; si no, abre «Crear» con lo escrito.
 import { ref, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Icono from './Icono.vue'
 import SugerenciasBusqueda from './SugerenciasBusqueda.vue'
 import { normalizar } from '../lib/buscar.js'
 import { paginasPorNombre, personasPorTexto, conArroba } from '../lib/sugerencias.js'
-import { registrarBusqueda, abrirCalificar } from '../store.js'
+import { abrirCalificar } from '../store.js'
 
 const props = defineProps({ inicial: { type: String, default: '' }, grande: Boolean, placeholder: { type: String, default: 'Busca un tema o lugar…' } })
 const router = useRouter()
@@ -26,10 +26,10 @@ function buscar() {
   if (conArroba(t)) { const p = personasPorTexto(t)[0]; return p ? irAPersona(p) : null }
   const exacta = paginasPorNombre(t).find(n => normalizar(n.nombre) === normalizar(t))
   if (exacta) return irAPagina(exacta)
+  // Igual que en el inicio: si no existe, Enter abre «Crear» (un solo paso)
+  if (normalizar(t).length >= 2) return crear()
   cerrar()
-  if (!t) return router.push('/buscar')
-  registrarBusqueda(t)
-  router.push({ path: '/buscar', query: { q: t } })
+  router.push('/buscar')
 }
 </script>
 

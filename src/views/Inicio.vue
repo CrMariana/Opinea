@@ -81,14 +81,15 @@ function opinarNuevo() { if (!buscando.value) return; abrirCalificar('', consult
 // Categoría elegida: el popup abre de una con la categoría puesta; solo falta el nombre
 function opinarEnCategoria(o) { abrirCalificar('', '', false, o.cat.id, o.sub.id); q.value = '' }
 function limpiar() { q.value = '' }
-// Enter (la flecha del teclado): entra a la página si el nombre coincide exacto (o va a esa ubicación).
-// Si no, solo cierra el teclado para ver los resultados en Tendencias. Crear algo nuevo es siempre con «Crear».
+// Enter (la flecha del teclado): entra a la página si el nombre coincide exacto; si no, abre «Crear».
 function alEnter() {
   const t = normalizar(consulta.value)
   const p = porNombre.value.find(n => normalizar(n.nombre) === t)
   const per = personasSug.value.find(x => x.usuario === aUsuario(consulta.value)) || personasSug.value[0]
   if (buscaArroba.value) { if (per) irAPersona(per); else document.activeElement?.blur?.() }
   else if (p) irAPagina(p)
+  // Un solo paso para crear (acordado con QA): si no existe una página con ese nombre, Enter abre «Crear»
+  else if (buscando.value) { document.activeElement?.blur?.(); opinarNuevo() }
   else document.activeElement?.blur?.()
 }
 

@@ -4,7 +4,6 @@
 // Con «@» muestra solo personas. Quien la usa decide qué hacer al elegir (emits).
 import { computed } from 'vue'
 import Icono from './Icono.vue'
-import { resumen } from '../store.js'
 import { normalizar } from '../lib/buscar.js'
 import { sugerenciasDe, personasPorTexto, conArroba, paginasPorNombre, tipoIcono, tipoTitulo, tipoDe, lugarDe, inicialesDe } from '../lib/sugerencias.js'
 
@@ -30,18 +29,13 @@ const existeIgual = computed(() => paginasPorNombre(props.texto).some(n => norma
       <!-- Categorías y páginas juntas, por relevancia -->
       <template v-else>
         <template v-for="s in lista" :key="s.key">
-          <button v-if="s.cat" type="button" class="op-res__item" @mousedown.prevent @click="emit('categoria', s.cat)">
-            <span class="op-res__tipo" title="Categoría"><Icono nombre="cuadricula" :tam="17" /></span>
+          <button v-if="s.cat" type="button" class="op-res__item op-res__item--cat" @mousedown.prevent @click="emit('categoria', s.cat)">
+            <span class="op-res__tipo op-res__tipo--cat" title="Categoría"><Icono nombre="menu" :tam="20" :grosor="2.2" /></span>
             <span class="op-res__t"><strong>{{ s.cat.nombre }}</strong><small>Categoría · Ver todo</small></span>
-            <Icono nombre="der" :tam="15" />
           </button>
           <button v-else type="button" class="op-res__item" @mousedown.prevent @click="emit('pagina', s.n)">
             <span class="op-res__tipo" :title="tipoTitulo(s.n)"><Icono :nombre="tipoIcono(s.n)" :tam="17" /></span>
             <span class="op-res__t"><strong>{{ s.n.nombre }}</strong><small>{{ tipoDe(s.n) }}<template v-if="lugarDe(s.n)"> · {{ lugarDe(s.n) }}</template></small></span>
-            <!-- Qué tan relevante es: votos, respuestas o nota -->
-            <span v-if="s.n.comunidad || resumen(s.n).vs" class="op-res__dato">{{ resumen(s.n).total.toLocaleString('en-US') }}</span>
-            <span v-else-if="resumen(s.n).promedio > 0" class="op-res__dato">{{ resumen(s.n).promedio.toFixed(1) }}</span>
-            <Icono nombre="der" :tam="15" />
           </button>
         </template>
       </template>
@@ -57,16 +51,21 @@ const existeIgual = computed(() => paginasPorNombre(props.texto).some(n => norma
 .op-res { position: absolute; z-index: 60; left: -2px; right: -2px; top: calc(100% + 8px); max-height: min(420px, 52dvh); padding: 8px; background: #fff; border: 1px solid var(--linea); border-radius: 16px; box-shadow: 0 18px 40px -18px rgba(20, 10, 60, .35); display: flex; flex-direction: column; gap: 6px; text-align: left; }
 .op-res__lista { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 2px; align-content: start; }
 .op-res__lista:empty { display: none; }
-.op-res__tipo { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--primario-50); color: var(--primario); }
-.op-res__item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 0; border-radius: 10px; background: none; font: inherit; text-align: left; cursor: pointer; color: var(--suave); }
-.op-res__item:hover { background: var(--primario-50); }
+/* Formato según a qué lleva el clic (estilo liviano):
+   - Página (debate, consulta u opinión): fila en blanco, ícono gris en un cuadro gris claro.
+   - Categoría: fila con un verde muy suave e ícono de lista, siempre el mismo. */
+.op-res__tipo { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: #f1f1f4; color: #6b6b7d; }
+.op-res__item.op-res__item--cat { background: #f2f7f4; }
+.op-res__item.op-res__item--cat:hover { background: #e8f1ec; }
+.op-res__tipo--cat { background: #e9f1ec; color: #5b8a72; }
+.op-res__item { width: 100%; display: flex; align-items: center; gap: 12px; padding: 8px 10px; border: 0; border-radius: 10px; background: none; font: inherit; text-align: left; cursor: pointer; color: var(--suave); }
+.op-res__item:hover { background: #f7f7fa; }
 .op-res__av { flex: none; width: 32px; height: 32px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: var(--degradado); color: #fff; font-size: 12.5px; font-weight: 700; }
 .op-res__av img { width: 100%; height: 100%; object-fit: cover; }
 .op-res__nada { margin: 4px 10px 6px; font-size: 14px; color: var(--suave); }
-.op-res__dato { flex: none; font-size: 15px; font-weight: 800; color: var(--tinta); font-variant-numeric: tabular-nums; }
 .op-res__t { flex: 1; min-width: 0; display: grid; }
-.op-res__t strong { font-size: 15px; color: var(--tinta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.op-res__t small { color: var(--suave); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.op-res__t strong { font-size: 15.5px; font-weight: 700; color: var(--tinta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.op-res__t small { color: var(--suave); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .op-res__crear { flex: none; min-height: 50px; padding: 0 16px !important; gap: 12px !important; border-radius: 12px !important; background: var(--primario-50) !important; color: var(--primario-700) !important; font-weight: 700; font-size: 15px; }
 .op-res__crear:hover { background: var(--primario-100) !important; }
 .op-res__crear span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

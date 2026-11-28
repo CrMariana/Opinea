@@ -27,6 +27,7 @@ export const ICONOS = {
   der: 'M9 5l7 7-7 7', flecha: 'M5 12h14M13 6l6 6-6 6', izq: 'M15 5l-7 7 7 7',
   cerrar: 'M6 6l12 12M18 6L6 18',
   filtro: 'M4 6h16M7 12h10M10 18h4',
+  menu: 'M5 7h14M5 12h14M5 17h14',
   lista: 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01',
   cuadricula: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
   descargar: 'M12 4v11M7 10l5 5 5-5M5 20h14',
