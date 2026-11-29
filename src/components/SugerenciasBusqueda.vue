@@ -4,19 +4,18 @@
 // Con «@» muestra solo personas. Quien la usa decide qué hacer al elegir (emits).
 import { computed } from 'vue'
 import Icono from './Icono.vue'
-import { normalizar } from '../lib/buscar.js'
-import { sugerenciasDe, personasPorTexto, conArroba, paginasPorNombre, tipoIcono, tipoTitulo, tipoDe, lugarDe, inicialesDe } from '../lib/sugerencias.js'
+import { sugerenciasDe, personasPorTexto, conArroba, tipoIcono, tipoTitulo, tipoDe, lugarDe, inicialesDe } from '../lib/sugerencias.js'
 
 const props = defineProps({ texto: { type: String, required: true } })
-const emit = defineEmits(['persona', 'categoria', 'pagina', 'crear'])
+const emit = defineEmits(['persona', 'categoria', 'pagina'])
 const arroba = computed(() => conArroba(props.texto))
 const gente = computed(() => personasPorTexto(props.texto))
 const lista = computed(() => sugerenciasDe(props.texto))
-const existeIgual = computed(() => paginasPorNombre(props.texto).some(n => normalizar(n.nombre) === normalizar(props.texto.trim())))
 </script>
 
 <template>
-  <div class="op-res">
+  <!-- Sin sugerencias no se muestra la caja (para crear está el botón dentro del buscador) -->
+  <div v-if="arroba || lista.length" class="op-res">
     <div class="op-res__lista">
       <!-- Con «@»: personas -->
       <template v-if="arroba">
@@ -40,10 +39,6 @@ const existeIgual = computed(() => paginasPorNombre(props.texto).some(n => norma
         </template>
       </template>
     </div>
-    <!-- Crear: siempre a la vista, fijo al final de la lista -->
-    <button v-if="!arroba && !existeIgual" type="button" class="op-res__item op-res__crear" @mousedown.prevent @click="emit('crear')">
-      <Icono nombre="mas" :tam="18" /> <span>Crear “{{ texto.trim() }}”</span> <Icono nombre="flecha" :tam="18" class="op-res__flecha" />
-    </button>
   </div>
 </template>
 
@@ -66,8 +61,4 @@ const existeIgual = computed(() => paginasPorNombre(props.texto).some(n => norma
 .op-res__t { flex: 1; min-width: 0; display: grid; }
 .op-res__t strong { font-size: 15.5px; font-weight: 700; color: var(--tinta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .op-res__t small { color: var(--suave); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.op-res__crear { flex: none; min-height: 50px; padding: 0 16px !important; gap: 12px !important; border-radius: 12px !important; background: var(--primario-50) !important; color: var(--primario-700) !important; font-weight: 700; font-size: 15px; }
-.op-res__crear:hover { background: var(--primario-100) !important; }
-.op-res__crear span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.op-res__flecha { flex: none; }
 </style>

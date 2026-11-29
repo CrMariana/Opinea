@@ -9,7 +9,7 @@ import { useRouter } from 'vue-router'
 import { estado, resumen, abrirCalificar, negocioPorId, ciudadActual, distritoActual, provinciaActual, aUsuario, esVS, actividadDe, haceCuanto } from '../store.js'
 import { normalizar } from '../lib/buscar.js'
 import SugerenciasBusqueda from '../components/SugerenciasBusqueda.vue'
-import { porOpiniones, paginasPorNombre, categoriasPorTexto, conArroba, personasPorTexto, segunUbicacion, deCategoria, tipoDe } from '../lib/sugerencias.js'
+import { sugerenciasDe, porOpiniones, paginasPorNombre, categoriasPorTexto, conArroba, personasPorTexto, segunUbicacion, deCategoria, tipoDe } from '../lib/sugerencias.js'
 
 // Campo «Opina ahora»: desde 2 letras sugiere lugares, temas y categorías.
 // Los resultados se pintan en lugar de Tendencias (con pestañas por categoría) y se puede crear lo que no existe.
@@ -71,8 +71,12 @@ const resultados = computed(() => {
   return out.slice(0, 50)
 })
 // Mientras se ven las sugerencias, Tendencias se oculta para no competir con la lista
-const desplegado = computed(() => enfocado.value && buscando.value && !catFiltro.value)
+const desplegado = computed(() => enfocado.value && buscando.value && !catFiltro.value && (buscaArroba.value || sugerenciasDe(consulta.value).length > 0))
 const existeIgual = computed(() => porNombre.value.some(n => normalizar(n.nombre) === normalizar(consulta.value)))
+// Se puede crear: hay texto, no es una persona («@») y no existe una página con ese nombre
+const puedeCrear = computed(() => buscando.value && !buscaArroba.value && !existeIgual.value)
+// Conteo con dos cifras (03 opiniones) para que no se lea pegado a la categoría
+const dosCifras = n => n < 10 ? '0' + n : n.toLocaleString('es-PE')
 
 // Una página que ya existe: se entra a ella (ahí se puede leer y opinar)
 const router = useRouter()
@@ -118,14 +122,16 @@ const conPestanas = computed(() => !catFiltro.value && !buscando.value)
       <div class="contenedor hero__in">
         <img src="/logo.svg" alt="Opinea" class="hero__logo" width="260" height="58" />
         <!-- Opinar directo: se escribe aquí mismo, sin abrir antes otro buscador -->
-        <div class="hero__cta op-campo" :class="{ activo: enfocado }">
+        <div class="hero__cta op-campo" :class="{ activo: enfocado, creando: puedeCrear }">
           <span class="op-campo__ic"><Icono nombre="buscar" :tam="20" /></span>
           <input v-model="q" class="op-campo__in" placeholder="Buscar" aria-label="¿Sobre qué quieres opinar?" enterkeyhint="go"
             @focus="enfocado = true" @blur="enfocado = false" @keydown.enter="alEnter" />
-          <button v-if="q" type="button" class="op-campo__x" aria-label="Borrar" @mousedown.prevent @click="limpiar"><Icono nombre="cerrar" :tam="16" /></button>
+          <!-- Si lo escrito no existe, «Crear» aparece dentro del mismo buscador (un solo paso; Enter también crea) -->
+          <button v-if="puedeCrear" type="button" class="op-campo__crear" @mousedown.prevent @click="opinarNuevo"><Icono nombre="mas" :tam="16" :grosor="2.4" /> Crear</button>
+          <button v-else-if="q" type="button" class="op-campo__x" aria-label="Borrar" @mousedown.prevent @click="limpiar"><Icono nombre="cerrar" :tam="16" /></button>
           <!-- Sugerencias: lista compacta con su propio scroll, para que se siga viendo lo de abajo -->
           <Transition name="desp">
-          <SugerenciasBusqueda v-if="desplegado" :texto="consulta" @persona="irAPersona" @categoria="verCategoria" @pagina="irAPagina" @crear="opinarNuevo" />
+          <SugerenciasBusqueda v-if="desplegado" :texto="consulta" @persona="irAPersona" @categoria="verCategoria" @pagina="irAPagina" />
           </Transition>
         </div>
         <p class="hero__frase">Tu opinión <b>ayuda</b> a otros a decidir mejor.</p>
@@ -151,8 +157,8 @@ const conPestanas = computed(() => !catFiltro.value && !buscando.value)
               <span class="tend__t">
                 <strong>{{ t.n.nombre }}</strong>
                 <span v-if="t.n.comunidad" class="tend__cat">{{ tipoDe(t.n) }} <span class="tend__hace">· {{ haceCuanto(actividadDe(t.n)) }}</span></span>
-                <span v-else class="tend__cat">{{ tipoDe(t.n) }}</span>
-                <small v-if="!t.n.comunidad"><b>{{ resumen(t.n).total.toLocaleString('es-PE') }}</b> {{ resumen(t.n).vs ? (resumen(t.n).total === 1 ? 'voto' : 'votos') : (resumen(t.n).total === 1 ? 'opinión' : 'opiniones') }}</small>
+                <!-- Categoría y cantidad en la misma línea, bien separadas: «Vida digital · 03 opiniones» -->
+                <span v-else class="tend__cat">{{ tipoDe(t.n) }} <span class="tend__hace">· {{ dosCifras(resumen(t.n).total) }} {{ resumen(t.n).vs ? (resumen(t.n).total === 1 ? 'voto' : 'votos') : (resumen(t.n).total === 1 ? 'opinión' : 'opiniones') }}</span></span>
               </span>
               <!-- Comunidad: cuántos comentarios tiene -->
               <span v-if="t.n.comunidad" class="tend__com"><b>{{ resumen(t.n).total.toLocaleString('es-PE') }}</b><Icono nombre="chat" :tam="16" /></span>
@@ -214,6 +220,10 @@ const conPestanas = computed(() => !catFiltro.value && !buscando.value)
 .op-campo__in::placeholder { color: var(--suave); font-weight: 500; opacity: 1; }
 .op-campo__x { flex: none; width: 30px; height: 30px; margin-right: -6px; border: 0; border-radius: 50%; background: none; color: var(--suave); display: grid; place-items: center; cursor: pointer; }
 .op-campo__x:hover { background: var(--linea-suave); color: var(--tinta); }
+/* «Crear» dentro del buscador y el texto en morado: se nota que es una acción distinta */
+.op-campo__crear { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 34px; margin-right: -8px; padding: 0 12px; border: 0; border-radius: 10px; background: var(--primario-50); color: var(--primario-700); font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; }
+.op-campo__crear:hover { background: var(--primario-100); }
+.op-campo.creando .op-campo__in { color: var(--primario); }
 /* Sugerencias: tarjeta compacta con scroll propio (no tapa toda la pantalla) */
 .desp-enter-active, .desp-leave-active { transition: opacity .15s ease, transform .15s ease; }
 .desp-enter-from, .desp-leave-to { opacity: 0; transform: translateY(-4px); }
