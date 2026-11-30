@@ -82,7 +82,7 @@ const miPromedio = computed(() => o.value.propia && misConNota.value.length > 1 
 // Debate VS: en vez de estrellas, la opción que eligió («Por Chejo»)
 const eleccion = r => (r.opcion === 0 || r.opcion === 1) && negocio.value?.opciones ? negocio.value.opciones[r.opcion] : ''
 const notaTxt = r => eleccion(r) ? `Por ${eleccion(r)}` : typeof r.estrellas === 'number' && r.estrellas > 0 ? `${r.estrellas} ★` : 'Comentario'
-// En una comunidad, «me gusta» es un pulgar (en las opiniones, una estrella de «útil»)
+// En una consulta, «me gusta» es un pulgar; en las opiniones es un «aval» (como un like)
 const enComunidad = computed(() => !!negocio.value?.comunidad)
 // Tocar el nombre lleva al perfil: el mío o el público de esa persona
 const router = useRouter()
@@ -144,7 +144,7 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
       <button type="button" class="op__av" :aria-label="`Ver perfil de ${o.autor}`" @click="irAPerfil"><img v-if="o.propia && estado.usuario?.foto" :src="estado.usuario.foto" alt="" /><template v-else>{{ iniciales(o.autor) }}</template></button>
       <div class="op__quien">
         <strong><button class="op__autor" :title="o.autor" :aria-label="`Ver perfil de ${o.autor}`" @click="irAPerfil">{{ o.autor }}</button><span v-if="o.propia" class="op__tu">Tú</span></strong>
-        <small>{{ fecha(o.fecha) }}<template v-if="negocio?.tipo !== 'lugar' && o.ubicacion"> · {{ sinRepetir(o.ubicacion) }}</template></small>
+        <small>{{ fecha(o.fecha) }}</small>
       </div>
       <!-- Mi historial aquí: junto a la nota -->
       <button v-if="o.propia && misDelLugar.length > 1" class="op__hist" aria-label="Mi historial en este lugar" title="Mi historial aquí" @click="verHistorial = true"><Icono nombre="reloj" :tam="16" /> {{ misDelLugar.length }}</button>
@@ -162,8 +162,8 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
     <button v-if="listaFotos.length" class="op__verfoto" @click="verFoto = true"><Icono nombre="imagen" :tam="16" /> {{ listaFotos.length > 1 ? `Ver fotos (${listaFotos.length})` : 'Ver foto' }}</button>
 
     <div class="op__acc">
-      <button :class="{ on: util, apagado: reaccionesCerradas }" :aria-pressed="util" :aria-label="enComunidad ? 'Me gusta' : 'Marcar como útil'" @click="reaccionesCerradas ? intentarReaccion() : alternarMeGusta(o)">
-        <Icono :nombre="enComunidad ? 'pulgar' : 'estrella'" :tam="19" :relleno="util && !enComunidad" /> {{ o.likes }}
+      <button :class="{ on: util, apagado: reaccionesCerradas }" :aria-pressed="util" :aria-label="enComunidad ? 'Me gusta' : 'Avalar esta opinión'" :title="enComunidad ? 'Me gusta' : 'Avalar'" @click="reaccionesCerradas ? intentarReaccion() : alternarMeGusta(o)">
+        <Icono :nombre="enComunidad ? 'pulgar' : 'verificado'" :tam="19" /> {{ o.likes }}
       </button>
       <span class="op__sep"></span>
       <button :class="{ apagado: comentariosCerrados }" aria-label="Ver comentarios" @click="intentarComentar">
@@ -339,7 +339,7 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
 .op__autor { min-width: 0; border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--tinta); cursor: pointer; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .op__autor:hover { text-decoration: underline; color: var(--primario-700); }
 .op__menu { position: relative; margin-left: auto; }
-.op__puntos { border: 0; background: none; padding: 6px; border-radius: 8px; color: var(--suave); cursor: pointer; display: grid; place-items: center; }
+.op__puntos { border: 0; background: none; padding: 6px; border-radius: 8px; color: var(--tenue); cursor: pointer; display: grid; place-items: center; }
 .op__puntos:hover { background: var(--linea-suave); }
 .op__fondo { position: fixed; inset: 0; z-index: 90; }
 .op__menu-lista { position: absolute; right: 0; top: calc(100% + 6px); z-index: 100; min-width: 230px; background: #fff; border-radius: 14px; box-shadow: var(--sombra-lg); padding: 6px; display: grid; }
@@ -354,7 +354,8 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
 .op__hist + .op__voto, .op__hist + * { margin-left: 0; }
 .op__guardar { margin-left: auto !important; color: var(--suave) !important; }
 .op__guardar.on { color: var(--primario) !important; }
-.op__mas { display: inline; border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--primario); cursor: pointer; }
+/* «Ver más / Ver menos»: sutil, en gris y un poco más pequeño, para no cargar la tarjeta */
+.op__mas { display: inline; border: 0; background: none; padding: 0; font: inherit; font-size: .9em; font-weight: 500; color: var(--suave); cursor: pointer; }
 .op__mas:hover { text-decoration: underline; }
 .larga { display: grid; gap: 10px; max-width: 560px; max-height: min(82dvh, 680px); grid-template-rows: auto auto 1fr; }
 .larga h2 { display: flex; align-items: center; gap: 10px; font-size: 18px; }

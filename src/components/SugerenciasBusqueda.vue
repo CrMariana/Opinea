@@ -4,6 +4,7 @@
 // Con «@» muestra solo personas. Quien la usa decide qué hacer al elegir (emits).
 import { computed } from 'vue'
 import Icono from './Icono.vue'
+import { resumen } from '../store.js'
 import { sugerenciasDe, personasPorTexto, conArroba, tipoIcono, tipoTitulo, tipoDe, lugarDe, inicialesDe } from '../lib/sugerencias.js'
 
 const props = defineProps({ texto: { type: String, required: true } })
@@ -35,6 +36,9 @@ const lista = computed(() => sugerenciasDe(props.texto))
           <button v-else type="button" class="op-res__item" @mousedown.prevent @click="emit('pagina', s.n)">
             <span class="op-res__tipo" :title="tipoTitulo(s.n)"><Icono :nombre="tipoIcono(s.n)" :tam="17" /></span>
             <span class="op-res__t"><strong>{{ s.n.nombre }}</strong><small>{{ tipoDe(s.n) }}<template v-if="lugarDe(s.n)"> · {{ lugarDe(s.n) }}</template></small></span>
+            <!-- Cuántas estrellas tiene (o cuántos votos / respuestas) -->
+            <span v-if="!s.n.comunidad && !resumen(s.n).vs && resumen(s.n).promedio > 0" class="op-res__nota">{{ resumen(s.n).promedio.toFixed(1) }}<Icono nombre="estrella" :tam="14" relleno /></span>
+            <span v-else-if="s.n.comunidad || resumen(s.n).vs" class="op-res__cuenta">{{ resumen(s.n).total.toLocaleString('en-US') }} {{ s.n.comunidad ? 'resp.' : 'votos' }}</span>
           </button>
         </template>
       </template>
@@ -59,6 +63,9 @@ const lista = computed(() => sugerenciasDe(props.texto))
 .op-res__av img { width: 100%; height: 100%; object-fit: cover; }
 .op-res__nada { margin: 4px 10px 6px; font-size: 14px; color: var(--suave); }
 .op-res__t { flex: 1; min-width: 0; display: grid; }
+.op-res__nota { flex: none; display: inline-flex; align-items: center; gap: 3px; font-size: 14.5px; font-weight: 800; color: var(--tinta); font-variant-numeric: tabular-nums; }
+.op-res__nota svg { color: var(--primario); }
+.op-res__cuenta { flex: none; font-size: 12.5px; color: var(--suave); font-variant-numeric: tabular-nums; }
 .op-res__t strong { font-size: 15.5px; font-weight: 700; color: var(--tinta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .op-res__t small { color: var(--suave); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>

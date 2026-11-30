@@ -9,6 +9,7 @@ import Paginacion from '../components/Paginacion.vue'
 import ConfirmarVoto from '../components/ConfirmarVoto.vue'
 import { negocioPorId, resumen, avisar, abrirCalificar, sinRepetir, esVS, votosDe, votar } from '../store.js'
 import { CIUDAD_TEMA } from '../data/temas.js'
+import { notisPaginaActivas, alternarNotisPagina } from '../lib/notificaciones.js'
 import { categoriaPorId, subcategoria, iconoDe } from '../data/categorias.js'
 
 const props = defineProps({ id: String })
@@ -111,6 +112,7 @@ async function compartir() {
           <div v-if="verMenu" class="menu" role="menu">
             <button role="menuitem" @click="compartir"><Icono nombre="compartir" :tam="17" /> Compartir</button>
             <button v-if="esLugar && !n.verificado" role="menuitem" @click="verMenu = false; avisar('Te contactaremos para verificar tu negocio')"><Icono nombre="verificado" :tam="17" /> Es mi negocio</button>
+            <button role="menuitem" @click="verMenu = false; alternarNotisPagina(n)"><Icono nombre="campana" :tam="17" /> {{ notisPaginaActivas(n.id) ? 'Desactivar notificaciones' : 'Activar notificaciones' }}</button>
             <button role="menuitem" @click="verMenu = false; avisar('Gracias, revisaremos este contenido')"><Icono nombre="escudo" :tam="17" /> Reportar</button>
           </div>
         </div>
@@ -172,14 +174,13 @@ async function compartir() {
       <span class="det__icono"><Icono :nombre="iconoDe(n)" :tam="30" /></span>
       <div class="det__info">
         <h1>{{ n.nombre }}</h1>
-        <p class="det__cat">{{ sub?.nombre || cat.nombre }}</p>
+        <!-- Categoría y lugar (u «Online») en la misma línea -->
+        <p class="det__linea"><span class="det__cat">{{ sub?.nombre || cat.nombre }}</span><span class="det__lugar"><Icono :nombre="n.online ? 'globo' : 'ubicacion'" :tam="15" /> {{ esLugar ? (n.online ? 'Online' : [n.distrito, n.ciudad].filter(Boolean).join(', ') || 'Perú') : ciudadTema.replace(/, Perú$/, '') }}</span></p>
         <p class="det__op">Opiniones · <span>{{ r.total.toLocaleString('es-PE') }}</span>
           <!-- Ordenar: solo el ícono, junto al conteo. Cada toque alterna mayor↔menor -->
           <button v-if="opiniones.length > 1" class="det__orden-ic" :aria-label="`Ordenar: ${ORDENES[orden]}. Tocar para cambiar`" :title="ORDENES[orden]" @click="alternarOrden"><Icono nombre="ordenar" :tam="17" /></button>
         </p>
-        <p v-if="esLugar && n.online" class="det__meta"><Icono nombre="globo" :tam="16" /> Online</p>
-        <p v-else-if="esLugar" class="det__meta"><Icono nombre="ubicacion" :tam="16" /> {{ [n.distrito, n.ciudad, 'Perú'].filter(Boolean).join(', ') }}</p>
-        <p v-else class="det__meta"><Icono :nombre="n.online ? 'globo' : 'ubicacion'" :tam="16" /> {{ ciudadTema }}</p>
+
       </div>
       <div class="det__nota"><Nota :valor="r.promedio" tam="lg" :decimales="1" /></div>
     </header>
@@ -218,7 +219,7 @@ async function compartir() {
 .det__ic.on { color: var(--primario); }
 .menu-wrap { position: relative; }
 .menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; min-width: 200px; background: #fff; border-radius: 12px; box-shadow: var(--sombra-md); border: 1px solid var(--linea); padding: 4px; display: grid; animation: aparecer .15s ease both; }
-.menu button { display: flex; align-items: center; gap: 10px; justify-content: space-between; border: 0; background: none; text-align: left; padding: 10px 12px; border-radius: 8px; font-size: 14.5px; cursor: pointer; color: var(--tinta); }
+.menu button { display: flex; align-items: center; gap: 10px; justify-content: flex-start; border: 0; background: none; text-align: left; padding: 10px 12px; border-radius: 8px; font-size: 14.5px; cursor: pointer; color: var(--tinta); }
 .menu button:hover { background: var(--linea-suave); }
 .menu button.on { color: var(--primario); font-weight: 600; }
 
@@ -228,6 +229,9 @@ async function compartir() {
 .det__info h1 { font-size: clamp(24px, 4vw, 30px); font-weight: 800; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .det__ok { color: var(--exito); }
 .det__cat { font-size: 17px; font-weight: 600; color: var(--primario-700); }
+.det__linea { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.det__lugar { display: inline-flex; align-items: center; gap: 4px; padding-left: 10px; border-left: 1px solid var(--linea); font-size: 15px; color: var(--texto); }
+.det__lugar svg { color: var(--suave); }
 .det__op { display: flex; align-items: center; gap: 4px; font-size: 16px; font-weight: 500; color: var(--texto); }
 .det__orden-ic { display: grid; place-items: center; width: 30px; height: 30px; margin-left: 2px; border: 0; border-radius: 8px; background: none; color: var(--suave); cursor: pointer; }
 .det__orden-ic:hover { background: var(--linea-suave); color: var(--primario-700); }

@@ -58,7 +58,11 @@ export const estado = reactive({
   negocios: guardado?.negocios || iniciales,
   usuario: guardado?.usuario || null,               // { nombre, ciudad, foto }
   siguiendo: guardado?.siguiendo || [],              // ids de negocios
-  meGusta: guardado?.meGusta || [],                  // ids de reseñas marcadas como útiles (⭐)
+  meGusta: guardado?.meGusta || [],                  // ids de reseñas que avalé
+  notis: guardado?.notis || [],                      // notificaciones (simulación hasta tener servidor)
+  notisPaginas: guardado?.notisPaginas || [],        // páginas con notificaciones activadas
+  notisPersonas: guardado?.notisPersonas || [],      // personas (@usuario) con notificaciones activadas
+  notisDemo: guardado?.notisDemo || false,           // ya se cargaron los avisos de ejemplo
   guardados: guardado?.guardados || guardado?.listas || [], // ids de opiniones que guardé (privado; p. ej. recomendaciones para un viaje)
   compartidos: guardado?.compartidos || [],          // ids de opiniones de otras personas que compartí en mi perfil (públicas)
   recientes: guardado?.recientes || [],              // búsquedas recientes

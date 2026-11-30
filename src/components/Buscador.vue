@@ -16,7 +16,7 @@ const abierto = ref(false)
 watch(() => props.inicial, v => (q.value = v))
 const desplegado = computed(() => abierto.value && normalizar(q.value.trim()).length >= 2 && (conArroba(q.value) || sugerenciasDe(q.value).length > 0))
 // «Crear» dentro del buscador cuando lo escrito no existe (no con «@»)
-const puedeCrear = computed(() => normalizar(q.value.trim()).length >= 2 && !conArroba(q.value) && !paginasPorNombre(q.value).some(n => normalizar(n.nombre) === normalizar(q.value.trim())))
+const puedeCrear = computed(() => normalizar(q.value.trim()).length >= 2 && !conArroba(q.value))
 
 function cerrar() { abierto.value = false; document.activeElement?.blur?.() }
 function irAPersona(p) { cerrar(); q.value = ''; router.push(p.yo ? '/perfil' : `/@${p.usuario}`) }

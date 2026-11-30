@@ -8,6 +8,8 @@ import SelectorUbicacion from './components/SelectorUbicacion.vue'
 import InstalarApp from './components/InstalarApp.vue'
 import ModalCalificar from './components/ModalCalificar.vue'
 import InfoOpinea from './components/InfoOpinea.vue'
+import PanelNotificaciones from './components/PanelNotificaciones.vue'
+import { notisSinLeer, sembrarEjemplos } from './lib/notificaciones.js'
 import { estado, pedirUbicacion, aviso, ciudadActual, etiquetaUbicacion, modalCalificar } from './store.js'
 
 const route = useRoute()
@@ -22,6 +24,12 @@ function irConfig() {
 // Pie de página: misión, cómo funciona y términos se abren en un popup
 const verInfo = ref('')
 const verUbicacion = ref(false)
+const verNotis = ref(false)
+// Lupa de la cabecera: lleva al buscador del inicio (que se abre a pantalla completa en el celular)
+function abrirBuscador() {
+  const enfocar = () => window.dispatchEvent(new Event('abrir-buscador'))
+  if (enInicio.value) enfocar(); else router.push('/').then(() => setTimeout(enfocar, 350))
+}
 const enInicio = computed(() => route.name === 'inicio')
 
 // Barra inferior tipo Facebook: se oculta al bajar y reaparece al subir
@@ -50,6 +58,7 @@ const verSelector = ref(false)
 const alAbrirUbicacion = () => (verSelector.value = true)
 
 onMounted(() => {
+  sembrarEjemplos()
   // Primera visita: invitamos a activar la ubicación a los 1,2 s
   if (estado.permisoUbicacion === 'pendiente') setTimeout(() => (verUbicacion.value = true), 1200)
   // Permiso ya dado y ubicación por GPS (no elegida a mano): al abrir se actualiza el distrito por si te moviste
@@ -87,6 +96,11 @@ const nav = [
         <button class="ubic" :title="etiquetaUbicacion ? 'Cambiar ubicación' : 'Elegir ubicación'" @click="verSelector = true">
           <Icono nombre="ubicacion" :tam="17" />
           <span>{{ etiquetaUbicacion || 'Ubicación' }}</span>
+          <Icono nombre="abajo" :tam="14" class="ubic__flecha" />
+        </button>
+        <button class="icono-btn cab__ic solo-movil" aria-label="Buscar" title="Buscar" @click="abrirBuscador"><Icono nombre="buscar" /></button>
+        <button class="icono-btn cab__ic campana" :aria-label="notisSinLeer ? `Notificaciones, ${notisSinLeer} nuevas` : 'Notificaciones'" title="Notificaciones" @click="verNotis = !verNotis">
+          <Icono nombre="campana" /><span v-if="notisSinLeer" class="campana__punto" aria-hidden="true"></span>
         </button>
         <RouterLink to="/perfil" class="icono-btn perfil-btn" aria-label="Mi perfil" title="Mi perfil"><Icono nombre="usuario" /></RouterLink>
       </div>
@@ -118,6 +132,7 @@ const nav = [
 
   <Transition name="velo"><SelectorUbicacion v-if="verSelector" @cerrar="verSelector = false" /></Transition>
 
+  <PanelNotificaciones v-if="verNotis" @cerrar="verNotis = false" />
   <Transition name="velo"><InfoOpinea v-if="verInfo" :tema="verInfo" @cerrar="verInfo = ''" /></Transition>
 
 
@@ -145,6 +160,10 @@ const nav = [
 .ubic { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--linea); background: #fff; font-weight: 700; font-size: 14px; color: var(--tinta); cursor: pointer; max-width: 170px; }
 .ubic svg { color: var(--primario); flex: none; }
 .ubic span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ubic__flecha { flex: none; color: var(--suave) !important; margin-left: -2px; }
+.cab__ic { border: 0 !important; background: none !important; box-shadow: none !important; color: var(--suave) !important; position: relative; }
+.campana__punto { position: absolute; top: 7px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--primario); box-shadow: 0 0 0 2px #fff; }
+@media (max-width: 420px) { .cab__acciones { gap: 2px; } .ubic { max-width: 150px; padding: 0 6px; } }
 .ubic:hover { border-color: var(--primario); }
 /* Entre 860 y 1100 px la cabecera aprieta: la ciudad queda solo como ícono */
 @media (max-width: 1100px) and (min-width: 861px) { .ubic span { display: none; } .ubic { padding: 0 10px; } }

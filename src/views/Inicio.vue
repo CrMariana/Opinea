@@ -41,8 +41,10 @@ function verCategoria(o) {
 }
 // Lo que muestra Tendencias: lo de siempre; al buscar, lo que coincide; con categoría, todo lo de esa categoría
 const listaCompleta = computed(() => {
-  if (catFiltro.value) return deCategoria(catFiltro.value).sort(porOpiniones).map(n => ({ id: n.id, n }))
-  if (buscando.value) return resultados.value.map(n => ({ id: n.id, n }))
+  // Con categoría o búsqueda también hay pestañas: opiniones y consultas no se mezclan
+  const separar = l => l.filter(n => pestana.value === 'consulta' ? n.comunidad : !n.comunidad).map(n => ({ id: n.id, n }))
+  if (catFiltro.value) return separar(deCategoria(catFiltro.value).sort(porOpiniones))
+  if (buscando.value) return separar(resultados.value)
   return pestana.value === 'consulta' ? comunidades.value : mostrar.value
 })
 // Pocos elementos para que la portada no tenga mucho scroll; al buscar, se cargan más al bajar (sin cambiar de página)
@@ -74,7 +76,8 @@ const resultados = computed(() => {
 const desplegado = computed(() => enfocado.value && buscando.value && !catFiltro.value && (buscaArroba.value || sugerenciasDe(consulta.value).length > 0))
 const existeIgual = computed(() => porNombre.value.some(n => normalizar(n.nombre) === normalizar(consulta.value)))
 // Se puede crear: hay texto, no es una persona («@») y no existe una página con ese nombre
-const puedeCrear = computed(() => buscando.value && !buscaArroba.value && !existeIgual.value)
+// (aunque ya exista ese nombre: se puede crear en otra categoría)
+const puedeCrear = computed(() => buscando.value && !buscaArroba.value && !catFiltro.value)
 // Conteo con dos cifras (03 opiniones) para que no se lea pegado a la categoría
 const dosCifras = n => n < 10 ? '0' + n : n.toLocaleString('es-PE')
 
@@ -85,6 +88,10 @@ function opinarNuevo() { if (!buscando.value) return; abrirCalificar('', consult
 // Categoría elegida: el popup abre de una con la categoría puesta; solo falta el nombre
 function opinarEnCategoria(o) { abrirCalificar('', '', false, o.cat.id, o.sub.id); q.value = '' }
 function limpiar() { q.value = '' }
+function enfocarBuscador() { document.querySelector('.op-campo__in')?.focus() }
+window.addEventListener('abrir-buscador', enfocarBuscador)
+onUnmounted(() => window.removeEventListener('abrir-buscador', enfocarBuscador))
+function cerrarBuscador() { q.value = ''; document.activeElement?.blur?.() }
 // Enter (la flecha del teclado): entra a la página si el nombre coincide exacto; si no, abre «Crear».
 function alEnter() {
   const t = normalizar(consulta.value)
@@ -112,7 +119,9 @@ const comunidades = computed(() => {
   const aqui = ciudadActual.value ? todas.filter(n => !n.ciudad || n.online || n.ciudad === ciudadActual.value) : todas
   return aqui.sort((a, b) => resumen(b).total - resumen(a).total).map(n => ({ id: n.id, n }))
 })
-const conPestanas = computed(() => !catFiltro.value && !buscando.value)
+const conPestanas = computed(() => true)
+// Con categoría o búsqueda: si esta pestaña está vacía pero la otra tiene algo, la sección (y sus pestañas) se queda
+const hayEnOtraPestana = computed(() => (catFiltro.value || buscando.value) && (catFiltro.value ? deCategoria(catFiltro.value) : resultados.value).length > 0)
 
 </script>
 
@@ -123,6 +132,8 @@ const conPestanas = computed(() => !catFiltro.value && !buscando.value)
         <img src="/logo.svg" alt="Opinea" class="hero__logo" width="260" height="58" />
         <!-- Opinar directo: se escribe aquí mismo, sin abrir antes otro buscador -->
         <div class="hero__cta op-campo" :class="{ activo: enfocado, creando: puedeCrear }">
+          <!-- En celular, con el buscador abierto: flecha para volver -->
+          <button v-if="enfocado" type="button" class="op-campo__volver" aria-label="Volver" @mousedown.prevent @click="cerrarBuscador"><Icono nombre="izq" :tam="20" /></button>
           <span class="op-campo__ic"><Icono nombre="buscar" :tam="20" /></span>
           <input v-model="q" class="op-campo__in" placeholder="Buscar" aria-label="¿Sobre qué quieres opinar?" enterkeyhint="go"
             @focus="enfocado = true" @blur="enfocado = false" @keydown.enter="alEnter" />
@@ -139,7 +150,7 @@ const conPestanas = computed(() => !catFiltro.value && !buscando.value)
     </section>
 
     <!-- Tendencias: al buscar, muestra lo que coincide; si no hay nada, la sección no aparece -->
-    <section v-if="lista.length && !desplegado" class="seccion tend-sec">
+    <section v-if="(lista.length || hayEnOtraPestana) && !desplegado" class="seccion tend-sec">
       <div class="contenedor">
         <div class="titulo-fila">
           <h2 class="titulo"><Icono nombre="tendencia" :tam="17" /> Tendencias<template v-if="catFiltro || buscando"><span class="titulo__q"> · {{ catFiltro ? catFiltro.nombre : consulta }}</span></template><span v-if="lugarTxt" class="titulo__q"> · {{ lugarTxt }}</span></h2>
@@ -150,7 +161,8 @@ const conPestanas = computed(() => !catFiltro.value && !buscando.value)
           <button role="tab" :aria-selected="pestana === 'opina'" :class="{ on: pestana === 'opina' }" @click="pestana = 'opina'"><Icono nombre="estrella" :tam="17" /> Opina</button>
           <button role="tab" :aria-selected="pestana === 'consulta'" :class="{ on: pestana === 'consulta' }" @click="pestana = 'consulta'"><Icono nombre="chat" :tam="17" /> Consulta</button>
         </div>
-        <ol :key="catFiltro ? 'cat' + catFiltro.key : buscando ? 'res' : 'tend' + pestana" class="tend">
+        <p v-if="!lista.length" class="tend-vacio tend-vacio--tab">Aún no hay {{ pestana === 'consulta' ? 'consultas' : 'opiniones' }}<template v-if="catFiltro || buscando"> de «{{ catFiltro ? catFiltro.nombre : consulta }}»</template>.</p>
+        <ol :key="(catFiltro ? 'cat' + catFiltro.key : buscando ? 'res' : 'tend') + pestana" class="tend">
           <li v-for="(t, k) in lista" :key="t.id" class="tend__item">
             <RouterLink :to="`/negocio/${t.id}`" class="tend__link">
               <span class="tend__n">{{ k + 1 }}</span>
@@ -189,6 +201,7 @@ const conPestanas = computed(() => !catFiltro.value && !buscando.value)
 .hero { min-height: calc(44dvh - 68px); display: grid; align-content: center; padding: 40px 0 8px; text-align: center; }
 /* Tendencias más abajo, con aire respecto al botón */
 .tend-sec { padding-top: 28px; }
+.tend-vacio--tab { margin: 0; border: 0; border-radius: 0; }
 .tend-vacio { margin-top: 12px; padding: 22px 18px; border: 1px dashed var(--linea); border-radius: 14px; color: var(--suave); text-align: center; font-size: 15px; }
 @media (max-width: 640px) { .tend-sec { padding-top: 24px; } }
 .hero__in { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; }
@@ -279,6 +292,15 @@ button.tend__link { width: 100%; border: 0; background: none; font: inherit; tex
 
 .carrusel { grid-auto-columns: minmax(290px, 1fr); }
 
+/* Celular: buscador a pantalla completa mientras se escribe (como una página de búsqueda) */
+.op-campo__volver { display: none; }
+@media (max-width: 640px) {
+  .op-campo.activo { position: fixed !important; z-index: 150; inset: 0 0 auto 0; width: auto; max-width: none; height: calc(60px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 12px 0 6px !important; border: 0; border-bottom: 1px solid var(--linea); border-radius: 0; box-shadow: none !important; animation: none; }
+  .op-campo.activo::before { content: ''; position: fixed; inset: 0; z-index: -1; background: #fff; }
+  .op-campo.activo .op-campo__volver { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: var(--tinta); cursor: pointer; }
+  .op-campo.activo .op-campo__ic { display: none; }
+  .op-campo.activo :deep(.op-res) { position: fixed; top: calc(60px + env(safe-area-inset-top)); left: 0; right: 0; bottom: 0; max-height: none; border: 0; border-radius: 0; box-shadow: none; padding: 8px 10px calc(16px + env(safe-area-inset-bottom)); }
+}
 @media (max-width: 640px) {
   .hero { min-height: calc(40dvh - 60px); padding: 28px 0 4px; }
   .hero__cta { width: 100%; }

@@ -1,6 +1,7 @@
 <script setup>
 // Pinta un texto de opinión convirtiendo cada «@Nombre» etiquetado en un enlace a su página.
-// Junto a la etiqueta se ve la nota actual de esa página (│ ★ 4.5), si tiene estrellas.
+// La etiqueta va en un recuadro con el nombre (sin «@») y, si tiene estrellas, su nota: así se ve que
+// la puso la app y no que el usuario escribió un emoji.
 import { computed } from 'vue'
 import { negocioPorId, resumen } from '../store.js'
 
@@ -28,11 +29,11 @@ const partes = computed(() => {
 })
 </script>
 
-<template><template v-for="(p, k) in partes" :key="k"><template v-if="p.id"><RouterLink :to="`/negocio/${p.id}`" class="mencion" @click.stop>@{{ p.t }}</RouterLink><span v-if="p.nota" class="mencion__nota" :aria-label="`${p.nota} de 5 estrellas`"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.7 6.3.9-4.6 4.4 1.1 6.2L12 17l-5.6 3 1.1-6.2L2.9 9.4l6.3-.9z" /></svg>{{ p.nota }}</span></template><template v-else>{{ p.t }}</template></template></template>
+<template><template v-for="(p, k) in partes" :key="k"><template v-if="p.id"><RouterLink :to="`/negocio/${p.id}`" class="mencion" @click.stop>{{ p.t }}<span v-if="p.nota" class="mencion__nota" :aria-label="`, ${p.nota} de 5 estrellas`"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.7 6.3.9-4.6 4.4 1.1 6.2L12 17l-5.6 3 1.1-6.2L2.9 9.4l6.3-.9z" /></svg>{{ p.nota }}</span></RouterLink></template><template v-else>{{ p.t }}</template></template></template>
 
 <style scoped>
-.mencion { color: var(--primario-700); font-weight: 700; text-decoration: none; }
-.mencion:hover { text-decoration: underline; }
-.mencion__nota { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; padding-left: 7px; border-left: 1px solid var(--linea); font-weight: 700; color: var(--tinta); white-space: nowrap; }
-.mencion__nota svg { width: 1em; height: 1em; fill: var(--estrella); transform: translateY(-1px); }
+.mencion { white-space: nowrap; color: var(--primario-700); font-weight: 600; text-decoration: none; background: var(--primario-50); border: 1px solid var(--primario-100); border-radius: 6px; padding: 0 5px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.mencion:hover { background: var(--primario-100); }
+.mencion__nota { display: inline-flex; align-items: center; gap: 2px; margin-left: 5px; font-weight: 700; color: var(--tinta); white-space: nowrap; font-size: .92em; }
+.mencion__nota svg { width: .95em; height: .95em; fill: var(--primario); transform: translateY(-1px); }
 </style>

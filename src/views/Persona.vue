@@ -4,7 +4,8 @@ import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import Icono from '../components/Icono.vue'
 import TarjetaOpinion from '../components/TarjetaOpinion.vue'
-import { estado, compartidosDe, buscarOpinion, usuarioDe, personaPorUsuario } from '../store.js'
+import { estado, compartidosDe, buscarOpinion, usuarioDe, personaPorUsuario, avisar } from '../store.js'
+import { notisPersonaActivas, alternarNotisPersona } from '../lib/notificaciones.js'
 
 const props = defineProps({ usuario: String })
 const router = useRouter()
@@ -21,6 +22,11 @@ const conNota = computed(() => opiniones.value.filter(x => typeof x.r.estrellas 
 const promedio = computed(() => conNota.value.length ? (conNota.value.reduce((s, x) => s + x.r.estrellas, 0) / conNota.value.length).toFixed(1) : '–')
 const iniciales = computed(() => (nombre.value || '?').split(' ').filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase())
 const tab = ref('opiniones')
+// Avales recibidos (como los «me gusta») en sus opiniones
+const avales = computed(() => opiniones.value.reduce((s, x) => s + (x.r.likes || 0), 0))
+// Menú ⋯: activar notificaciones de esta persona y copiar el enlace de su perfil
+const verMenu = ref(false)
+async function copiarPerfil() { verMenu.value = false; try { await navigator.clipboard.writeText(`${location.origin}/@${u.value}`); avisar('Enlace del perfil copiado') } catch { avisar('No se pudo copiar el enlace') } }
 const compartidos = computed(() => soyYo.value ? [...estado.compartidos].reverse().map(buscarOpinion).filter(Boolean) : compartidosDe(nombre.value))
 function volver() { window.history.length > 1 ? router.back() : router.push('/') }
 </script>
@@ -37,6 +43,13 @@ function volver() { window.history.length > 1 ? router.back() : router.push('/')
     </div>
     <template v-else>
     <section class="cab">
+      <div v-if="!soyYo" class="cab__menu" @focusout="e => !e.currentTarget.contains(e.relatedTarget) && (verMenu = false)">
+        <button class="cab__puntos" aria-label="Más opciones" :aria-expanded="verMenu" @click="verMenu = !verMenu"><Icono nombre="puntos" :tam="20" /></button>
+        <div v-if="verMenu" class="cab__lista" role="menu">
+          <button role="menuitem" @click="verMenu = false; alternarNotisPersona(u, nombre)"><Icono nombre="campana" :tam="17" /> {{ notisPersonaActivas(u) ? 'Desactivar notificaciones' : 'Activar notificaciones' }}</button>
+          <button role="menuitem" @click="copiarPerfil"><Icono nombre="enlace" :tam="17" /> Copiar enlace del perfil</button>
+        </div>
+      </div>
       <span class="av"><img v-if="soyYo && estado.usuario.foto" :src="estado.usuario.foto" alt="" /><template v-else>{{ iniciales }}</template></span>
       <div class="quien">
         <h1 :title="nombre">{{ nombre }}</h1>
@@ -46,6 +59,8 @@ function volver() { window.history.length > 1 ? router.back() : router.push('/')
           <div class="cifra"><span class="cifra__v"><Icono nombre="chat" :tam="22" /> {{ opiniones.length }}</span><small>Opiniones</small></div>
           <span class="cifra__sep"></span>
           <div class="cifra"><span class="cifra__v"><Icono nombre="estrella" :tam="22" :relleno="true" /> {{ promedio }}</span><small>Promedio</small></div>
+          <span class="cifra__sep"></span>
+          <div class="cifra"><span class="cifra__v"><Icono nombre="verificado" :tam="22" /> {{ avales }}</span><small>Avales</small></div>
         </div>
       </div>
     </section>
@@ -73,7 +88,13 @@ function volver() { window.history.length > 1 ? router.back() : router.push('/')
 <style scoped>
 .persona { max-width: 720px; padding-top: 12px; padding-bottom: 40px; }
 .volver { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; font-size: 17px; font-weight: 600; color: var(--tinta); cursor: pointer; padding: 6px 4px 6px 0; margin-bottom: 14px; }
-.cab { display: flex; align-items: center; gap: 20px; margin-bottom: 22px; }
+.cab { position: relative; display: flex; align-items: center; gap: 20px; margin-bottom: 22px; }
+.cab__menu { position: absolute; top: 0; right: 0; z-index: 15; }
+.cab__puntos { width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--linea-suave); color: var(--suave); display: grid; place-items: center; cursor: pointer; }
+.cab__lista { position: absolute; right: 0; top: calc(100% + 6px); min-width: 240px; display: grid; padding: 6px; background: #fff; border: 1px solid var(--linea); border-radius: 12px; box-shadow: var(--sombra-md); }
+.cab__lista button { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 0; border-radius: 8px; background: none; font: inherit; font-size: 14.5px; color: var(--tinta); text-align: left; cursor: pointer; }
+.cab__lista button:hover { background: var(--primario-50); }
+.cab__lista svg { color: var(--suave); }
 .av { width: 96px; height: 96px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 30px; font-weight: 800; color: #fff; background: var(--degradado); }
 .quien { flex: 1; min-width: 0; }
 .av { overflow: hidden; }
@@ -90,6 +111,8 @@ function volver() { window.history.length > 1 ? router.back() : router.push('/')
 .cifra__v svg { color: var(--primario); }
 .cifra small { font-size: 13.5px; color: var(--suave); }
 .cifra__sep { width: 1px; align-self: stretch; background: var(--linea); }
+/* Celular: tres cifras (opiniones, promedio y avales) sin salirse de la pantalla */
+@media (max-width: 480px) { .cifras { gap: 12px; } .cifra__v { font-size: 19px; gap: 5px; } .cifra__v svg { width: 19px; height: 19px; } .cifra small { font-size: 12px; } }
 .tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--linea); margin-bottom: 16px; }
 .tab { position: relative; height: 46px; border: 0; background: none; font: inherit; font-size: 15.5px; font-weight: 600; color: var(--suave); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .tab.on { color: var(--primario-700); }

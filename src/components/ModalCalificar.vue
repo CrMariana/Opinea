@@ -6,6 +6,7 @@ import { useRouter } from 'vue-router'
 import Icono from './Icono.vue'
 import TarjetaPublicada from './TarjetaPublicada.vue'
 import CompartirPerfil from './CompartirPerfil.vue'
+import { simularReacciones } from '../lib/notificaciones.js'
 import ListaMenciones from './ListaMenciones.vue'
 import RecortarFoto from './RecortarFoto.vue'
 import ConfirmarVoto from './ConfirmarVoto.vue'
@@ -85,14 +86,17 @@ const yaExisten = computed(() => {
   return estado.negocios.filter(n => n.id !== negocio.value.id && normalizar(n.nombre).includes(t))
     .sort((a, b) => resumen(b).total - resumen(a).total).slice(0, 3)
 })
-// Algo que ya existe con exactamente ese nombre: se usa esa página (no se duplica ni se le cambia el ícono)
-const yaCreado = nombre => estado.negocios.find(n => n.id !== recienCreado.value && n.nombre && normalizar(n.nombre) === normalizar(nombre.trim()))
+// Algo que ya existe con ese nombre Y en la misma categoría: se usa esa página (no se duplica).
+// El mismo nombre en otra categoría sí se puede crear (p. ej. «Zetup» mascota y «Zetup» academia)
+const yaCreado = (nombre, categoria, sub) => estado.negocios.find(n => n.id !== recienCreado.value && n.nombre && normalizar(n.nombre) === normalizar(nombre.trim())
+  && (!categoria || (n.categoria === categoria && (!sub || n.sub === sub))))
 function crear() {
-  const igual = yaCreado(consulta.value)
-  if (igual) { negocio.value = igual; q.value = ''; return }
   const a = analizar(consulta.value)
   const cat = preCat || a.categoria || categoriaPorId.vida
   const sub = preCat ? (preSub?.id || cat.subcategorias[0].id) : (a.sub?.id || cat.subcategorias[0].id)
+  // Solo si la categoría ya se conoce (vino elegida) y coincide, se abre la página existente
+  const igual = preCat && yaCreado(consulta.value, cat.id, sub)
+  if (igual) { negocio.value = igual; q.value = ''; return }
   negocio.value = crearNegocio({
     nombre: consulta.value, categoria: cat.id, sub,
     // Solo se completa sola si dio permiso de ubicación (o si el nombre trae la ciudad); si no, «Buscar ubicación»
@@ -263,7 +267,7 @@ function publicar() {
   if (!puedePublicar.value) return
   if (borrador.value) negocio.value.nombre = negocio.value.nombre.trim()
   // Escribió el nombre de algo que ya existe: la opinión va a esa página, sin crear un duplicado
-  const igual = borrador.value && yaCreado(negocio.value.nombre)
+  const igual = borrador.value && yaCreado(negocio.value.nombre, negocio.value.categoria, negocio.value.sub)
   if (igual) { quitarCreado(recienCreado.value); recienCreado.value = null; borrador.value = false; negocio.value = igual }
   // Debate nuevo: se guardan sus dos opciones (o se quitan si no es VS)
   if (puedeEditar.value) { if (esDebateVS.value) negocio.value.opciones = [...opcionesVS.value]; else delete negocio.value.opciones }
@@ -278,7 +282,7 @@ function publicar() {
   })
   // Comentario en una comunidad: se publica y se vuelve a la conversación (sin tarjeta para compartir)
   if (r && esComunidad.value) { avisar('Respuesta publicada'); const id = negocio.value.id; cerrarCalificar(); router.push(`/negocio/${id}`); return }
-  if (r) { avisar('¡Gracias! Tu opinión ayuda a otros'); publicado.value = { r, n: negocio.value } }
+  if (r) { avisar('¡Gracias! Tu opinión ayuda a otros'); publicado.value = { r, n: negocio.value }; simularReacciones(negocio.value.id, r) }
 }
 // Primera opinión: después de la tarjeta se invita a compartir el perfil (el único momento en que sale ese popup)
 const invitarPerfil = ref(false)
