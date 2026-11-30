@@ -5,7 +5,7 @@
 // Al elegir, la sección de Tendencias muestra lo más opinado en ese lugar.
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import Icono from './Icono.vue'
-import { PAISES } from '../data/ubicaciones.js'
+import { PAISES, etiquetaUbicacion } from '../data/ubicaciones.js'
 import { elegirUbicacion, avisar } from '../store.js'
 
 const emit = defineEmits(['cerrar'])
@@ -52,8 +52,8 @@ function elegirDepto(d) {
 }
 function elegirProv(pr) { prov.value = pr; q.value = ''; paso.value = 'distrito' }
 const todoDepto = d => confirmar({ ciudad: d.ciudad, departamento: d.nombre, etiqueta: d.nombre })
-const todaProv = (d, pr) => confirmar({ ciudad: d.ciudad, departamento: d.nombre, provincia: pr.nombre, etiqueta: `${pr.nombre}, ${d.nombre}` })
-const elegirDistrito = (d, pr, di) => confirmar({ ciudad: d.ciudad, departamento: d.nombre, provincia: pr.nombre, distrito: di, etiqueta: `${di}, ${d.nombre}` })
+const todaProv = (d, pr) => confirmar({ ciudad: d.ciudad, departamento: d.nombre, provincia: pr.nombre, etiqueta: d.provincias.length > 1 ? etiquetaUbicacion({ departamento: d.nombre, provincia: pr.nombre }) : d.nombre })
+const elegirDistrito = (d, pr, di) => confirmar({ ciudad: d.ciudad, departamento: d.nombre, provincia: pr.nombre, distrito: di, etiqueta: etiquetaUbicacion({ departamento: d.nombre, provincia: d.provincias.length > 1 ? pr.nombre : '', distrito: di }) })
 function confirmar(opciones) {
   elegirUbicacion(opciones)
   avisar(`Mostrando lo más opinado en ${opciones.etiqueta}`)
@@ -135,6 +135,9 @@ onUnmounted(() => { window.removeEventListener('keydown', alTeclear); document.d
 .sel { max-width: 440px; display: grid; gap: 12px; grid-template-rows: auto auto 1fr; max-height: min(80dvh, 620px); }
 .sel__busca { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; border: 1px solid var(--linea); border-radius: 12px; color: var(--suave); }
 .sel__busca input { flex: 1; min-width: 0; border: 0; outline: 0; font: inherit; font-size: 15px; color: var(--tinta); background: transparent; }
+/* Un solo borde al enfocar: el del contenedor (sin el recuadro propio del campo) */
+.sel__busca:focus-within { border-color: var(--primario); }
+.sel__busca input:focus, .sel__busca input:focus-visible { outline: 0 !important; box-shadow: none !important; border: 0 !important; border-radius: 0; }
 .sel__op span { min-width: 0; }
 .sel__op small { display: block; color: var(--suave); font-size: 12.5px; font-weight: 500; }
 .sel__vacio { color: var(--suave); text-align: center; padding: 14px 0; }

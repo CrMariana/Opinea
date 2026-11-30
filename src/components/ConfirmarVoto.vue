@@ -1,19 +1,29 @@
 <script setup>
-// Filtro para votar (más confiable que un toque):
-// 1) marcar «No soy un robot»; 2) arrastrar con el dedo la pieza del rompecabezas hasta encajarla en su hueco.
+// Filtro para votar, en dos fases (QA-05: que solo voten personas realmente interesadas):
+// Fase 1: confirmar la elección («No soy un robot» + «Entiendo que mi voto no se puede cambiar»); el botón
+//         «Continuar» se habilita tras unos segundos de lectura (evita el voto impulsivo).
+// Fase 2: encajar DOS piezas de rompecabezas seguidas, arrastrando con el dedo.
 // El hueco cambia de lugar en cada intento y se revisa que el arrastre sea humano (no instantáneo ni a velocidad
 // constante). Si falla 3 veces seguidas, espera unos segundos antes de volver a intentar.
 import { ref, computed, onUnmounted } from 'vue'
 import Icono from './Icono.vue'
 
-const props = defineProps({ texto: { type: String, default: 'Desliza para encajar la pieza' } })
+const props = defineProps({ texto: { type: String, default: 'Desliza para encajar la pieza' }, opcion: { type: String, default: '' } })
 const emit = defineEmits(['listo'])
 
 const uid = 'pz' + Math.random().toString(36).slice(2, 8)
 const W = 300, H = 130, S = 42            // escena (unidades del SVG) y tamaño de la pieza
 const X0 = 8                              // la pieza empieza a la izquierda
 const XMAX = W - S - 14                   // recorrido máximo
-const TOLERANCIA = 5
+const TOLERANCIA = 4
+const RONDAS = 2                          // piezas que hay que encajar seguidas
+
+// Fase 1: confirmar la elección
+const fase = ref(1)
+const entiendo = ref(false)
+const leyendo = ref(true)                 // unos segundos antes de poder continuar
+const tLectura = setTimeout(() => (leyendo.value = false), 2500)
+const ronda = ref(1)
 
 const marcado = ref(false)
 const listo = ref(false)
@@ -80,6 +90,8 @@ let reloj = null
 function revisar(humano) {
   if (Math.abs(dx.value) <= TOLERANCIA && humano) {
     pos.value = (hueco.value.x - X0) / (XMAX - X0)
+    // Aún falta otra pieza: nueva escena y otra vez
+    if (ronda.value < RONDAS) { ronda.value++; aviso.value = ''; fallos.value = 0; setTimeout(nuevo, 500); return }
     listo.value = true; aviso.value = ''
     emit('listo')
     return
@@ -95,7 +107,7 @@ function revisar(humano) {
     aviso.value = 'Demasiados intentos.'
   }
 }
-onUnmounted(() => clearInterval(reloj))
+onUnmounted(() => { clearInterval(reloj); clearTimeout(tLectura) })
 
 // Teclado (accesibilidad): flechas mueven la pieza; Enter la suelta. Se exige ir paso a paso
 let teclas = 0, tTecla = 0
@@ -118,11 +130,26 @@ const estiloBola = computed(() => ({ transform: `translateX(calc(${pos.value} * 
 
 <template>
   <div class="cv">
-    <label class="cv__check" :class="{ on: marcado }">
-      <input v-model="marcado" type="checkbox" class="cv__sr" :disabled="listo" />
-      <span class="cv__caja" aria-hidden="true"><Icono nombre="check" :tam="14" :grosor="3" /></span>
-      <span>No soy un robot <small>· voto una sola vez</small></span>
-    </label>
+    <!-- Fase 1 de 2: confirmar la elección -->
+    <template v-if="fase === 1">
+      <p class="cv__paso">Paso 1 de 2 · Confirma tu voto</p>
+      <p v-if="opcion" class="cv__elige">Vas a votar por <b>{{ opcion }}</b>. El voto es único y secreto: no se puede cambiar.</p>
+      <label class="cv__check" :class="{ on: marcado }">
+        <input v-model="marcado" type="checkbox" class="cv__sr" />
+        <span class="cv__caja" aria-hidden="true"><Icono nombre="check" :tam="14" :grosor="3" /></span>
+        <span>No soy un robot</span>
+      </label>
+      <label class="cv__check" :class="{ on: entiendo }">
+        <input v-model="entiendo" type="checkbox" class="cv__sr" />
+        <span class="cv__caja" aria-hidden="true"><Icono nombre="check" :tam="14" :grosor="3" /></span>
+        <span>Entiendo que mi voto no se puede cambiar</span>
+      </label>
+      <button type="button" class="btn btn-primario btn-bloque cv__seguir" :disabled="!marcado || !entiendo || leyendo" @click="fase = 2">{{ leyendo && marcado && entiendo ? 'Lee con calma…' : 'Continuar' }}</button>
+    </template>
+
+    <!-- Fase 2 de 2: encajar dos piezas seguidas -->
+    <template v-else>
+    <p class="cv__paso">Paso 2 de 2 · Encaja la pieza {{ ronda }} de {{ RONDAS }}</p>
 
     <!-- Rompecabezas: el hueco cambia en cada intento -->
     <div class="cv__escena" :class="{ off: !marcado, sacude, listo }">
@@ -161,11 +188,16 @@ const estiloBola = computed(() => ({ transform: `translateX(calc(${pos.value} * 
       </button>
     </div>
     <p v-if="aviso" class="cv__aviso" role="alert">{{ aviso }}</p>
+    </template>
   </div>
 </template>
 
 <style scoped>
 .cv { display: grid; gap: 10px; }
+.cv__paso { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--primario-700); }
+.cv__elige { margin: 0; font-size: 14.5px; color: var(--texto); line-height: 1.45; }
+.cv__elige b { color: var(--tinta); }
+.cv__seguir { margin-top: 4px; }
 .cv__sr { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
 .cv__check { display: inline-flex; align-items: center; gap: 10px; justify-self: start; font-size: 14.5px; font-weight: 600; color: var(--tinta); cursor: pointer; user-select: none; }
 .cv__check small { font-weight: 500; color: var(--suave); }

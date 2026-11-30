@@ -159,7 +159,8 @@ export function votosDe(n) {
   const p0 = total ? Math.round(votos[0] * 100 / total) : 0
   return { votos, total, pct: total ? [p0, 100 - p0] : [0, 0], mio, opiniones: (n.opinionesBase || 0) + n.resenas.length }
 }
-export function votar(n, i) { estado.votos[n.id] = i }
+// El voto es único: una vez que votas en un debate, no se puede cambiar
+export function votar(n, i) { const v = estado.votos[n.id]; if (v === 0 || v === 1) return; estado.votos[n.id] = i }
 
 export function resumen(n) {
   const resenas = (n.resenas || []).filter(conEstrellas)
@@ -271,6 +272,8 @@ export const departamentoActual = computed(() => {
 })
 // Provincia elegida (p. ej. «Ilo»); vacía si eligió todo el departamento
 export const provinciaActual = computed(() => estado.ubicacion?.provincia || '')
+// Zona que se muestra junto al logo: distrito, provincia o departamento elegido (o la ciudad del GPS)
+export const zonaActual = computed(() => estado.ubicacion?.distrito || estado.ubicacion?.provincia || departamentoActual.value?.nombre || ciudadActual.value || '')
 // Distrito elegido en el selector (p. ej. «Miraflores»); vacío si eligió todo el departamento
 export const distritoActual = computed(() => estado.ubicacion?.distrito || '')
 // Sin repetir: distrito y departamento con el mismo nombre («Moquegua, Moquegua») se muestran una vez

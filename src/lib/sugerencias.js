@@ -65,17 +65,17 @@ function ubicDe(n) {
   return r
 }
 const hayLugares = l => l.some(n => n.tipo === 'lugar' && !n.online)
-export function segunUbicacion(lista) {
+export function segunUbicacion(lista, estricto = false) {
   if (!ciudadActual.value) return lista
   const dep = departamentoActual.value
   // Departamento: misma ciudad (Lima incluye el Callao) o un lugar que está dentro del departamento
   const enDep = lista.filter(n => libre(n) || n.ciudad === ciudadActual.value || (dep && !n.comunidad && ubicDe(n)?.dep === dep.nombre))
   const prov = provinciaActual.value
   const enProv = prov ? enDep.filter(n => libre(n) || n.comunidad || ubicDe(n)?.prov === prov) : enDep
-  const conProv = hayLugares(enProv) ? enProv : enDep
+  const conProv = estricto || hayLugares(enProv) ? enProv : enDep
   if (!distritoActual.value) return conProv
   const enDist = enProv.filter(n => libre(n) || n.comunidad || mismoDistrito(n.distrito, distritoActual.value))
-  return hayLugares(enDist) ? enDist : conProv
+  return estricto || hayLugares(enDist) ? enDist : conProv
 }
 // Lo de una categoría: su opción concreta; si es la genérica (p. ej. «Restaurante»), toda la categoría
 export const deCategoria = o => segunUbicacion(estado.negocios).filter(n => n.categoria === o.cat.id && (n.sub === o.sub.id || o.sub.id === o.cat.subcategorias.find(x => /varios|general/.test(x.id))?.id || o.cat.subcategorias.length === 1))
@@ -85,7 +85,8 @@ export function sugerenciasDe(texto) {
   const t = normalizar(texto.trim())
   if (t.length < 2) return []
   const cats = categoriasPorTexto(texto).map(o => ({ key: 'c' + o.key, cat: o, peso: deCategoria(o).reduce((s, n) => s + resumen(n).total, 0), nombre: o.nombre }))
-  const pags = segunUbicacion(paginasPorNombre(texto)).slice(0, 8).map(n => ({ key: n.id, n, peso: resumen(n).total, nombre: n.nombre }))
+  // Al buscar, el filtro de ubicación es estricto (en el distrito Ilo no salen lugares de El Algarrobal)
+  const pags = segunUbicacion(paginasPorNombre(texto), true).slice(0, 8).map(n => ({ key: n.id, n, peso: resumen(n).total, nombre: n.nombre }))
   const empieza = x => normalizar(x.nombre).startsWith(t)
   return [...cats, ...pags].sort((a, b) => empieza(b) - empieza(a) || b.peso - a.peso).slice(0, 10)
 }

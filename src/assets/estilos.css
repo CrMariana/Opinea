@@ -121,7 +121,9 @@ p { margin: 0; line-height: 1.55; }
 .campo label { font-size: 14px; font-weight: 600; color: var(--tinta); }
 .input { width: 100%; height: 44px; padding: 0 12px; border-radius: var(--radio-control); border: 1px solid var(--linea); background: #fff; transition: border-color .15s ease, box-shadow .15s ease; }
 .input:hover { border-color: #d3d3df; }
-.input:focus { outline: 0; border-color: var(--primario); box-shadow: var(--anillo); }
+/* Al enfocar: solo el borde morado, sin brillo alrededor */
+.input:focus { outline: 0; border-color: var(--primario); box-shadow: none; }
+input:focus-visible, textarea:focus-visible, select:focus-visible { box-shadow: none; }
 textarea.input { height: auto; padding: 10px 12px; min-height: 120px; resize: vertical; }
 select.input { cursor: pointer; }
 

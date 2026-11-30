@@ -10,7 +10,7 @@ import ModalCalificar from './components/ModalCalificar.vue'
 import InfoOpinea from './components/InfoOpinea.vue'
 import PanelNotificaciones from './components/PanelNotificaciones.vue'
 import { notisSinLeer, sembrarEjemplos } from './lib/notificaciones.js'
-import { estado, pedirUbicacion, aviso, ciudadActual, etiquetaUbicacion, modalCalificar } from './store.js'
+import { estado, pedirUbicacion, aviso, ciudadActual, etiquetaUbicacion, modalCalificar, zonaActual } from './store.js'
 
 const route = useRoute()
 const router = useRouter()
@@ -87,6 +87,7 @@ const nav = [
       <Transition name="logo-cab">
         <RouterLink v-if="!enInicio || logoGrandeOculto" to="/" class="logo logo--movil" aria-label="Opinea, inicio" @click="alTocarLogo">
           <img src="/logo.svg" alt="Opinea" class="logo__img logo__icono" width="124" height="28" />
+          <span v-if="zonaActual" class="logo__zona">{{ zonaActual }}</span>
         </RouterLink>
       </Transition>
 
@@ -145,6 +146,9 @@ const nav = [
 .cab__fila { height: 68px; display: flex; align-items: center; gap: 20px; }
 .logo { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 21px; color: var(--tinta); letter-spacing: -.02em; flex: none; }
 .logo__img { height: 28px; width: auto; }
+/* La zona junto al logo: «Opinea Lima» */
+.logo { gap: 6px !important; min-width: 0; }
+.logo__zona { font-size: 19px; font-weight: 700; color: var(--primario); letter-spacing: -.01em; line-height: 1; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transform: translateY(1px); }
 .logo__icono { height: 22px; width: auto; }
 /* Inicio: el logo de la cabecera entra con un fundido suave al bajar */
 .logo-cab-enter-active, .logo-cab-leave-active { transition: opacity .2s ease, transform .2s ease; }

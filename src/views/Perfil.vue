@@ -83,7 +83,8 @@ const errorUsuario = computed(() => {
 const nacimiento = ref(estado.usuario?.nacimiento || '')
 const bio = ref(estado.usuario?.bio || '')
 const foto = ref(estado.usuario?.foto || '')
-const mias = computed(() => misResenas())
+// Las respuestas a consultas no se muestran en el perfil (ni cuentan como opiniones)
+const mias = computed(() => misResenas().filter(x => !x.negocio.comunidad))
 // Avales recibidos (como los «me gusta») en mis opiniones
 const avales = computed(() => mias.value.reduce((t, x) => t + (x.resena.likes || 0), 0))
 const publicas = computed(() => mias.value.filter(x => x.resena.enPerfil !== false))
@@ -321,15 +322,24 @@ const bonito = t => {
         <!-- Publicaciones compactas: todas miden lo mismo. El cuadro de la imagen ocupa todo el alto de la tarjeta;
              nombre en 1 línea, texto en 2 y, si no cabe, «Ver más» -->
         <article v-for="{ resena: o, negocio: n } in lista" :key="o.id" class="pub" :class="{ oculta: o.enPerfil === false, abierta: expandidos[o.id] }" @click="irA($event, n, o)">
-          <span class="pub__mini" :class="{ 'pub__mini--foto': fotoDe(o) }" :role="fotoDe(o) ? 'button' : null" :tabindex="fotoDe(o) ? 0 : null" :aria-label="fotoDe(o) ? 'Ver fotos' : null" @click="abrirFotos($event, o)" @keydown.enter="abrirFotos($event, o)" :style="fotoDe(o) ? null : { background: (categoriaPorId[n.categoria]?.color || '#6114f0') + '14', color: categoriaPorId[n.categoria]?.color || 'var(--primario)' }">
+          <span class="pub__mini" :class="{ 'pub__mini--foto': fotoDe(o) }" :role="fotoDe(o) ? 'button' : null" :tabindex="fotoDe(o) ? 0 : null" :aria-label="fotoDe(o) ? 'Ver fotos' : null" @click="abrirFotos($event, o)" @keydown.enter="abrirFotos($event, o)">
             <Carrusel v-if="fotoDe(o)" :fotos="o.fotos?.length ? o.fotos : [fotoDe(o)]" />
-            <Icono v-else :nombre="iconoDe(n)" :tam="30" />
+            <Icono v-else :nombre="iconoDe(n)" :tam="18" :grosor="1.8" />
           </span>
           <div class="pub__cuerpo">
             <div class="pub__cab">
               <RouterLink :to="`/negocio/${n.id}`" class="pub__nombre">{{ n.nombre }}</RouterLink>
-              <span v-if="(o.opcion === 0 || o.opcion === 1) && n.opciones" class="pub__nota pub__voto">Por {{ n.opciones[o.opcion] }}</span>
-              <span v-else class="pub__nota">{{ Number(o.estrellas).toFixed(1) }} <Icono nombre="estrella" :tam="15" :relleno="true" /></span>
+              <!-- En los debates el voto es secreto: no se muestra por quién votó -->
+              <span v-if="typeof o.estrellas === 'number' && o.estrellas > 0" class="pub__nota">{{ Number(o.estrellas).toFixed(1) }} <Icono nombre="estrella" :tam="15" :relleno="true" /></span>
+              <!-- Opciones: ⋮ vertical arriba, junto a la nota (como el botón del perfil) -->
+              <div class="pub__menu-wrap">
+                <button class="pub__puntos" aria-label="Opciones de mi publicación" :aria-expanded="menuId === o.id" @click="menuId = menuId === o.id ? null : o.id"><Icono nombre="puntosV" :tam="18" :grosor="3" /></button>
+                <div v-if="menuId === o.id" class="pub__menu">
+                  <button @click="menuId = null; copiarOpinion(n, o)"><Icono nombre="enlace" :tam="16" /> Compartir enlace</button>
+                  <button @click="accion(alternarEnPerfil, o)"><Icono :nombre="o.enPerfil === false ? 'ojo' : 'ojoOff'" :tam="16" /> {{ o.enPerfil === false ? 'Mostrar en mi perfil' : 'Ocultar de mi perfil' }}</button>
+                  <button @click="accion(alternarComentarios, o)"><Icono nombre="chat" :tam="16" /> {{ o.comentariosCerrados ? 'Abrir comentarios' : 'Cerrar comentarios' }}</button>
+                </div>
+              </div>
             </div>
             <p class="pub__meta"><b>{{ tipoDe(n) }}</b><template v-if="dondeDe(o, n)"> · <span class="pub__lugar"><Icono :nombre="n.online || o.online ? 'globo' : 'ubicacion'" :tam="13" /> {{ dondeDe(o, n) }}</span></template></p>
             <!-- La ubicación siempre ocupa su línea (vacía si no hay) para que todas las tarjetas midan igual -->
@@ -342,14 +352,6 @@ const bonito = t => {
               <span class="pub__dato" title="Comentarios"><Icono nombre="chat" :tam="18" /> {{ (o.comentarios || []).length }}</span>
               <!-- Enlace: copia directo el enlace a la opinión; «Compartir» (redes) va en el menú «…» -->
               <button class="pub__btn" aria-label="Compartir" title="Compartir" @click="compartirOpinion(n, o)"><Icono nombre="reenviar" :tam="19" /></button>
-              <div class="pub__menu-wrap">
-                <button class="pub__puntos" aria-label="Opciones de mi publicación" @click="menuId = menuId === o.id ? null : o.id"><Icono nombre="puntos" :tam="18" /></button>
-                <div v-if="menuId === o.id" class="pub__menu">
-                  <button @click="menuId = null; compartiendo = { o, n }">Compartir</button>
-                  <button @click="accion(alternarEnPerfil, o)">{{ o.enPerfil === false ? 'Mostrar en mi perfil' : 'Ocultar de mi perfil' }}</button>
-                  <button @click="accion(alternarComentarios, o)">{{ o.comentariosCerrados ? 'Abrir comentarios' : 'Cerrar comentarios' }}</button>
-                </div>
-              </div>
             </div>
           </div>
         </article>
@@ -520,12 +522,15 @@ const bonito = t => {
 .pub:hover { background: var(--fondo); }
 
 .pub.oculta { opacity: .65; }
-.pub__mini { width: 88px; align-self: stretch; flex: none; border-radius: 14px; overflow: hidden; display: grid; place-items: center; }
+/* El cuadro de la imagen (tamaño de siempre) termina antes de la fila de íconos */
+.pub__mini { width: 88px; height: 118px; align-self: flex-start; flex: none; border-radius: 14px; overflow: hidden; display: grid; place-items: center; }
 .pub__mini img { width: 100%; height: 100%; object-fit: cover; }
-.pub__mini > * { width: 100%; height: 100%; }
+.pub__mini > :not(svg) { width: 100%; height: 100%; }
 /* Miniatura vertical 3:4 (con foto o con ícono): todas las tarjetas tienen la misma estructura */
-@media (max-width: 420px) { .pub__mini { width: 76px; } .pub { gap: 12px; padding: 14px; } }
+@media (max-width: 420px) { .pub__mini { width: 72px; height: 96px; } .pub { gap: 12px; padding: 14px; } }
 .pub__mini--foto { cursor: zoom-in; }
+/* Sin foto: ícono pequeño en gris sobre fondo gris, neutro para no llamar la atención */
+.pub__mini:not(.pub__mini--foto) { width: 40px; height: 40px; border-radius: 50%; background: #f1f1f4; color: #8f8fa0; }
 .pub__donde { display: flex; align-items: center; gap: 4px; margin-top: -2px; color: var(--suave); font-size: 13px; min-width: 0; }
 .pub__donde svg { flex: none; }
 .pub__donde span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -536,7 +541,6 @@ const bonito = t => {
 .pub__dato { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
 .pub__btn { border: 0; background: none; color: var(--suave); padding: 4px; border-radius: 8px; display: grid; cursor: pointer; }
 .pub__btn:hover { background: var(--linea-suave); color: var(--tinta); }
-.pub__acc .pub__menu-wrap { margin-left: auto; }
 .pub__cuerpo { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 4px; }
 /* Todas las tarjetas miden lo mismo (salvo la que se abre con «Ver más») */
 .pub:not(.abierta) { height: 214px; }
@@ -558,13 +562,12 @@ const bonito = t => {
 .pub__texto.corto { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .pub__mas { justify-self: start; display: inline-flex; align-items: center; gap: 3px; border: 0; background: none; padding: 0; color: var(--suave); font-weight: 500; font-size: 13px; cursor: pointer; }
 /* Abierta con «Ver más»: el cuadro de la imagen mantiene su tamaño (no se estira) */
-.pub.abierta .pub__mini { align-self: flex-start; height: 182px; }
-@media (max-width: 420px) { .pub.abierta .pub__mini { height: 186px; } }
 .pub__oculta { color: var(--suave); font-weight: 600; }
-.pub__menu-wrap { position: relative; flex: none; }
+.pub__menu-wrap { position: relative; flex: none; margin: -4px -8px 0 -2px; }
 .pub__puntos { border: 0; background: none; color: var(--tenue); padding: 4px; border-radius: 8px; cursor: pointer; display: grid; }
 .pub__puntos:hover { background: var(--linea-suave); }
 .pub__menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; min-width: 220px; display: grid; padding: 6px; background: #fff; border: 1px solid var(--linea); border-radius: 12px; box-shadow: var(--sombra-md); }
-.pub__menu button { text-align: left; border: 0; background: none; padding: 10px 12px; border-radius: 8px; font-size: 14.5px; color: var(--tinta); cursor: pointer; }
+.pub__menu button { display: flex; align-items: center; gap: 10px; text-align: left; border: 0; background: none; padding: 10px 12px; border-radius: 8px; font-size: 14.5px; color: var(--tinta); cursor: pointer; }
+.pub__menu svg { color: var(--suave); flex: none; }
 .pub__menu button:hover { background: var(--primario-50); }
 </style>

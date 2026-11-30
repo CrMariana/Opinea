@@ -12,7 +12,7 @@ import ListaMenciones from './ListaMenciones.vue'
 import { usarMenciones } from '../lib/menciones.js'
 import CompartirOpinion from './CompartirOpinion.vue'
 import { conPunto, textoReal } from '../lib/texto.js'
-import { estado, sinRepetir, usuarioDe, alternarMeGusta, alternarGuardado, comentar, avisar, alternarEnPerfil, alternarComentarios, CORTE_VER_MAS, CORTE_POPUP } from '../store.js'
+import { estado, sinRepetir, usuarioDe, alternarMeGusta, alternarGuardado, comentar, avisar, alternarEnPerfil, alternarComentarios, alternarCompartido, CORTE_VER_MAS, CORTE_POPUP } from '../store.js'
 
 // compacta: en el carrusel todas las tarjetas miden lo mismo (4 líneas); lo demás se abre con «Ver más»
 const props = defineProps({ opinion: { type: Object, required: true }, sobre: { type: Object, default: null }, compacta: Boolean })
@@ -64,6 +64,9 @@ const resumido = computed(() => {
 })
 // Foto: se ve con «Ver foto» en un popup, no ocupa espacio en el feed (pedido del CEO)
 const verFoto = ref(false)
+// Opinión dentro de un debate (votación): barra de acciones sin «⋯» (enlace y guardar)
+const enDebate = computed(() => Array.isArray(negocio.value?.opciones) && negocio.value.opciones.length === 2)
+const fotoInicio = ref(0)
 // Fotos de la opinión (las antiguas solo tenían una)
 const listaFotos = computed(() => o.value.fotos?.length ? o.value.fotos : (o.value.foto ? [o.value.foto] : []))
 const escLarga = e => { if (e.key === 'Escape') { verCompleta.value = false; verFoto.value = false } }
@@ -81,8 +84,9 @@ const misConNota = computed(() => misDelLugar.value.filter(r => typeof r.estrell
 const miPromedio = computed(() => o.value.propia && misConNota.value.length > 1 ? misConNota.value.reduce((s, r) => s + r.estrellas, 0) / misConNota.value.length : 0)
 // Debate VS: en vez de estrellas, la opción que eligió («Por Chejo»)
 const eleccion = r => (r.opcion === 0 || r.opcion === 1) && negocio.value?.opciones ? negocio.value.opciones[r.opcion] : ''
-const notaTxt = r => eleccion(r) ? `Por ${eleccion(r)}` : typeof r.estrellas === 'number' && r.estrellas > 0 ? `${r.estrellas} ★` : 'Comentario'
-// En una consulta, «me gusta» es un pulgar; en las opiniones es un «aval» (como un like)
+// El voto en un debate es secreto: no se muestra por quién votó cada persona
+const notaTxt = r => eleccion(r) ? 'Debate' : typeof r.estrellas === 'number' && r.estrellas > 0 ? `${r.estrellas} ★` : 'Comentario'
+// Opiniones y respuestas de consultas se «avalan» (como un like)
 const enComunidad = computed(() => !!negocio.value?.comunidad)
 // Tocar el nombre lleva al perfil: el mío o el público de esa persona
 const router = useRouter()
@@ -129,6 +133,13 @@ function alternarMenuPropio(accion) {
   accion(o.value)
   menuAbierto.value = false
 }
+// «Compartir en mi perfil» (pestaña Compartidos, pública)
+function compartirEnPerfil() { const ok = alternarCompartido(o.value); avisar(ok ? 'Compartida en tu perfil' : 'Quitada de tu perfil') }
+async function compartirDirecto() {
+  const url = `${location.origin}/negocio/${negocio.value?.id || ''}#op-${o.value.id}`
+  if (navigator.share) { try { await navigator.share({ title: negocio.value?.nombre || 'Opinea', url }); return } catch (e) { if (e?.name === 'AbortError') return } }
+  copiarEnlace()
+}
 async function copiarEnlace() {
   const url = `${location.origin}/negocio/${negocio.value?.id || ''}#op-${o.value.id}`
   try { await navigator.clipboard.writeText(url); avisar('Enlace copiado') } catch { avisar('No se pudo copiar el enlace') }
@@ -148,9 +159,9 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
       </div>
       <!-- Mi historial aquí: junto a la nota -->
       <button v-if="o.propia && misDelLugar.length > 1" class="op__hist" aria-label="Mi historial en este lugar" title="Mi historial aquí" @click="verHistorial = true"><Icono nombre="reloj" :tam="16" /> {{ misDelLugar.length }}</button>
-      <span v-if="eleccion(o)" class="op__voto">Por {{ eleccion(o) }}</span>
-      <Nota v-else-if="miPromedio" :valor="miPromedio" tam="md" :decimales="1" :title="`Promedio de tus ${misDelLugar.length} opiniones`" />
-      <Nota v-else-if="typeof o.estrellas === 'number' && o.estrellas > 0" :valor="o.estrellas" tam="md" />
+      <!-- En los debates el voto es secreto: no se muestra por quién votó -->
+      <Nota v-if="!eleccion(o) && miPromedio" :valor="miPromedio" tam="md" :decimales="1" :title="`Promedio de tus ${misDelLugar.length} opiniones`" />
+      <Nota v-else-if="!eleccion(o) && typeof o.estrellas === 'number' && o.estrellas > 0" :valor="o.estrellas" tam="md" />
     </div>
 
     <RouterLink v-if="sobre" :to="`/negocio/${sobre.id}`" class="op__sobre">sobre <b>{{ sobre.nombre }}</b></RouterLink>
@@ -159,28 +170,35 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
     <div v-if="textoFinal && (desborda || expandido)" class="op__masw">
       <button class="op__mas" :aria-expanded="expandido" @click="verMas">{{ expandido ? 'Ver menos' : 'Ver más' }}</button>
     </div>
-    <button v-if="listaFotos.length" class="op__verfoto" @click="verFoto = true"><Icono nombre="imagen" :tam="16" /> {{ listaFotos.length > 1 ? `Ver fotos (${listaFotos.length})` : 'Ver foto' }}</button>
+    <!-- Fotos: miniaturas reales (hasta 3; si hay más, «+N»). Al tocar, se abren en grande -->
+    <div v-if="listaFotos.length" class="op__fotos">
+      <button v-for="(f, k) in listaFotos.slice(0, 3)" :key="k" type="button" class="op__mini" :aria-label="`Ver foto ${k + 1} de ${listaFotos.length}`" @click="fotoInicio = k; verFoto = true">
+        <img :src="f" alt="" loading="lazy" />
+        <span v-if="k === 2 && listaFotos.length > 3" class="op__mas-fotos">+{{ listaFotos.length - 3 }}</span>
+      </button>
+    </div>
 
     <div class="op__acc">
-      <button :class="{ on: util, apagado: reaccionesCerradas }" :aria-pressed="util" :aria-label="enComunidad ? 'Me gusta' : 'Avalar esta opinión'" :title="enComunidad ? 'Me gusta' : 'Avalar'" @click="reaccionesCerradas ? intentarReaccion() : alternarMeGusta(o)">
-        <Icono :nombre="enComunidad ? 'pulgar' : 'verificado'" :tam="19" /> {{ o.likes }}
+      <button :class="{ on: util, apagado: reaccionesCerradas }" :aria-pressed="util" :aria-label="enComunidad ? 'Avalar esta respuesta' : 'Avalar esta opinión'" title="Avalar" @click="reaccionesCerradas ? intentarReaccion() : alternarMeGusta(o)">
+        <Icono nombre="verificado" :tam="19" /> {{ o.likes }}
       </button>
       <span class="op__sep"></span>
       <button :class="{ apagado: comentariosCerrados }" aria-label="Ver comentarios" @click="intentarComentar">
         <Icono nombre="chat" :tam="19" /> {{ comentarios.length }}
       </button>
-      <!-- Enlace: copia directo el enlace a esta opinión (el resto de opciones para compartir va en «…») -->
-      <button v-if="negocio" class="op__img" aria-label="Copiar enlace" title="Copiar enlace" @click="copiarEnlace"><Icono nombre="enlace" :tam="19" /></button>
+      <!-- Compartir: en el celular abre las apps del teléfono; en la computadora copia el enlace. Guardar va al costado -->
+      <!-- En los debates: enlace (copia directo) y guardar, sin el menú «⋯» -->
+      <button v-if="negocio && enDebate" class="op__img" aria-label="Copiar enlace" title="Copiar enlace" @click="copiarEnlace"><Icono nombre="enlace" :tam="19" /></button>
+      <button v-else-if="negocio" class="op__img" aria-label="Compartir" title="Compartir" @click="compartirDirecto"><Icono nombre="reenviar" :tam="19" /></button>
       <!-- Guardar (marcador, privado): opiniones de otras personas; se ven en Perfil › Guardados -->
       <button v-if="!o.propia" class="op__guardar" :class="{ on: guardada }" :aria-pressed="guardada" :aria-label="guardada ? 'Quitar de Guardados' : 'Guardar'" :title="guardada ? 'Quitar de Guardados' : 'Guardar'" @click="guardar"><Icono nombre="marcador" :tam="19" :relleno="guardada" /></button>
-      <div v-if="negocio || o.propia" class="op__menu">
+      <div v-if="o.propia || (negocio && !enDebate)" class="op__menu">
         <button class="op__puntos" aria-label="Opciones de la opinión" :aria-expanded="menuAbierto" @click="menuAbierto = !menuAbierto"><Icono nombre="puntos" :tam="19" /></button>
         <template v-if="menuAbierto">
           <div class="op__fondo" @click="menuAbierto = false"></div>
           <div class="op__menu-lista" role="menu">
-            <button v-if="negocio" role="menuitem" @click="menuAbierto = false; verCompartir = true">
-              <Icono nombre="compartirRedes" :tam="16" /> Compartir<template v-if="o.compartidas"> · {{ o.compartidas }}</template>
-            </button>
+            <button v-if="negocio" role="menuitem" @click="menuAbierto = false; copiarEnlace()"><Icono nombre="enlace" :tam="16" /> Compartir enlace</button>
+            <button v-if="negocio && !o.propia" role="menuitem" @click="menuAbierto = false; compartirEnPerfil()"><Icono nombre="usuario" :tam="16" /> {{ compartida ? 'Quitar de mi perfil' : 'Compartir en mi perfil' }}</button>
             <button v-if="o.propia" role="menuitem" @click="alternarMenuPropio(alternarEnPerfil)">
               <Icono :nombre="o.enPerfil === false ? 'ojo' : 'ojoOff'" :tam="16" /> {{ o.enPerfil === false ? 'Mostrar en mi perfil' : 'Ocultar de mi perfil' }}
             </button>
@@ -221,7 +239,7 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
           <div class="hoja foto-hoja" role="dialog" aria-modal="true" aria-label="Foto de la opinión">
             <button class="com__x foto-x" aria-label="Cerrar" @click="verFoto = false"><Icono nombre="cerrar" :tam="18" /></button>
             <!-- Varias fotos: pasan solas cada 4 s, en bucle, todas en el mismo marco -->
-            <div class="foto-marco"><Carrusel :fotos="listaFotos" navegable alt="Foto" /></div>
+            <div class="foto-marco"><Carrusel :fotos="listaFotos" navegable alt="Foto" :inicio="fotoInicio" /></div>
           </div>
         </div>
       </Transition>
@@ -233,7 +251,7 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
         <div v-if="verCompleta" class="velo" @click.self="verCompleta = false">
           <div class="hoja larga" role="dialog" aria-modal="true" aria-labelledby="largaTit">
             <div class="com__cab">
-              <h2 id="largaTit">{{ o.autor }} <span v-if="eleccion(o)" class="op__voto">Por {{ eleccion(o) }}</span><Nota v-else-if="typeof o.estrellas === 'number' && o.estrellas > 0" :valor="o.estrellas" tam="sm" /></h2>
+              <h2 id="largaTit">{{ o.autor }} <Nota v-if="!eleccion(o) && typeof o.estrellas === 'number' && o.estrellas > 0" :valor="o.estrellas" tam="sm" /></h2>
               <button class="com__x" aria-label="Cerrar" @click="verCompleta = false"><Icono nombre="cerrar" :tam="18" /></button>
             </div>
             <p v-if="negocio" class="op__sobre">sobre <b>{{ negocio.nombre }}</b> · {{ fecha(o.fecha) }}</p>
@@ -321,6 +339,10 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
 .op__txt { min-height: calc(2 * 1.45em); margin: 0; }
 .op__txt.clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .op__masw { margin-top: -4px; }
+.op__fotos { display: flex; gap: 6px; margin-top: 2px; }
+.op__mini { position: relative; width: 72px; height: 72px; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: var(--linea-suave); cursor: zoom-in; flex: none; }
+.op__mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.op__mas-fotos { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(8, 8, 17, .45); color: #fff; font-weight: 700; font-size: 15px; }
 .op__verfoto { justify-self: start; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--linea); background: #fff; color: var(--texto); font-weight: 600; font-size: 14px; cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
 /* Gris neutro (no deshabilitado); al tocarlo se pinta morado */
 .op__verfoto svg { color: var(--suave); transition: color .15s; }
@@ -345,14 +367,14 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
 .op__menu-lista { position: absolute; right: 0; top: calc(100% + 6px); z-index: 100; min-width: 230px; background: #fff; border-radius: 14px; box-shadow: var(--sombra-lg); padding: 6px; display: grid; }
 .op__menu-lista button { display: flex; align-items: center; gap: 10px; border: 0; background: none; padding: 10px 12px; border-radius: 10px; text-align: left; font-size: 14.5px; color: var(--tinta); cursor: pointer; }
 .op__menu-lista button:hover { background: var(--primario-50); }
-.op__menu-lista svg { color: var(--primario); flex: none; }
+.op__menu-lista svg { color: var(--suave); flex: none; }
 /* Compartir siempre en el mismo lugar, junto a las demás acciones */
-.op__img { color: var(--tenue) !important; margin-left: 0 !important; }
+.op__img { color: var(--suave) !important; margin-left: 0 !important; }
 /* Historial: junto a la nota, en la cabecera */
 .op__hist { flex: none; display: inline-flex; align-items: center; gap: 4px; margin-left: auto; padding: 4px 8px; border: 1px solid var(--linea); border-radius: 99px; background: #fff; font: inherit; font-size: 13px; font-weight: 600; color: var(--suave); cursor: pointer; }
 .op__hist:hover { color: var(--primario-700); border-color: var(--primario-200); }
 .op__hist + .op__voto, .op__hist + * { margin-left: 0; }
-.op__guardar { margin-left: auto !important; color: var(--suave) !important; }
+.op__guardar { margin-left: 0 !important; color: var(--suave) !important; }
 .op__guardar.on { color: var(--primario) !important; }
 /* «Ver más / Ver menos»: sutil, en gris y un poco más pequeño, para no cargar la tarjeta */
 .op__mas { display: inline; border: 0; background: none; padding: 0; font: inherit; font-size: .9em; font-weight: 500; color: var(--suave); cursor: pointer; }

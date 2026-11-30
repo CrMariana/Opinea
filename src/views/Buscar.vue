@@ -255,7 +255,7 @@ const ciudadesVisibles = computed(() => CIUDADES.filter(c => base.value.lista.so
 /* Sin el estilo nativo del navegador (borde y flecha propios), igual que el botón Filtros */
 .res__orden { position: relative; cursor: pointer; }
 .res__orden:hover { border-color: var(--primario-200); }
-.res__orden:focus-within { border-color: var(--primario); box-shadow: 0 0 0 3px var(--primario-100); }
+.res__orden:focus-within { border-color: var(--primario); box-shadow: none; }
 .res__orden select { -webkit-appearance: none; appearance: none; border: 0 !important; box-shadow: none !important; outline: 0 !important; background: transparent !important; height: 100%; padding: 0 18px 0 0; margin: 0; font: inherit; font-weight: 600; color: var(--tinta); cursor: pointer; max-width: 150px; border-radius: 0; }
 .res__orden-flecha { position: absolute; right: 10px; pointer-events: none; color: var(--suave); }
 @media (max-width: 860px) { .res__barra { flex-wrap: nowrap; gap: 8px; } .res__n { font-size: 13.5px; white-space: nowrap; } .res__orden { min-width: 0; flex: 0 1 auto; } .res__orden select { min-width: 0; width: 100%; } }

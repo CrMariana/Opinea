@@ -7,7 +7,7 @@ import Nota from '../components/Nota.vue'
 import TarjetaOpinion from '../components/TarjetaOpinion.vue'
 import Paginacion from '../components/Paginacion.vue'
 import ConfirmarVoto from '../components/ConfirmarVoto.vue'
-import { negocioPorId, resumen, avisar, abrirCalificar, sinRepetir, esVS, votosDe, votar } from '../store.js'
+import { negocioPorId, resumen, avisar, abrirCalificar, sinRepetir, esVS, votosDe, votar, personaDe } from '../store.js'
 import { CIUDAD_TEMA } from '../data/temas.js'
 import { notisPaginaActivas, alternarNotisPagina } from '../lib/notificaciones.js'
 import { categoriaPorId, subcategoria, iconoDe } from '../data/categorias.js'
@@ -37,11 +37,15 @@ const verInfoVotos = ref(false)
 const fmt = x => x.toLocaleString('en-US') // 2,348 (como en el diseño)
 // Votar no es un simple toque: se abre un popup con «No soy un robot» y el deslizador
 const porVotar = ref(null)
-function elegirOpcion(i) { if (vs.value.mio !== i) porVotar.value = i }
+function elegirOpcion(i) {
+  // El voto es único: si ya votaste, no se puede cambiar
+  if (vs.value.mio !== null) { if (vs.value.mio !== i) avisar('Ya votaste. El voto es único y no se puede cambiar'); return }
+  porVotar.value = i
+}
 function confirmarVoto() {
   const i = porVotar.value, antes = vs.value.mio
   votar(n.value, i)
-  avisar(antes === null ? `Votaste por ${n.value.opciones[i]}` : `Cambiaste tu voto a ${n.value.opciones[i]}`)
+  if (antes === null) avisar(`Votaste por ${n.value.opciones[i]}`)
   setTimeout(() => (porVotar.value = null), 500)
 }
 
@@ -58,10 +62,11 @@ const verMenu = ref(false)
 const pagina = ref(1)
 const POR = 6
 const opiniones = computed(() => {
-  // Mis opiniones sobre este lugar se agrupan en una sola tarjeta: la más reciente (su botón de historial muestra todas)
+  // Una sola tarjeta por persona (evita el spam): su opinión más reciente. En las mías, el reloj muestra el historial
   const todas = n.value?.resenas || []
-  const ultima = todas.filter(r => r.propia).sort((a, b) => b.fecha.localeCompare(a.fecha))[0]
-  const l = todas.filter(r => !r.propia || r === ultima || r.id === idOpinion.value)
+  const ultimas = new Map()
+  for (const r of todas) { const p = personaDe(r), u = ultimas.get(p); if (!u || r.fecha > u.fecha) ultimas.set(p, r) }
+  const l = [...ultimas.values()]
   if (esComunidad.value) l.sort((a, b) => b.likes - a.likes || b.fecha.localeCompare(a.fecha))
   else if (orden.value === 'mejores') l.sort((a, b) => b.estrellas - a.estrellas || b.fecha.localeCompare(a.fecha))
   else if (orden.value === 'peores') l.sort((a, b) => a.estrellas - b.estrellas || b.fecha.localeCompare(a.fecha))
@@ -74,8 +79,10 @@ const visibles = computed(() => opiniones.value.slice((pagina.value - 1) * POR, 
 watch([orden, () => props.id], () => (pagina.value = 1))
 // Llegada desde el perfil: ir a la página de esa opinión y desplazarse a ella
 watch([idOpinion, () => opiniones.value.length], async () => {
-  const id = idOpinion.value
-  if (!id) return
+  if (!idOpinion.value) return
+  // Si el enlace apunta a una opinión anterior de esa persona, se va a su tarjeta (la más reciente)
+  const r0 = (n.value?.resenas || []).find(r => r.id === idOpinion.value)
+  const id = r0 ? opiniones.value.find(r => personaDe(r) === personaDe(r0))?.id : idOpinion.value
   const i = opiniones.value.findIndex(r => r.id === id)
   if (i < 0) return
   pagina.value = Math.floor(i / POR) + 1
@@ -124,8 +131,8 @@ async function compartir() {
         <div class="hoja conf" role="dialog" aria-modal="true" aria-labelledby="confTit">
           <button class="conf__x" aria-label="Cerrar" @click="porVotar = null"><Icono nombre="cerrar" :tam="18" /></button>
           <h2 id="confTit">Votar por <span>{{ n.opciones[porVotar] }}</span></h2>
-          <p class="conf__txt">{{ vs.mio === null ? 'Confirma que eres una persona real.' : `Tu voto pasará de ${n.opciones[vs.mio]} a ${n.opciones[porVotar]}.` }}</p>
-          <ConfirmarVoto @listo="confirmarVoto" />
+          <p class="conf__txt">Son dos pasos cortos para asegurar que cada voto sea de una persona real.</p>
+          <ConfirmarVoto :opcion="n.opciones[porVotar]" @listo="confirmarVoto" />
         </div>
       </div>
     </Teleport>
@@ -158,7 +165,7 @@ async function compartir() {
         <button class="vs__sello" :aria-expanded="verInfoVotos" @click="verInfoVotos = !verInfoVotos">
           <Icono nombre="escudo" :tam="18" /> Votos Verificados <Icono nombre="info" :tam="18" />
         </button>
-        <p v-if="verInfoVotos" class="vs__info">Cada persona vota una sola vez. Si cambias de opinión, tu voto se mueve a la otra opción; nunca se suma dos veces.</p>
+        <p v-if="verInfoVotos" class="vs__info">Cada persona vota una sola vez y el voto no se puede cambiar. Además, el voto es secreto: no se muestra por quién votó cada persona.</p>
       </div>
       <div class="vs__ops" role="radiogroup" :aria-label="`Vota: ${n.opciones.join(' o ')}`">
         <button v-for="(op, i) in n.opciones" :key="i" role="radio" :aria-checked="vs.mio === i" class="vs__op" :class="{ on: vs.mio === i, lider: vs.mio === null ? false : vs.mio === i }" @click="elegirOpcion(i)">

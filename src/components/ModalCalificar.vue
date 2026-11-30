@@ -9,10 +9,9 @@ import CompartirPerfil from './CompartirPerfil.vue'
 import { simularReacciones } from '../lib/notificaciones.js'
 import ListaMenciones from './ListaMenciones.vue'
 import RecortarFoto from './RecortarFoto.vue'
-import ConfirmarVoto from './ConfirmarVoto.vue'
 import CrearComunidad from './CrearComunidad.vue'
 import { usarMenciones } from '../lib/menciones.js'
-import { estado, negocioPorId, agregarResena, crearNegocio, avisar, ciudadActual, modalCalificar, cerrarCalificar, resumen, MAX_OPINION, esVS, miVoto, opcionesDeNombre } from '../store.js'
+import { estado, negocioPorId, agregarResena, crearNegocio, avisar, ciudadActual, modalCalificar, cerrarCalificar, resumen, MAX_OPINION, esVS, opcionesDeNombre } from '../store.js'
 import { categoriaPorId, CATEGORIAS, CIUDADES, tipoDe, iconoDe } from '../data/categorias.js'
 import { DEPARTAMENTOS } from '../data/ubicaciones.js'
 import { normalizar, analizar } from '../lib/buscar.js'
@@ -203,11 +202,7 @@ function alternarEncuesta() {
 }
 const esDebateVS = computed(() => puedeEditar.value ? esDebate.value && encuesta.value && opA.value.trim().length > 0 && opB.value.trim().length > 0 : esVS(negocio.value))
 const opcionesVS = computed(() => puedeEditar.value ? [opA.value.trim(), opB.value.trim()] : negocio.value?.opciones || [])
-const opcion = ref(negocio.value && esVS(negocio.value) ? miVoto(negocio.value) : null)
-watch(() => negocio.value?.id, () => { opcion.value = negocio.value && esVS(negocio.value) ? miVoto(negocio.value) : null })
-// Filtro anti-bots: casilla «No soy un robot» + deslizar con el dedo. Al cambiar de opción hay que confirmar otra vez
-const votoOk = ref(false)
-watch(opcion, () => (votoOk.value = false))
+
 
 // Comunidades: en una comunidad se comenta (texto obligatorio, sin estrellas).
 // Desde aquí también se invita a abrir una comunidad para conversar del tema.
@@ -237,7 +232,7 @@ const MAX_FOTOS = 3
 const fotos = ref([])
 const enPerfil = ref(estado.mostrarEnPerfilPorDefecto)
 const restantes = computed(() => MAX_OPINION - texto.value.length)
-const puedePublicar = computed(() => !!negocio.value && esComunidad.value ? texto.value.trim().length >= 2 : !!negocio.value && (esDebateVS.value ? (opcion.value === 0 || opcion.value === 1) && votoOk.value : estrellas.value > 0) && negocio.value.categoriaElegida !== false && (negocio.value.nombre || '').trim().length >= 2)
+const puedePublicar = computed(() => !!negocio.value && esComunidad.value ? texto.value.trim().length >= 2 : !!negocio.value && (esDebateVS.value ? texto.value.trim().length >= 2 : estrellas.value > 0) && negocio.value.categoriaElegida !== false && (negocio.value.nombre || '').trim().length >= 2)
 
 // Menciones con @ (como en Facebook): desde 3 caracteres sugiere páginas de Opinea
 const campoTxt = ref(null)
@@ -246,9 +241,23 @@ const menc = usarMenciones(texto, campoTxt, { max: MAX_OPINION })
 // Se pueden elegir varias a la vez (máx. 3); cada una pasa por «Recortar» antes de agregarse
 const colaFotos = ref([]) // URLs de las fotos por recortar
 const totalCola = ref(0)
+// Fotos válidas: imágenes de hasta 10 MB (al elegirlas o al arrastrarlas)
+const MAX_MB = 10
+function validas(lista) {
+  const ok = lista.filter(a => /^image\//.test(a.type) && a.size <= MAX_MB * 1024 * 1024)
+  if (ok.length < lista.length) avisar(lista.some(a => !/^image\//.test(a.type)) ? 'Solo se pueden subir imágenes (JPG, PNG, WebP…)' : `Cada foto puede pesar hasta ${MAX_MB} MB`)
+  return ok
+}
+// Arrastrar y soltar fotos sobre «Agregar foto» (además del clic)
+const arrastrandoFoto = ref(false)
+function soltarFotos(e) {
+  arrastrandoFoto.value = false
+  cargarFoto({ target: { files: [...(e.dataTransfer?.files || [])], value: '' } })
+}
 function cargarFoto(e) {
-  const archivos = [...(e.target.files || [])].slice(0, MAX_FOTOS - fotos.value.length)
-  if (e.target.files?.length > archivos.length) avisar(`Puedes subir hasta ${MAX_FOTOS} fotos`)
+  const todas = validas([...(e.target.files || [])])
+  const archivos = todas.slice(0, MAX_FOTOS - fotos.value.length)
+  if (todas.length > archivos.length) avisar(`Puedes subir hasta ${MAX_FOTOS} fotos`)
   colaFotos.value = archivos.map(a => URL.createObjectURL(a))
   totalCola.value = colaFotos.value.length
   e.target.value = ''
@@ -275,7 +284,7 @@ function publicar() {
   // Tomamos lo que realmente hay en el campo (en iOS el autocorrector o el dictado pueden no haberlo guardado aún)
   if (campoTxt.value) texto.value = campoTxt.value.value
   const r = agregarResena(negocio.value.id, {
-    estrellas: esComunidad.value ? null : estrellas.value, opcion: esDebateVS.value ? opcion.value : null,
+    estrellas: esComunidad.value || esDebateVS.value ? null : estrellas.value, opcion: null,
     texto: texto.value.trim().slice(0, MAX_OPINION),
     aspectos: null, foto: fotos.value[0] || '', fotos: [...fotos.value], enPerfil: enPerfil.value,
     menciones: menc.vigentes()
@@ -415,16 +424,9 @@ function terminar() {
         </div>
       </div>
 
-      <!-- Debate VS: se elige una de las dos opciones (en vez de estrellas) -->
-      <div v-if="negocio && esDebateVS" class="campo vs-elegir" role="radiogroup" aria-label="¿Cuál eliges?">
-        <button v-for="(op, i) in opcionesVS" :key="i" type="button" role="radio" :aria-checked="opcion === i" class="vs-op" :class="{ on: opcion === i }" @click="opcion = i">
-          <span class="vs-op__radio" aria-hidden="true"></span> <span class="vs-op__n">{{ op }}</span>
-        </button>
-      </div>
-      <ConfirmarVoto v-if="negocio && esDebateVS && opcion !== null" :key="opcion" @listo="votoOk = true" />
-
+      <!-- Debate: opinar es simple (solo texto y foto, sin votar). El voto se da aparte, en la página del debate -->
       <!-- Calificación: bloque central, protagonista -->
-      <div v-else-if="negocio && !esComunidad" class="campo estrellas-bloque">
+      <div v-if="negocio && !esComunidad && !esDebateVS" class="campo estrellas-bloque">
         <div class="estrellas-xl" @mouseleave="hover = 0">
           <button v-for="i in 5" :key="i" :aria-label="`${i} estrellas`" :class="{ on: i <= (hover || estrellas) }" @mouseenter="hover = i" @click="estrellas = i">
             <svg viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.7 6.3.9-4.6 4.4 1.1 6.2L12 17l-5.6 3 1.1-6.2L2.9 9.4l6.3-.9z" /></svg>
@@ -435,6 +437,7 @@ function terminar() {
       <!-- Opinión (opcional) y foto -->
       <div v-if="negocio" class="campo campo--txt">
         <span v-if="esComunidad" class="etiq">Respuesta</span>
+        <span v-else-if="esDebateVS" class="etiq">Opinión</span>
         <span v-else class="etiq">Opinión <small>(opcional)</small></span>
         <div class="txt-wrap">
         <textarea ref="campoTxt" :value="texto" class="input" :maxlength="MAX_OPINION" rows="4" :placeholder="esComunidad ? 'Escribe tu respuesta. Usa @ para etiquetar un lugar y se verá su calificación.' : 'Tu opinión ayuda a otros a tomar mejores decisiones. Usa @ para etiquetar.'"
@@ -448,7 +451,8 @@ function terminar() {
             <img :src="f" :alt="`Foto ${i + 1}`" />
             <button type="button" class="foto-prev__x" :aria-label="`Quitar foto ${i + 1}`" @click="quitarFoto(i)"><Icono nombre="cerrar" :tam="11" :grosor="3" /></button>
           </div>
-          <label v-if="fotos.length < MAX_FOTOS" class="foto-btn" :class="{ 'foto-btn--mini': fotos.length }" :aria-label="fotos.length ? 'Agregar otra foto' : 'Agregar foto'">
+          <label v-if="fotos.length < MAX_FOTOS" class="foto-btn" :class="{ 'foto-btn--mini': fotos.length, 'foto-btn--sobre': arrastrandoFoto }"
+            @dragenter.prevent="arrastrandoFoto = true" @dragover.prevent="arrastrandoFoto = true" @dragleave.prevent="arrastrandoFoto = false" @drop.prevent="soltarFotos" :aria-label="fotos.length ? 'Agregar otra foto' : 'Agregar foto'">
             <input type="file" accept="image/*" multiple class="sr" @change="cargarFoto" />
             <Icono nombre="camara" :tam="16" /> <template v-if="!fotos.length">Agregar foto <span class="opc">(opcional)</span></template><template v-else>{{ fotos.length }}/{{ MAX_FOTOS }}</template>
           </label>
@@ -532,6 +536,9 @@ function terminar() {
 .vs-campos__vs { font-size: 13px; font-weight: 800; color: var(--primario-700); }
 .vs-elegir { grid-template-columns: 1fr 1fr; gap: 10px; }
 .vs-op { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 10px 14px; border: 1px solid var(--linea); border-radius: 14px; background: #fff; color: var(--tinta); font-size: 16px; font-weight: 700; text-align: left; cursor: pointer; }
+.vs-op.fijo { cursor: default; }
+.vs-op:disabled { opacity: .45; }
+.vs-ya { margin: -4px 0 0; font-size: 13px; color: var(--suave); }
 .vs-op__n { min-width: 0; overflow-wrap: anywhere; }
 .vs-op__radio { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #d6d2e2; }
 .vs-op.on { border-color: var(--primario); background: var(--primario-50); }
@@ -546,7 +553,7 @@ function terminar() {
 .sel__btn:disabled { background: var(--fondo); cursor: default; }
 .sel__btn:disabled svg { display: none; }
 /* Abierto: el mismo campo es el buscador (no se repite otro dentro de la lista) */
-.sel__btn--busca { cursor: text; border-color: var(--primario); box-shadow: 0 0 0 3px var(--primario-100); }
+.sel__btn--busca { cursor: text; border-color: var(--primario); box-shadow: none; }
 .sel__btn--busca input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; font: inherit; font-size: 16px; font-weight: 600; color: var(--tinta); }
 .sel__btn--busca input:focus, .sel__btn--busca input:focus-visible { outline: 0 !important; box-shadow: none !important; border: 0 !important; background: transparent !important; }
 .sel__btn--busca input::placeholder { color: var(--suave); font-weight: 500; }
@@ -595,6 +602,8 @@ function terminar() {
 .foto-btn:active svg, .foto-btn:focus-within svg { color: var(--primario); }
 .foto-prev { position: relative; flex: none; width: 44px; height: 44px; }
 .foto-btn--mini { padding: 0 11px; }
+/* Arrastrando una foto encima: destino resaltado */
+.foto-btn--sobre { border-style: dashed; border-color: var(--primario); background: var(--primario-50); color: var(--primario-700); }
 .extras { flex-wrap: wrap; row-gap: 8px; }
 .foto-prev img { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; display: block; }
 .foto-prev__x { position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; border: 2px solid #fff; border-radius: 50%; background: var(--tinta); color: #fff; display: grid; place-items: center; padding: 0; cursor: pointer; }

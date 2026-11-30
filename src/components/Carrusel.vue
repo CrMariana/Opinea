@@ -7,9 +7,10 @@ const props = defineProps({
   fotos: { type: Array, required: true },
   intervalo: { type: Number, default: 4000 },
   navegable: { type: Boolean, default: false },
-  alt: { type: String, default: '' }
+  alt: { type: String, default: '' },
+  inicio: { type: Number, default: 0 } // foto con la que abre (p. ej. la miniatura tocada)
 })
-const i = ref(0)
+const i = ref(props.inicio)
 let reloj = null
 const reduce = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 function arrancar() {

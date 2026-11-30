@@ -4,7 +4,7 @@
 import { ref, computed } from 'vue'
 import Icono from './Icono.vue'
 import { estado, pedirUbicacion, elegirUbicacion, avisar } from '../store.js'
-import { DEPARTAMENTOS } from '../data/ubicaciones.js'
+import { DEPARTAMENTOS, etiquetaUbicacion } from '../data/ubicaciones.js'
 
 const emit = defineEmits(['cerrar'])
 const paso = ref('pregunta') // pregunta | cargando | manual
@@ -25,7 +25,8 @@ function despues() { estado.permisoUbicacion = 'despues'; emit('cerrar') }
 function guardar() {
   const d = deptoSel.value
   if (!d) return
-  const etiqueta = distrito.value ? `${distrito.value}, ${d.nombre}` : provincia.value && d.provincias.length > 1 ? `${provincia.value}, ${d.nombre}` : d.nombre
+  const prov = d.provincias.length > 1 ? provincia.value : ''
+  const etiqueta = etiquetaUbicacion({ departamento: d.nombre, provincia: prov, distrito: distrito.value })
   elegirUbicacion({ ciudad: d.ciudad, departamento: d.nombre, provincia: provincia.value, distrito: distrito.value, etiqueta })
   avisar(`Mostrando lo más opinado en ${etiqueta}`)
   emit('cerrar')

@@ -6,7 +6,7 @@ import Icono from '../components/Icono.vue'
 import Nota from '../components/Nota.vue'
 import { TENDENCIAS } from '../data/tendencias.js'
 import { useRouter } from 'vue-router'
-import { estado, resumen, abrirCalificar, negocioPorId, ciudadActual, distritoActual, provinciaActual, aUsuario, esVS, actividadDe, haceCuanto } from '../store.js'
+import { estado, resumen, abrirCalificar, negocioPorId, ciudadActual, distritoActual, provinciaActual, zonaActual, aUsuario, esVS, actividadDe, haceCuanto } from '../store.js'
 import { normalizar } from '../lib/buscar.js'
 import SugerenciasBusqueda from '../components/SugerenciasBusqueda.vue'
 import { sugerenciasDe, porOpiniones, paginasPorNombre, categoriasPorTexto, conArroba, personasPorTexto, segunUbicacion, deCategoria, tipoDe } from '../lib/sugerencias.js'
@@ -28,7 +28,7 @@ function irAPersona(p) {
   router.push(p.yo ? '/perfil' : `/@${p.usuario}`)
 }
 // Lo que coincide por nombre, pero solo de la ubicación elegida (en Moquegua no salen lugares de Chorrillos)
-const porNombreAqui = computed(() => segunUbicacion(porNombre.value))
+const porNombreAqui = computed(() => segunUbicacion(porNombre.value, true))
 const lugarTxt = computed(() => distritoActual.value || provinciaActual.value || ciudadActual.value)
 
 // Categoría elegida en las sugerencias: Tendencias lista todo lo de esa categoría
@@ -91,6 +91,12 @@ function limpiar() { q.value = '' }
 function enfocarBuscador() { document.querySelector('.op-campo__in')?.focus() }
 window.addEventListener('abrir-buscador', enfocarBuscador)
 onUnmounted(() => window.removeEventListener('abrir-buscador', enfocarBuscador))
+// Tendencias para el buscador vacío (celular): lo más opinado de la ubicación elegida
+const tendVacio = computed(() => (pestana.value === 'consulta' ? comunidades.value : mostrar.value).slice(0, 8))
+// Con el buscador a pantalla completa (celular) la página de fondo no se desplaza
+const esMovil = () => window.matchMedia('(max-width: 767px)').matches
+watch(enfocado, v => { document.documentElement.style.overflow = v && esMovil() ? 'hidden' : '' })
+onUnmounted(() => { document.documentElement.style.overflow = '' })
 function cerrarBuscador() { q.value = ''; document.activeElement?.blur?.() }
 // Enter (la flecha del teclado): entra a la página si el nombre coincide exacto; si no, abre «Crear».
 function alEnter() {
@@ -129,7 +135,7 @@ const hayEnOtraPestana = computed(() => (catFiltro.value || buscando.value) && (
   <div>
     <section class="hero">
       <div class="contenedor hero__in">
-        <img src="/logo.svg" alt="Opinea" class="hero__logo" width="260" height="58" />
+        <div class="hero__marca"><img src="/logo.svg" alt="Opinea" class="hero__logo" width="260" height="58" /><span v-if="zonaActual" class="hero__zona">{{ zonaActual }}</span></div>
         <!-- Opinar directo: se escribe aquí mismo, sin abrir antes otro buscador -->
         <div class="hero__cta op-campo" :class="{ activo: enfocado, creando: puedeCrear }">
           <!-- En celular, con el buscador abierto: flecha para volver -->
@@ -139,11 +145,19 @@ const hayEnOtraPestana = computed(() => (catFiltro.value || buscando.value) && (
             @focus="enfocado = true" @blur="enfocado = false" @keydown.enter="alEnter" />
           <!-- Si lo escrito no existe, «Crear» aparece dentro del mismo buscador (un solo paso; Enter también crea) -->
           <button v-if="puedeCrear" type="button" class="op-campo__crear" @mousedown.prevent @click="opinarNuevo"><Icono nombre="mas" :tam="16" :grosor="2.4" /> Crear</button>
-          <button v-else-if="q" type="button" class="op-campo__x" aria-label="Borrar" @mousedown.prevent @click="limpiar"><Icono nombre="cerrar" :tam="16" /></button>
+          <button v-if="q" type="button" class="op-campo__x" aria-label="Borrar" @mousedown.prevent @click="limpiar"><Icono nombre="cerrar" :tam="16" /></button>
           <!-- Sugerencias: lista compacta con su propio scroll, para que se siga viendo lo de abajo -->
           <Transition name="desp">
           <SugerenciasBusqueda v-if="desplegado" :texto="consulta" @persona="irAPersona" @categoria="verCategoria" @pagina="irAPagina" />
           </Transition>
+          <!-- Celular, buscador abierto y sin escribir: Tendencias de la ubicación elegida -->
+          <div v-if="enfocado && !buscando" class="op-vacio" @mousedown.prevent>
+            <p class="op-vacio__tit"><Icono nombre="tendencia" :tam="16" /> Tendencias en {{ lugarTxt || 'Perú' }}</p>
+            <button v-for="(t, k) in tendVacio" :key="t.id" type="button" class="op-vacio__item" @click="irAPagina(t.n)">
+              <span class="op-vacio__n">{{ k + 1 }}</span>
+              <span class="op-vacio__t"><strong>{{ t.n.nombre }}</strong><small>{{ tipoDe(t.n) }}</small></span>
+            </button>
+          </div>
         </div>
         <p class="hero__frase">Tu opinión <b>ayuda</b> a otros a decidir mejor.</p>
       </div>
@@ -205,7 +219,9 @@ const hayEnOtraPestana = computed(() => (catFiltro.value || buscando.value) && (
 .tend-vacio { margin-top: 12px; padding: 22px 18px; border: 1px dashed var(--linea); border-radius: 14px; color: var(--suave); text-align: center; font-size: 15px; }
 @media (max-width: 640px) { .tend-sec { padding-top: 24px; } }
 .hero__in { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; }
-.hero__logo { height: clamp(44px, 6vw, 60px); width: auto; margin-bottom: 26px; }
+.hero__logo { height: clamp(44px, 6vw, 60px); width: auto; }
+.hero__marca { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 26px; max-width: 100%; }
+.hero__zona { font-size: clamp(26px, 4.4vw, 40px); font-weight: 800; color: var(--primario); letter-spacing: -.02em; line-height: 1; transform: translateY(3px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .hero__icono { filter: brightness(0) invert(1); }
 
 /* Entrada animada: cada bloque sube y aparece en secuencia */
@@ -225,7 +241,7 @@ const hayEnOtraPestana = computed(() => (catFiltro.value || buscando.value) && (
 .hero__cta.op-campo { z-index: 30; }
 .hero__frase { position: relative; z-index: 0; margin-top: 18px; font-size: 12.5px; line-height: 1.4; font-weight: 400; color: #70757A; text-align: center; letter-spacing: .01em; }
 .hero__frase b { color: var(--primario); font-weight: 400; }
-.op-campo.activo { border-color: var(--primario); box-shadow: 0 0 0 4px var(--primario-100), 0 10px 24px -14px rgba(97, 20, 240, .6) !important; }
+.op-campo.activo { border-color: var(--primario); box-shadow: none !important; }
 .op-campo__ic { flex: none; display: grid; color: var(--suave); transition: color .15s; }
 .op-campo.activo .op-campo__ic { color: var(--primario); }
 .op-campo__in { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; font: inherit; font-size: 17px; font-weight: 600; color: var(--tinta); }
@@ -284,6 +300,8 @@ button.tend__link { width: 100%; border: 0; background: none; font: inherit; tex
 .tend__link:hover strong { color: var(--primario-700); }
 .tend__n { flex: none; width: 22px; font-size: 15px; font-weight: 700; color: var(--tenue); text-align: center; }
 .tend__t { flex: 1; min-width: 0; display: grid; gap: 2px; }
+/* Columna fija para la nota o el número: el título no pasa de ese límite; si es más largo, baja a una 2.ª línea */
+.tend__t + * { flex: none; min-width: 68px; justify-content: flex-end; text-align: right; }
 .tend__t strong { font-size: 15.5px; line-height: 1.3; color: var(--tinta); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .tend__t small { font-size: 13px; color: var(--suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Debajo del título: la categoría en morado y, debajo, las opiniones */
@@ -292,9 +310,18 @@ button.tend__link { width: 100%; border: 0; background: none; font: inherit; tex
 
 .carrusel { grid-auto-columns: minmax(290px, 1fr); }
 
-/* Celular: buscador a pantalla completa mientras se escribe (como una página de búsqueda) */
+/* Celular (< 768 px): buscador a pantalla completa (como una página de búsqueda) */
 .op-campo__volver { display: none; }
-@media (max-width: 640px) {
+.op-vacio { display: none; }
+@media (max-width: 767px) {
+  .op-campo.activo .op-vacio { display: grid; align-content: start; gap: 2px; position: fixed; top: calc(60px + env(safe-area-inset-top)); left: 0; right: 0; bottom: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 12px calc(16px + env(safe-area-inset-bottom)); background: #fff; text-align: left; }
+  .op-vacio__tit { display: flex; align-items: center; gap: 6px; margin: 0 6px 8px; font-size: 13px; font-weight: 700; color: var(--suave); }
+  .op-vacio__item { display: flex; align-items: center; gap: 12px; padding: 10px 8px; border: 0; border-radius: 10px; background: none; font: inherit; text-align: left; cursor: pointer; }
+  .op-vacio__item:hover { background: var(--fondo); }
+  .op-vacio__n { flex: none; width: 18px; font-weight: 700; color: var(--tenue); text-align: center; }
+  .op-vacio__t { flex: 1; min-width: 0; display: grid; }
+  .op-vacio__t strong { font-size: 15px; color: var(--tinta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .op-vacio__t small { font-size: 12.5px; color: var(--primario-700); }
   .op-campo.activo { position: fixed !important; z-index: 150; inset: 0 0 auto 0; width: auto; max-width: none; height: calc(60px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 12px 0 6px !important; border: 0; border-bottom: 1px solid var(--linea); border-radius: 0; box-shadow: none !important; animation: none; }
   .op-campo.activo::before { content: ''; position: fixed; inset: 0; z-index: -1; background: #fff; }
   .op-campo.activo .op-campo__volver { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: var(--tinta); cursor: pointer; }

@@ -14,7 +14,8 @@ const persona = computed(() => personaPorUsuario(u.value))
 // Mi propio enlace (el que comparto): se ve como me ven los demás
 const soyYo = computed(() => !!estado.usuario?.usuario && u.value === estado.usuario.usuario)
 const nombre = computed(() => soyYo.value ? [estado.usuario.nombre, estado.usuario.apellido].filter(Boolean).join(' ') : persona.value?.nombre || '')
-const opiniones = computed(() => estado.negocios
+// Las respuestas a consultas no se muestran en el perfil
+const opiniones = computed(() => estado.negocios.filter(n => !n.comunidad)
   .flatMap(n => n.resenas.filter(r => (soyYo.value ? r.propia : !r.propia && usuarioDe(r) === u.value) && r.enPerfil !== false).map(r => ({ r, n })))
   .sort((a, b) => b.r.fecha.localeCompare(a.r.fecha)))
 // Promedio solo de las opiniones con estrellas (las de debates VS eligen una opción)

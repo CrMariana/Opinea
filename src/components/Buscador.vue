@@ -53,7 +53,7 @@ function buscar() {
 <style scoped>
 .bus { position: relative; width: 100%; }
 .bus__caja { display: flex; align-items: center; gap: 10px; height: 50px; padding: 0 8px 0 16px; border-radius: 12px; background: #fff; border: 1.5px solid var(--linea); transition: border-color .2s ease, box-shadow .2s ease; }
-.bus__caja:focus-within { border-color: var(--primario); box-shadow: 0 0 0 4px var(--primario-100); }
+.bus__caja:focus-within { border-color: var(--primario); box-shadow: none; }
 .bus__lupa { color: var(--suave); flex: none; }
 .bus__input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; font-size: 16px; }
 .bus__input::-webkit-search-cancel-button { cursor: pointer; }

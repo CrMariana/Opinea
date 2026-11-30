@@ -65,4 +65,16 @@ export function provinciaDe(depto, distrito) {
   return d.provincias.find(p => p.distritos.some(di => sinTildes(di) === t))?.nombre || d.provincias.find(p => sinTildes(p.nombre) === t)?.nombre || ''
 }
 
+// Etiqueta de la ubicación elegida, sin ambigüedad (QA-02):
+// - distrito con el mismo nombre que su provincia: «Distrito de Ilo, Moquegua» (la provincia es «Ilo, Moquegua»)
+// - distrito en otra provincia: «Pativilca, Barranca · Lima»
+// - distrito en la provincia que se llama como el departamento: «Miraflores, Lima»
+export function etiquetaUbicacion({ departamento, provincia = '', distrito = '' }) {
+  if (!distrito && !provincia) return departamento
+  if (!distrito) return provincia === departamento ? `Provincia de ${provincia}` : `${provincia}, ${departamento}`
+  if (distrito === provincia) return `Distrito de ${distrito}, ${departamento}`
+  if (!provincia || provincia === departamento) return `${distrito}, ${departamento}`
+  return `${distrito}, ${provincia} · ${departamento}`
+}
+
 export const PAISES = [{ id: 'pe', nombre: 'Perú', departamentos: DEPARTAMENTOS }]
