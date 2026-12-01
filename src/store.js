@@ -64,6 +64,7 @@ export const estado = reactive({
   notisPersonas: guardado?.notisPersonas || [],      // personas (@usuario) con notificaciones activadas
   notisDemo: guardado?.notisDemo || false,           // ya se cargaron los avisos de ejemplo
   guardados: guardado?.guardados || guardado?.listas || [], // ids de opiniones que guardé (privado; p. ej. recomendaciones para un viaje)
+  misListas: guardado?.misListas || [],              // mis listas: [{ id, nombre, ops: [ids de opiniones] }]
   compartidos: guardado?.compartidos || [],          // ids de opiniones de otras personas que compartí en mi perfil (públicas)
   recientes: guardado?.recientes || [],              // búsquedas recientes
   ubicacion: guardado?.ubicacion || null,            // { lat, lng, ciudad, precisa }
@@ -373,6 +374,23 @@ export function alternarGuardado(resena) {
   const i = estado.guardados.indexOf(resena.id)
   if (i >= 0) estado.guardados.splice(i, 1); else estado.guardados.push(resena.id)
   return i < 0
+}
+// Mis listas (p. ej. «Viaje a Cusco»): agrupan opiniones; se ven como pills en mi perfil
+export function crearLista(nombre) {
+  const l = { id: 'l' + Date.now().toString(36), nombre: nombre.trim().slice(0, 30), ops: [] }
+  estado.misListas.push(l)
+  return l
+}
+export function alternarEnLista(listaId, opId) {
+  const l = estado.misListas.find(x => x.id === listaId)
+  if (!l) return false
+  const i = l.ops.indexOf(opId)
+  if (i >= 0) l.ops.splice(i, 1); else l.ops.unshift(opId)
+  return i < 0
+}
+export function borrarLista(listaId) {
+  const i = estado.misListas.findIndex(x => x.id === listaId)
+  if (i >= 0) estado.misListas.splice(i, 1)
 }
 // «Compartir en mi perfil»: la opinión aparece en la pestaña Compartidos de mi perfil (la ve cualquiera que entre a él)
 export function alternarCompartido(resena) {

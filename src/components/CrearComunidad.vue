@@ -66,11 +66,10 @@ function abrir() {
 <template>
   <!-- Formulario simple: los mismos campos, menos texto y menos cajas -->
   <div class="hoja cc" role="dialog" aria-modal="true" aria-labelledby="ccTit">
-    <h2 id="ccTit" class="cc__tit">Crear debate</h2>
-    <!-- Las mismas pestañas de «Tu opinión»: se puede volver a opinar desde aquí -->
-    <div class="modo" role="tablist" aria-label="Qué quieres hacer">
-      <button type="button" role="tab" aria-selected="false" class="modo__b" @click="emit('volver')"><Icono nombre="estrella" :tam="16" /> Consulta</button>
-      <button type="button" role="tab" aria-selected="true" class="modo__b on"><Icono nombre="encuesta" :tam="16" /> Debate</button>
+    <!-- Título con flecha para volver a «Tu opinión» -->
+    <div class="cc__cab">
+      <button type="button" class="cc__atras" aria-label="Volver a tu opinión" @click="emit('volver')"><Icono nombre="izq" :tam="20" /></button>
+      <h2 id="ccTit" class="cc__tit">Crear debate</h2>
     </div>
 
     <label class="cc__campo"><span class="cc__fila">Tu pregunta <small v-if="preg.length >= MAX_PREG * .8" class="cc__cont" :class="{ tope: preg.length >= MAX_PREG }">{{ preg.length }}/{{ MAX_PREG }}</small></span>
@@ -103,6 +102,9 @@ function abrir() {
 
 <style scoped>
 .cc { position: relative; max-width: 440px; max-height: min(90dvh, 700px); overflow-y: auto; padding: 22px; display: grid; gap: 14px; align-content: start; }
+.cc__cab { display: flex; align-items: center; gap: 6px; margin-left: -8px; }
+.cc__atras { width: 34px; height: 34px; border: 0; border-radius: 50%; background: none; color: var(--tinta); display: grid; place-items: center; cursor: pointer; }
+.cc__atras:hover { background: var(--linea-suave); }
 .cc__tit { font-size: 19px; font-weight: 700; }
 .cc__campo { display: grid; gap: 5px; font-size: 13px; font-weight: 600; color: var(--texto); min-width: 0; }
 .cc__campo small { font-weight: 400; color: var(--suave); }
@@ -123,10 +125,6 @@ function abrir() {
 .cc__ops .input { width: 100%; min-width: 0; padding-right: 52px; }
 .cc__op .cc__cont { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; }
 .cc__vs { justify-self: center; font-size: 12px; font-weight: 700; color: var(--suave); line-height: 1; }
-.modo { display: flex; gap: 6px; padding: 4px; margin-top: -4px; border-radius: 12px; background: #f4f3f8; }
-.modo__b { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 10px; border: 0; border-radius: 9px; background: none; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--suave); cursor: pointer; white-space: nowrap; }
-.modo__b:hover { color: var(--primario-700); }
-.modo__b.on { background: #fff; color: var(--tinta); box-shadow: 0 1px 3px rgba(20, 10, 60, .12); }
 .cc__volver { justify-self: center; border: 0; background: none; color: var(--suave); font-weight: 500; cursor: pointer; padding: 6px 10px; margin-top: -6px; }
 @media (max-width: 640px) { .cc { width: 100%; max-width: 420px; border-radius: 18px; max-height: min(88dvh, 700px); padding: 18px; gap: 12px; } }
 </style>

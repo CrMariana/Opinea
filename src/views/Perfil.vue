@@ -13,6 +13,7 @@ import CompartirOpinion from '../components/CompartirOpinion.vue'
 import Carrusel from '../components/Carrusel.vue'
 import VisorFotos from '../components/VisorFotos.vue'
 import TarjetaOpinion from '../components/TarjetaOpinion.vue'
+import AgregarLista from '../components/AgregarLista.vue'
 import CompartirPerfil from '../components/CompartirPerfil.vue'
 import { categoriaPorId, tipoDe, iconoDe } from '../data/categorias.js'
 import { estado, sinRepetir, USUARIO_RE, USUARIO_MAX, aUsuario, usuarioLibre, sugerirUsuario, buscarOpinion, misResenas, negocioPorId, alternarEnPerfil, alternarComentarios, avisar, esVS } from '../store.js'
@@ -104,7 +105,13 @@ async function copiarPerfil() {
 const verGuardados = ref(false)
 const guardadas = computed(() => [...estado.guardados].reverse().map(buscarOpinion).filter(Boolean))
 const compartidas = computed(() => [...estado.compartidos].reverse().map(buscarOpinion).filter(Boolean))
-function verTab(t) { verOcultos.value = t === 'ocultos'; verCompartidos.value = t === 'compartidos'; verGuardados.value = t === 'guardados' }
+// Mis listas: pills debajo de las pestañas; al tocar una se ven sus opiniones
+const listaActiva = ref(null)
+const listaVista = computed(() => estado.misListas.find(l => l.id === listaActiva.value))
+const deLista = computed(() => (listaVista.value?.ops || []).map(buscarOpinion).filter(Boolean))
+const agregarA = ref(null) // id de la opinión que se agrega a una lista
+function verLista(id) { listaActiva.value = listaActiva.value === id ? null : id }
+function verTab(t) { listaActiva.value = null; verOcultos.value = t === 'ocultos'; verCompartidos.value = t === 'compartidos'; verGuardados.value = t === 'guardados' }
 const lista = computed(() => verOcultos.value ? privadas.value : publicas.value)
 watch(lista, () => nextTick(medirTextos))
 const seguidos = computed(() => estado.siguiendo.map(negocioPorId).filter(Boolean))
@@ -294,8 +301,19 @@ const bonito = t => {
 
     <!-- Al configurar solo se ve el formulario: las opiniones se ocultan -->
     <template v-if="!configurando">
+    <!-- Mis listas como pills -->
+    <div v-if="estado.misListas.length" class="listas" aria-label="Mis listas">
+      <button v-for="l in estado.misListas" :key="l.id" type="button" class="pill" :class="{ on: listaActiva === l.id }" :aria-pressed="listaActiva === l.id" @click="verLista(l.id)">{{ l.nombre }} <span>{{ l.ops.length }}</span></button>
+    </div>
+    <!-- Una lista elegida -->
+    <div v-if="listaVista">
+      <div v-if="deLista.length" class="guard">
+        <TarjetaOpinion v-for="x in deLista" :key="x.r.id" :opinion="x.r" :sobre="x.n" />
+      </div>
+      <div v-else class="vacio"><p class="vacio__txt">Esta lista aún no tiene opiniones.</p></div>
+    </div>
     <!-- Guardados (privado) -->
-    <div v-if="verGuardados">
+    <div v-else-if="verGuardados">
       <p class="guard__nota"><Icono nombre="candado" :tam="14" /> Solo tú puedes ver tus guardados.</p>
       <div v-if="guardadas.length" class="guard">
         <TarjetaOpinion v-for="x in guardadas" :key="x.r.id" :opinion="x.r" :sobre="x.n" />
@@ -335,6 +353,7 @@ const bonito = t => {
                 <button class="pub__puntos" aria-label="Opciones de mi publicación" :aria-expanded="menuId === o.id" @click="menuId = menuId === o.id ? null : o.id"><Icono nombre="puntosV" :tam="18" :grosor="3" /></button>
                 <div v-if="menuId === o.id" class="pub__menu">
                   <button @click="menuId = null; copiarOpinion(n, o)"><Icono nombre="enlace" :tam="16" /> Compartir enlace</button>
+                  <button @click="menuId = null; agregarA = o.id"><Icono nombre="mas" :tam="16" /> Agregar a lista</button>
                   <button @click="accion(alternarEnPerfil, o)"><Icono :nombre="o.enPerfil === false ? 'ojo' : 'ojoOff'" :tam="16" /> {{ o.enPerfil === false ? 'Mostrar en mi perfil' : 'Ocultar de mi perfil' }}</button>
                   <button @click="accion(alternarComentarios, o)"><Icono nombre="chat" :tam="16" /> {{ o.comentariosCerrados ? 'Abrir comentarios' : 'Cerrar comentarios' }}</button>
                 </div>
@@ -390,7 +409,8 @@ const bonito = t => {
     <CompartirPerfil v-if="compartiendoPerfil" :usuario="estado.usuario.usuario" @cerrar="compartiendoPerfil = false" />
     <CompartirOpinion v-if="compartiendo" :opinion="compartiendo.o" :negocio="compartiendo.n" @cerrar="compartiendo = null" />
     <VisorFotos v-if="viendoFotos" :fotos="viendoFotos" @cerrar="viendoFotos = null" />
-  </div>
+    <Transition name="velo"><AgregarLista v-if="agregarA" :opinion-id="agregarA" @cerrar="agregarA = null" /></Transition>
+</div>
 </template>
 
 <style scoped>
@@ -443,6 +463,11 @@ const bonito = t => {
 .nivel strong { font-size: 15.5px; color: var(--tinta); }
 .nivel p { font-size: 13.5px; color: var(--suave); }
 /* Pestañas subrayadas */
+.listas { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: -6px 0 16px; padding-bottom: 2px; }
+.pill { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border: 1px solid var(--linea); border-radius: 99px; background: #fff; font: inherit; font-size: 14px; font-weight: 500; color: var(--texto); cursor: pointer; white-space: nowrap; }
+.pill span { font-size: 12.5px; color: var(--suave); }
+.pill.on { background: var(--tinta); border-color: var(--tinta); color: #fff; }
+.pill.on span { color: rgba(255, 255, 255, .7); }
 .tabs { display: grid; grid-template-columns: repeat(4, 1fr); overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--linea-suave); margin-bottom: 18px; }
 .tab { position: relative; height: 46px; border: 0; background: none; font: inherit; font-size: 14.5px; padding: 0 6px; white-space: nowrap; font-weight: 500; color: var(--suave); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .solo-corto { display: none; }

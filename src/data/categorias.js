@@ -43,7 +43,10 @@ export const CATEGORIAS = [
     id: 'tecnologia', tipo: 'tema', nombre: 'Tecnología', icono: 'chip', color: '#6114f0',
     lema: 'Apps, redes e inteligencia artificial',
     palabras: ['tecnologia', 'apps', 'app', 'redes sociales', 'internet', 'ia', 'inteligencia artificial'],
-    subcategorias: [{ id: 'digital', nombre: 'Vida digital', palabras: ['apps', 'redes'] }],
+    subcategorias: [
+      { id: 'digital', nombre: 'Vida digital', palabras: ['redes', 'internet'] },
+      { id: 'apps', nombre: 'App', palabras: ['app', 'apps', 'aplicacion', 'aplicaciones', 'aplicativo'] }
+    ],
     aspectos: [], fotos: []
   },
   {

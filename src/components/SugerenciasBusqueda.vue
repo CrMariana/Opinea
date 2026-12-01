@@ -21,6 +21,10 @@ const existeIgual = computed(() => paginasPorNombre(props.texto).some(n => norma
 
 <template>
   <div class="op-res">
+    <!-- Crear: primero, justo debajo del buscador -->
+    <button v-if="!arroba && !existeIgual" type="button" class="op-res__item op-res__crear" @mousedown.prevent @click="emit('crear')">
+      <Icono nombre="mas" :tam="18" /> <span>Crear “{{ texto.trim() }}”</span> <Icono nombre="flecha" :tam="18" class="op-res__flecha" />
+    </button>
     <div class="op-res__lista">
       <!-- Con «@»: personas -->
       <template v-if="arroba">
@@ -52,10 +56,6 @@ const existeIgual = computed(() => paginasPorNombre(props.texto).some(n => norma
         </template>
       </template>
     </div>
-    <!-- Crear: siempre a la vista, fijo al final de la lista -->
-    <button v-if="!arroba && !existeIgual" type="button" class="op-res__item op-res__crear" @mousedown.prevent @click="emit('crear')">
-      <Icono nombre="mas" :tam="18" /> <span>Crear “{{ texto.trim() }}”</span> <Icono nombre="flecha" :tam="18" class="op-res__flecha" />
-    </button>
   </div>
 </template>
 

@@ -5,6 +5,7 @@
 import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import Carrusel from './Carrusel.vue'
+import AgregarLista from './AgregarLista.vue'
 import Icono from './Icono.vue'
 import Nota from './Nota.vue'
 import TextoMenciones from './TextoMenciones.vue'
@@ -95,6 +96,7 @@ const verCompartir = ref(false)
 const guardada = computed(() => estado.guardados.includes(o.value.id))
 function guardar() { avisar(alternarGuardado(o.value) ? 'Guardada en tu perfil › Guardados' : 'Quitada de Guardados') }
 // ¿La compartí en mi perfil? (el botón se pinta y muestra cuántas veces se compartió)
+const verListas = ref(false)
 const compartida = computed(() => estado.compartidos.includes(o.value.id))
 const verHistorial = ref(false)
 
@@ -195,6 +197,7 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
           <div class="op__fondo" @click="menuAbierto = false"></div>
           <div class="op__menu-lista" role="menu">
             <button v-if="negocio" role="menuitem" @click="menuAbierto = false; copiarEnlace()"><Icono nombre="enlace" :tam="16" /> Compartir enlace</button>
+            <button v-if="negocio" role="menuitem" @click="menuAbierto = false; verListas = true"><Icono nombre="mas" :tam="16" /> Agregar a lista</button>
             <button v-if="negocio && !o.propia" role="menuitem" @click="menuAbierto = false; compartirEnPerfil()"><Icono nombre="usuario" :tam="16" /> {{ compartida ? 'Quitar de mi perfil' : 'Compartir en mi perfil' }}</button>
             <button v-if="o.propia && misDelLugar.length > 1" role="menuitem" @click="menuAbierto = false; verHistorial = true"><Icono nombre="reloj" :tam="16" /> Mis opiniones aquí ({{ misDelLugar.length }})</button>
             <button v-if="o.propia" role="menuitem" @click="alternarMenuPropio(alternarEnPerfil)">
@@ -208,6 +211,7 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
       </div>
     </div>
 
+    <Transition name="velo"><AgregarLista v-if="verListas" :opinion-id="o.id" @cerrar="verListas = false" /></Transition>
     <CompartirOpinion v-if="verCompartir && negocio" :opinion="o" :negocio="negocio" @cerrar="verCompartir = false" />
 
     <!-- Mi historial sobre este lugar o tema, de la más reciente a la más antigua -->

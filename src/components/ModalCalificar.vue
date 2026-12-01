@@ -208,6 +208,7 @@ const opcionesVS = computed(() => puedeEditar.value ? [opA.value.trim(), opB.val
 // Desde aquí también se invita a abrir una comunidad para conversar del tema.
 const esComunidad = computed(() => !!negocio.value?.comunidad)
 const modo = ref('opinar') // opinar | comunidad
+const menuMas = ref(false)
 const preComunidad = ref({})
 function invitarComunidad(debate = false) {
   const n = negocio.value
@@ -316,11 +317,13 @@ function terminar() {
     <div v-else-if="!publicado" class="hoja cal" role="dialog" aria-modal="true" aria-labelledby="calTitulo">
       <div class="cal__cab">
         <h2 id="calTitulo">{{ esComunidad ? 'Tu respuesta' : 'Tu opinión' }}</h2>
-      </div>
-      <!-- Arriba y a la vista: opinar o convertir lo escrito en una consulta o debate -->
-      <div v-if="!esComunidad" class="modo" role="tablist" aria-label="Qué quieres hacer">
-        <button type="button" role="tab" aria-selected="true" class="modo__b on"><Icono nombre="estrella" :tam="16" /> Consulta</button>
-        <button type="button" role="tab" aria-selected="false" class="modo__b" @mousedown.prevent @click="invitarComunidad(true)"><Icono nombre="encuesta" :tam="16" /> Debate</button>
+        <!-- Menú «⋯»: crear un debate en vez de opinar -->
+        <div v-if="!esComunidad" class="cal__mas" @focusout="e => !e.currentTarget.contains(e.relatedTarget) && (menuMas = false)">
+          <button type="button" class="cal__puntos" aria-label="Más opciones" :aria-expanded="menuMas" @click="menuMas = !menuMas"><Icono nombre="puntos" :tam="20" /></button>
+          <div v-if="menuMas" class="cal__menu" role="menu">
+            <button type="button" role="menuitem" @mousedown.prevent @click="menuMas = false; invitarComunidad(true)"><Icono nombre="encuesta" :tam="17" /> Crear debate</button>
+          </div>
+        </div>
       </div>
 
       <!-- Lugar o tema: se busca, o se escribe para crearlo -->
@@ -479,6 +482,13 @@ function terminar() {
 .cal { position: relative; max-width: 460px; max-height: min(90dvh, 680px); overflow-y: auto; padding: 22px; display: grid; gap: 14px; align-content: start; }
 .cal__cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .cal__cab h2 { font-size: 22px; font-weight: 800; }
+.cal__mas { position: relative; }
+.cal__puntos { width: 36px; height: 36px; margin-right: -6px; border: 0; border-radius: 50%; background: none; color: var(--suave); display: grid; place-items: center; cursor: pointer; }
+.cal__puntos:hover, .cal__puntos[aria-expanded="true"] { color: var(--tinta); }
+.cal__menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; min-width: 190px; display: grid; padding: 6px; background: #fff; border: 1px solid var(--linea); border-radius: 12px; box-shadow: var(--sombra-md); }
+.cal__menu button { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 0; border-radius: 8px; background: none; font: inherit; font-size: 14.5px; color: var(--tinta); text-align: left; cursor: pointer; }
+.cal__menu button:hover { background: var(--primario-50); }
+.cal__menu svg { color: var(--suave); }
 .cal__x { flex: none; width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--linea-suave); color: var(--texto); display: grid; place-items: center; cursor: pointer; }
 .cal__x:hover { background: var(--linea); }
 .campo { display: grid; gap: 6px; }
@@ -525,10 +535,6 @@ function terminar() {
 .encuesta-btn.on .encuesta-btn__sw::after { transform: translateX(16px); }
 .modo-cambio-enter-active, .modo-cambio-leave-active { transition: opacity .14s ease, transform .14s ease; }
 .modo-cambio-enter-from, .modo-cambio-leave-to { opacity: 0; transform: translateY(6px); }
-.modo { display: flex; gap: 6px; padding: 4px; margin-top: -4px; border-radius: 12px; background: #f4f3f8; }
-.modo__b { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 10px; border: 0; border-radius: 9px; background: none; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--suave); cursor: pointer; white-space: nowrap; }
-.modo__b:hover { color: var(--primario-700); }
-.modo__b.on { background: #fff; color: var(--tinta); box-shadow: 0 1px 3px rgba(20, 10, 60, .12); }
 .invita { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px dashed var(--primario-200); border-radius: 12px; background: #fff; color: var(--tinta); text-align: left; cursor: pointer; }
 .invita:hover { background: var(--primario-50); }
 .invita__ic { flex: none; width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: var(--primario-50); color: var(--primario); }
