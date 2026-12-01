@@ -9,7 +9,8 @@ import { useRouter } from 'vue-router'
 import { estado, resumen, abrirCalificar, negocioPorId, ciudadActual, distritoActual, provinciaActual, zonaActual, aUsuario, esVS, actividadDe, haceCuanto } from '../store.js'
 import { normalizar } from '../lib/buscar.js'
 import SugerenciasBusqueda from '../components/SugerenciasBusqueda.vue'
-import { sugerenciasDe, porOpiniones, paginasPorNombre, categoriasPorTexto, conArroba, personasPorTexto, segunUbicacion, deCategoria, tipoDe } from '../lib/sugerencias.js'
+import { historial, recordarBusqueda, olvidarBusqueda, borrarHistorial } from '../lib/historial.js'
+import { sugerenciasDe, porOpiniones, paginasPorNombre, categoriasPorTexto, conArroba, personasPorTexto, segunUbicacion, deCategoria, tipoDe, OPCIONES_CAT } from '../lib/sugerencias.js'
 
 // Campo «Opina ahora»: desde 2 letras sugiere lugares, temas y categorías.
 // Los resultados se pintan en lugar de Tendencias (con pestañas por categoría) y se puede crear lo que no existe.
@@ -23,6 +24,7 @@ const categoriasSug = computed(() => categoriasPorTexto(consulta.value))
 const buscaArroba = computed(() => conArroba(consulta.value))
 const personasSug = computed(() => personasPorTexto(consulta.value))
 function irAPersona(p) {
+  recordarBusqueda({ tipo: 'persona', id: p.yo ? '' : p.usuario, texto: p.nombre, sub: p.yo ? 'Tu perfil' : '@' + p.usuario })
   q.value = ''
   document.activeElement?.blur?.()
   router.push(p.yo ? '/perfil' : `/@${p.usuario}`)
@@ -35,6 +37,7 @@ const lugarTxt = computed(() => distritoActual.value || provinciaActual.value ||
 const catFiltro = ref(null)
 watch(q, v => { if (catFiltro.value && v !== catFiltro.value.nombre) catFiltro.value = null })
 function verCategoria(o) {
+  recordarBusqueda({ tipo: 'categoria', id: o.key, texto: o.nombre, sub: 'Categoría' })
   catFiltro.value = o
   q.value = o.nombre
   document.activeElement?.blur?.()
@@ -83,7 +86,14 @@ const dosCifras = n => n < 10 ? '0' + n : n.toLocaleString('es-PE')
 
 // Una página que ya existe: se entra a ella (ahí se puede leer y opinar)
 const router = useRouter()
-function irAPagina(n) { q.value = ''; router.push(`/negocio/${n.id}`) }
+function irAPagina(n) { recordarBusqueda({ tipo: 'pagina', id: n.id, texto: n.nombre, sub: tipoDe(n) }); q.value = ''; router.push(`/negocio/${n.id}`) }
+// Historial de búsqueda: arriba de Tendencias (solo lo que todavía existe)
+const recientes = computed(() => historial.value.filter(h => h.tipo !== 'pagina' || negocioPorId(h.id)).slice(0, 5))
+function abrirReciente(h) {
+  if (h.tipo === 'pagina') return irAPagina(negocioPorId(h.id))
+  if (h.tipo === 'persona') return irAPersona(h.id ? { usuario: h.id, nombre: h.texto } : { yo: true, nombre: h.texto })
+  const o = OPCIONES_CAT.find(x => x.key === h.id); if (o) verCategoria(o)
+}
 function opinarNuevo() { if (!buscando.value) return; abrirCalificar('', consulta.value, true); q.value = '' }
 // Categoría elegida: el popup abre de una con la categoría puesta; solo falta el nombre
 function opinarEnCategoria(o) { abrirCalificar('', '', false, o.cat.id, o.sub.id); q.value = '' }
@@ -152,6 +162,15 @@ const hayEnOtraPestana = computed(() => (catFiltro.value || buscando.value) && (
           </Transition>
           <!-- Celular, buscador abierto y sin escribir: Tendencias de la ubicación elegida -->
           <div v-if="enfocado && !buscando" class="op-vacio" @mousedown.prevent>
+            <template v-if="recientes.length">
+              <p class="op-vacio__tit"><Icono nombre="reloj" :tam="16" /> Recientes <button type="button" class="op-vacio__borrar" @click="borrarHistorial">Borrar</button></p>
+              <div v-for="h in recientes" :key="h.tipo + h.id" class="op-vacio__item op-vacio__item--rec" role="button" tabindex="0" @click="abrirReciente(h)" @keydown.enter="abrirReciente(h)">
+                <span class="op-vacio__n"><Icono nombre="reloj" :tam="16" /></span>
+                <span class="op-vacio__t"><strong>{{ h.texto }}</strong><small>{{ h.sub }}</small></span>
+                <button type="button" class="op-vacio__quitar" aria-label="Quitar del historial" @click.stop="olvidarBusqueda(h)"><Icono nombre="cerrar" :tam="15" /></button>
+              </div>
+              <span class="op-vacio__sep"></span>
+            </template>
             <p class="op-vacio__tit"><Icono nombre="tendencia" :tam="16" /> Tendencias en {{ lugarTxt || 'Perú' }}</p>
             <button v-for="(t, k) in tendVacio" :key="t.id" type="button" class="op-vacio__item" @click="irAPagina(t.n)">
               <span class="op-vacio__n">{{ k + 1 }}</span>
@@ -322,6 +341,10 @@ button.tend__link { width: 100%; border: 0; background: none; font: inherit; tex
   .op-vacio__t { flex: 1; min-width: 0; display: grid; }
   .op-vacio__t strong { font-size: 15px; color: var(--tinta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .op-vacio__t small { font-size: 12.5px; color: var(--primario-700); }
+  .op-vacio__item--rec .op-vacio__t small { color: var(--suave); }
+  .op-vacio__borrar { margin-left: auto; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--primario); cursor: pointer; padding: 2px 4px; }
+  .op-vacio__quitar { flex: none; border: 0; background: none; color: var(--tenue); padding: 6px; display: grid; cursor: pointer; }
+  .op-vacio__sep { height: 1px; background: var(--linea-suave); margin: 8px 6px 12px; }
   .op-campo.activo { position: fixed !important; z-index: 150; inset: 0 0 auto 0; width: auto; max-width: none; height: calc(60px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 12px 0 6px !important; border: 0; border-bottom: 1px solid var(--linea); border-radius: 0; box-shadow: none !important; animation: none; }
   .op-campo.activo::before { content: ''; position: fixed; inset: 0; z-index: -1; background: #fff; }
   .op-campo.activo .op-campo__volver { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: var(--tinta); cursor: pointer; }

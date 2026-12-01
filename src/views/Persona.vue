@@ -91,7 +91,7 @@ function volver() { window.history.length > 1 ? router.back() : router.push('/')
 .volver { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; font-size: 17px; font-weight: 600; color: var(--tinta); cursor: pointer; padding: 6px 4px 6px 0; margin-bottom: 14px; }
 .cab { position: relative; display: flex; align-items: center; gap: 20px; margin-bottom: 22px; }
 .cab__menu { position: absolute; top: 0; right: 0; z-index: 15; }
-.cab__puntos { width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--linea-suave); color: var(--suave); display: grid; place-items: center; cursor: pointer; }
+.cab__puntos { width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: var(--suave); display: grid; place-items: center; cursor: pointer; }
 .cab__lista { position: absolute; right: 0; top: calc(100% + 6px); min-width: 240px; display: grid; padding: 6px; background: #fff; border: 1px solid var(--linea); border-radius: 12px; box-shadow: var(--sombra-md); }
 .cab__lista button { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 0; border-radius: 8px; background: none; font: inherit; font-size: 14.5px; color: var(--tinta); text-align: left; cursor: pointer; }
 .cab__lista button:hover { background: var(--primario-50); }

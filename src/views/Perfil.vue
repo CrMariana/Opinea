@@ -139,7 +139,6 @@ const compartiendo = ref(null)
 // Compartir: en el celular abre las apps del teléfono; en la computadora copia el enlace
 async function compartirOpinion(n, o) {
   const url = `${location.origin}/negocio/${n.id}#op-${o.id}`
-  if (navigator.share) { try { await navigator.share({ title: n.nombre, url }); return } catch (e) { if (e?.name === 'AbortError') return } }
   copiarOpinion(n, o)
 }
 async function copiarOpinion(n, o) {
@@ -303,7 +302,7 @@ const bonito = t => {
       </div>
       <div v-else class="vacio">
         <Icono nombre="marcador" :tam="32" />
-        <p class="vacio__txt">Guarda opiniones con el marcador para tenerlas a mano, por ejemplo las recomendaciones de tus amigos para un viaje.</p>
+        <p class="vacio__txt">Guarda opiniones con el marcador.</p>
       </div>
     </div>
     <!-- Compartidos (público) -->
@@ -313,8 +312,7 @@ const bonito = t => {
         <TarjetaOpinion v-for="x in compartidas" :key="x.r.id" :opinion="x.r" :sobre="x.n" />
       </div>
       <div v-else class="vacio">
-        <Icono nombre="compartirRedes" :tam="32" />
-        <p class="vacio__txt">Aún no compartes opiniones. Toca compartir en una opinión y elige «Compartir en mi perfil».</p>
+        <p class="vacio__txt">Aún no compartes opiniones.</p>
       </div>
     </div>
     <div v-else-if="pestana === 'opiniones'">
@@ -421,8 +419,8 @@ const bonito = t => {
 @media (max-width: 420px) { .cab { gap: 16px; } .av { width: 84px; height: 84px; font-size: 30px; } .cab h1 { font-size: 22px; } .cab--form { padding: 18px; } }
 .cab p { color: var(--suave); }
 .bio { color: var(--texto) !important; margin: 2px 0 4px; }
-.config { position: absolute; top: 0; right: 0; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--linea-suave); color: var(--texto); display: grid; place-items: center; cursor: pointer; }
-.config:hover { background: var(--linea); }
+.config { position: absolute; top: 0; right: -8px; width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: var(--suave); display: grid; place-items: center; cursor: pointer; }
+.config:hover { color: var(--tinta); }
 .menu-perfil { position: absolute; top: 0; right: 0; z-index: 15; }
 .menu-perfil .config { position: static; }
 .menu-perfil__lista { position: absolute; right: 0; top: calc(100% + 6px); min-width: 230px; display: grid; padding: 6px; background: #fff; border: 1px solid var(--linea); border-radius: 12px; box-shadow: var(--sombra-md); }
@@ -519,7 +517,7 @@ const bonito = t => {
 /* Publicaciones compactas del perfil */
 .pubs { display: grid; gap: 12px; }
 .pub { display: flex; gap: 14px; padding: 16px; background: #fff; border: 1px solid var(--linea); border-radius: 18px; box-shadow: var(--sombra-sm); cursor: pointer; }
-.pub:hover { background: var(--fondo); }
+@media (hover: hover) { .pub:hover { border-color: var(--primario-100, #e4dcff); } }
 
 .pub.oculta { opacity: .65; }
 /* El cuadro de la imagen (tamaño de siempre) termina antes de la fila de íconos */
@@ -530,7 +528,7 @@ const bonito = t => {
 @media (max-width: 420px) { .pub__mini { width: 72px; height: 96px; } .pub { gap: 12px; padding: 14px; } }
 .pub__mini--foto { cursor: zoom-in; }
 /* Sin foto: ícono pequeño en gris sobre fondo gris, neutro para no llamar la atención */
-.pub__mini:not(.pub__mini--foto) { width: 40px; height: 40px; border-radius: 50%; background: #f1f1f4; color: #8f8fa0; }
+.pub__mini:not(.pub__mini--foto) { background: #f4f4f7; color: #a5a5b4; }
 .pub__donde { display: flex; align-items: center; gap: 4px; margin-top: -2px; color: var(--suave); font-size: 13px; min-width: 0; }
 .pub__donde svg { flex: none; }
 .pub__donde span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -565,7 +563,7 @@ const bonito = t => {
 .pub__oculta { color: var(--suave); font-weight: 600; }
 .pub__menu-wrap { position: relative; flex: none; margin: -4px -8px 0 -2px; }
 .pub__puntos { border: 0; background: none; color: var(--tenue); padding: 4px; border-radius: 8px; cursor: pointer; display: grid; }
-.pub__puntos:hover { background: var(--linea-suave); }
+.pub__puntos:hover { color: var(--tinta); }
 .pub__menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; min-width: 220px; display: grid; padding: 6px; background: #fff; border: 1px solid var(--linea); border-radius: 12px; box-shadow: var(--sombra-md); }
 .pub__menu button { display: flex; align-items: center; gap: 10px; text-align: left; border: 0; background: none; padding: 10px 12px; border-radius: 8px; font-size: 14.5px; color: var(--tinta); cursor: pointer; }
 .pub__menu svg { color: var(--suave); flex: none; }
