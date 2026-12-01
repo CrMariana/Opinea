@@ -260,7 +260,9 @@ const hayEnOtraPestana = computed(() => (catFiltro.value || buscando.value) && (
 .hero__cta.op-campo { z-index: 30; }
 .hero__frase { position: relative; z-index: 0; margin-top: 18px; font-size: 12.5px; line-height: 1.4; font-weight: 400; color: #70757A; text-align: center; letter-spacing: .01em; }
 .hero__frase b { color: var(--primario); font-weight: 400; }
-.op-campo.activo { border-color: var(--primario); box-shadow: none !important; }
+/* Borde morado bien visible: al pasar el mouse (suave) y al escribir (fuerte), sin sombra */
+@media (hover: hover) { .op-campo:hover { border-color: #b9a5ff; } }
+.op-campo.activo { border: 2px solid var(--primario); box-shadow: none !important; }
 .op-campo__ic { flex: none; display: grid; color: var(--suave); transition: color .15s; }
 .op-campo.activo .op-campo__ic { color: var(--primario); }
 .op-campo__in { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; font: inherit; font-size: 17px; font-weight: 600; color: var(--tinta); }
