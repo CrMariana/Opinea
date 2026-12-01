@@ -1,8 +1,9 @@
 <script setup>
 // «Agregar a lista»: mis listas con una casilla cada una, crear una lista nueva con su nombre y «Guardar» para aplicar.
+// Cada lista tiene su menú «⋮» para cambiarle el nombre o eliminarla (con confirmación).
 import { ref, nextTick } from 'vue'
 import Icono from './Icono.vue'
-import { estado, crearLista, alternarEnLista, avisar } from '../store.js'
+import { estado, crearLista, alternarEnLista, renombrarLista, borrarLista, avisar } from '../store.js'
 
 const props = defineProps({ opinionId: { type: String, required: true } })
 const emit = defineEmits(['cerrar'])
@@ -30,6 +31,25 @@ function crear() {
   nombre.value = ''; creando.value = false
 }
 nextTick(() => creando.value && campo.value?.focus())
+
+// Menú «⋮» de cada lista: editar el nombre o eliminarla
+const menuDe = ref(null)
+const editandoId = ref(null)
+const nombreEdit = ref('')
+const borrandoId = ref(null)
+function editar(l) { menuDe.value = null; borrandoId.value = null; editandoId.value = l.id; nombreEdit.value = l.nombre; nextTick(() => document.querySelector('.al__edit input')?.focus()) }
+function guardarNombre(l) {
+  const n = nombreEdit.value.trim()
+  if (!n) return
+  if (estado.misListas.some(x => x.id !== l.id && x.nombre.toLowerCase() === n.toLowerCase())) return avisar('Ya tienes una lista con ese nombre')
+  renombrarLista(l.id, n); editandoId.value = null; avisar('Nombre actualizado')
+}
+function pedirBorrar(l) { menuDe.value = null; editandoId.value = null; borrandoId.value = l.id }
+function borrar(l) {
+  borrarLista(l.id)
+  const s = new Set(elegidas.value); s.delete(l.id); elegidas.value = s
+  borrandoId.value = null; avisar('Lista eliminada')
+}
 </script>
 
 <template>
@@ -41,12 +61,33 @@ nextTick(() => creando.value && campo.value?.focus())
       </div>
 
       <div v-if="estado.misListas.length" class="al__listas">
-        <label v-for="l in estado.misListas" :key="l.id" class="al__fila" :class="{ on: esta(l) }">
-          <input type="checkbox" class="al__sr" :checked="esta(l)" @change="alternar(l)" />
-          <span class="al__caja" aria-hidden="true"><Icono nombre="check" :tam="13" :grosor="3" /></span>
-          <span class="al__n">{{ l.nombre }}</span>
-          <small>{{ l.ops.length + (esta(l) && !l.ops.includes(opinionId) ? 1 : 0) - (!esta(l) && l.ops.includes(opinionId) ? 1 : 0) }}</small>
-        </label>
+        <div v-for="l in estado.misListas" :key="l.id" class="al__item">
+          <!-- Editar el nombre -->
+          <form v-if="editandoId === l.id" class="al__edit" @submit.prevent="guardarNombre(l)">
+            <input v-model="nombreEdit" class="input" :maxlength="MAX" aria-label="Nuevo nombre de la lista" @keydown.esc.stop="editandoId = null" />
+            <button class="btn btn-primario" :disabled="!nombreEdit.trim()">Listo</button>
+          </form>
+          <!-- Confirmar antes de eliminar: las opiniones siguen en «Todo» -->
+          <div v-else-if="borrandoId === l.id" class="al__borrar">
+            <p>¿Eliminar «<b>{{ l.nombre }}</b>»? Sus opiniones siguen en Todo.</p>
+            <div><button type="button" class="al__no" @click="borrandoId = null">Cancelar</button><button type="button" class="al__si" @click="borrar(l)">Eliminar</button></div>
+          </div>
+          <template v-else>
+            <label class="al__fila" :class="{ on: esta(l) }">
+              <input type="checkbox" class="al__sr" :checked="esta(l)" @change="alternar(l)" />
+              <span class="al__caja" aria-hidden="true"><Icono nombre="check" :tam="13" :grosor="3" /></span>
+              <span class="al__n">{{ l.nombre }}</span>
+              <small>{{ l.ops.length + (esta(l) && !l.ops.includes(opinionId) ? 1 : 0) - (!esta(l) && l.ops.includes(opinionId) ? 1 : 0) }}</small>
+            </label>
+            <div class="al__mas" @focusout="e => !e.currentTarget.contains(e.relatedTarget) && (menuDe = null)">
+              <button type="button" class="al__puntos" :aria-label="`Opciones de ${l.nombre}`" :aria-expanded="menuDe === l.id" @click="menuDe = menuDe === l.id ? null : l.id"><Icono nombre="puntosV" :tam="17" :grosor="3" /></button>
+              <div v-if="menuDe === l.id" class="al__menu" role="menu">
+                <button type="button" role="menuitem" @click="editar(l)"><Icono nombre="lapiz" :tam="15" /> Editar nombre</button>
+                <button type="button" role="menuitem" class="peligro" @click="pedirBorrar(l)"><Icono nombre="cerrar" :tam="15" /> Eliminar lista</button>
+              </div>
+            </div>
+          </template>
+        </div>
       </div>
 
       <form v-if="creando" class="al__crear" @submit.prevent="crear">
@@ -60,13 +101,31 @@ nextTick(() => creando.value && campo.value?.focus())
 </template>
 
 <style scoped>
-.al { width: min(400px, calc(100vw - 32px)); padding: 20px; display: grid; gap: 14px; }
+.al { width: min(400px, calc(100vw - 32px)); max-height: 86dvh; overflow-y: auto; padding: 20px; display: grid; gap: 14px; }
 .al__cab { display: flex; align-items: center; justify-content: space-between; }
 .al__cab h2 { font-size: 19px; font-weight: 700; }
 .al__x { width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--linea-suave); color: var(--texto); display: grid; place-items: center; cursor: pointer; }
-.al__listas { display: grid; gap: 2px; max-height: 260px; overflow-y: auto; }
+.al__listas { display: grid; gap: 2px; }
 .al__sr { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
-.al__fila { display: flex; align-items: center; gap: 12px; padding: 10px 8px; border-radius: 10px; cursor: pointer; }
+.al__item { display: flex; align-items: center; gap: 2px; }
+.al__fila { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px 8px; border-radius: 10px; cursor: pointer; }
+.al__mas { position: relative; flex: none; }
+.al__puntos { width: 32px; height: 32px; border: 0; border-radius: 50%; background: none; color: var(--suave); display: grid; place-items: center; cursor: pointer; }
+.al__puntos:hover, .al__puntos[aria-expanded="true"] { color: var(--tinta); }
+.al__menu { position: absolute; right: 0; top: calc(100% + 2px); z-index: 10; min-width: 170px; display: grid; padding: 6px; background: #fff; border: 1px solid var(--linea); border-radius: 12px; box-shadow: var(--sombra-md); }
+.al__menu button { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 0; border-radius: 8px; background: none; font: inherit; font-size: 14px; color: var(--tinta); text-align: left; cursor: pointer; }
+.al__menu button:hover { background: #f6f6f9; }
+.al__menu svg { color: var(--suave); }
+.al__menu .peligro { color: #d14343; }
+.al__menu .peligro svg { color: #d14343; }
+.al__edit { flex: 1; display: flex; gap: 8px; padding: 4px 0; }
+.al__edit .input { flex: 1; min-width: 0; }
+.al__borrar { flex: 1; display: grid; gap: 8px; padding: 10px; border-radius: 10px; background: #fdf1f1; }
+.al__borrar p { margin: 0; font-size: 14px; line-height: 1.4; color: var(--texto); }
+.al__borrar b { color: var(--tinta); }
+.al__borrar div { display: flex; justify-content: flex-end; gap: 8px; }
+.al__no { height: 34px; padding: 0 12px; border: 1px solid var(--linea); border-radius: 10px; background: #fff; font: inherit; font-size: 14px; font-weight: 600; color: var(--texto); cursor: pointer; }
+.al__si { height: 34px; padding: 0 12px; border: 0; border-radius: 10px; background: #d14343; font: inherit; font-size: 14px; font-weight: 700; color: #fff; cursor: pointer; }
 .al__fila:hover { background: #f7f7fa; }
 .al__caja { flex: none; width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid #c9c3d9; background: #fff; display: grid; place-items: center; color: transparent; }
 .al__fila.on .al__caja { background: var(--primario); border-color: var(--primario); color: #fff; }

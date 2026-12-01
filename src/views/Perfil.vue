@@ -14,6 +14,7 @@ import Carrusel from '../components/Carrusel.vue'
 import VisorFotos from '../components/VisorFotos.vue'
 import TarjetaOpinion from '../components/TarjetaOpinion.vue'
 import AgregarLista from '../components/AgregarLista.vue'
+import EditarLista from '../components/EditarLista.vue'
 import CompartirPerfil from '../components/CompartirPerfil.vue'
 import { categoriaPorId, tipoDe, iconoDe } from '../data/categorias.js'
 import { estado, sinRepetir, USUARIO_RE, USUARIO_MAX, aUsuario, usuarioLibre, sugerirUsuario, buscarOpinion, misResenas, negocioPorId, alternarEnPerfil, alternarComentarios, avisar, esVS } from '../store.js'
@@ -112,6 +113,8 @@ const listaVista = computed(() => estado.misListas.find(l => l.id === listaActiv
 // Las listas son de opiniones: los debates no se agregan (si quedaron de antes, no se muestran)
 const deLista = computed(() => (listaVista.value?.ops || []).map(buscarOpinion).filter(Boolean).filter(x => !esVS(x.n)))
 const agregarA = ref(null) // id de la opinión que se agrega a una lista
+const editandoLista = ref(false)
+function listaEliminada() { editandoLista.value = false; listaActiva.value = null }
 function verLista(id) { listaActiva.value = listaActiva.value === id ? null : id; if (listaActiva.value) { verOcultos.value = false; verCompartidos.value = false; verGuardados.value = false } }
 function verTab(t) { listaActiva.value = null; verOcultos.value = t === 'ocultos'; verCompartidos.value = t === 'compartidos'; verGuardados.value = t === 'guardados' }
 // Con una lista elegida se ven sus opiniones con el mismo formato de tarjeta (imagen al costado)
@@ -309,6 +312,8 @@ const bonito = t => {
       <button type="button" class="pill" :class="{ on: !listaActiva }" :aria-pressed="!listaActiva" @click="listaActiva = null">Todo</button>
       <button v-for="l in estado.misListas" :key="l.id" type="button" class="pill" :class="{ on: listaActiva === l.id }" :aria-pressed="listaActiva === l.id" @click="verLista(l.id)">{{ l.nombre }} <span>{{ l.ops.length }}</span></button>
     </div>
+    <!-- Lista elegida: editar su nombre o eliminarla -->
+    <button v-if="listaVista" type="button" class="lista-edit" @click="editandoLista = true"><Icono nombre="lapiz" :tam="15" /> Editar lista</button>
     <!-- Una lista elegida -->
     <div v-if="listaVista && !deLista.length" class="vacio"><p class="vacio__txt">Esta lista aún no tiene opiniones.</p></div>
     <!-- Guardados (privado) -->
@@ -361,7 +366,7 @@ const bonito = t => {
               <button class="pub__btn" aria-label="Compartir" title="Compartir" @click="compartirOpinion(n, o)"><Icono nombre="reenviar" :tam="19" /></button>
               <!-- Menú «⋯» abajo a la derecha (en los debates no va) -->
               <div v-if="!esVS(n)" class="pub__menu-wrap">
-                <button class="pub__puntos" aria-label="Opciones de mi publicación" :aria-expanded="menuId === o.id" @click="menuId = menuId === o.id ? null : o.id"><Icono nombre="puntos" :tam="19" /></button>
+                <button class="pub__puntos" aria-label="Opciones de mi publicación" :aria-expanded="menuId === o.id" @click="menuId = menuId === o.id ? null : o.id"><Icono nombre="puntosV" :tam="19" :grosor="3" /></button>
                 <div v-if="menuId === o.id" class="pub__menu">
                   <button @click="menuId = null; copiarOpinion(n, o)"><Icono nombre="enlace" :tam="16" /> Compartir enlace</button>
                   <button @click="menuId = null; agregarA = o.id"><Icono nombre="mas" :tam="16" /> Agregar a lista</button>
@@ -408,7 +413,8 @@ const bonito = t => {
     <CompartirPerfil v-if="compartiendoPerfil" :usuario="estado.usuario.usuario" @cerrar="compartiendoPerfil = false" />
     <CompartirOpinion v-if="compartiendo" :opinion="compartiendo.o" :negocio="compartiendo.n" @cerrar="compartiendo = null" />
     <VisorFotos v-if="viendoFotos" :fotos="viendoFotos" @cerrar="viendoFotos = null" />
-    <Transition name="velo"><AgregarLista v-if="agregarA" :opinion-id="agregarA" @cerrar="agregarA = null" /></Transition>
+    <Transition name="velo"><EditarLista v-if="editandoLista && listaVista" :lista-id="listaActiva" @cerrar="editandoLista = false" @eliminada="listaEliminada" /></Transition>
+  <Transition name="velo"><AgregarLista v-if="agregarA" :opinion-id="agregarA" @cerrar="agregarA = null" /></Transition>
 </div>
 </template>
 
@@ -463,9 +469,11 @@ const bonito = t => {
 .nivel p { font-size: 13.5px; color: var(--suave); }
 /* Pestañas subrayadas */
 .listas { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: -6px 0 16px; padding-bottom: 2px; }
+.lista-edit { display: inline-flex; align-items: center; gap: 6px; margin: -8px 0 14px; padding: 4px 2px; border: 0; background: none; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--suave); cursor: pointer; }
+.lista-edit:hover { color: var(--tinta); }
 .pill { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border: 1px solid var(--linea); border-radius: 99px; background: #fff; font: inherit; font-size: 14px; font-weight: 500; color: var(--texto); cursor: pointer; white-space: nowrap; }
 .pill span { font-size: 12.5px; color: var(--suave); }
-.pill.on { background: var(--tinta); border-color: var(--tinta); color: #fff; }
+.pill.on { background: #4a4a57; border-color: #4a4a57; color: #fff; }
 .pill.on span { color: rgba(255, 255, 255, .7); }
 .tabs { display: grid; grid-template-columns: repeat(4, 1fr); overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--linea-suave); margin-bottom: 18px; }
 .tab { position: relative; height: 46px; border: 0; background: none; font: inherit; font-size: 14.5px; padding: 0 6px; white-space: nowrap; font-weight: 500; color: var(--suave); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }

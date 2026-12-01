@@ -73,7 +73,7 @@ function abrir() {
       <div class="modo" role="tablist" aria-label="Qué quieres hacer">
         <button type="button" role="tab" aria-selected="false" aria-label="Opina" title="Opina" class="modo__b" @click="emit('volver')"><Icono nombre="estrella" :tam="18" /></button>
         <button type="button" role="tab" :aria-selected="!debate" aria-label="Consulta" title="Consulta" class="modo__b" :class="{ on: !debate }" @click="cambiar(false)"><Icono nombre="chat" :tam="18" /></button>
-        <button type="button" role="tab" :aria-selected="debate" aria-label="Debate" title="Debate" class="modo__b" :class="{ on: debate }" @click="cambiar(true)"><Icono nombre="torta" :tam="18" /></button>
+        <button type="button" role="tab" :aria-selected="debate" aria-label="Debate" title="Debate" class="modo__b" :class="{ on: debate }" @click="cambiar(true)"><Icono nombre="grafico" :tam="18" /></button>
       </div>
     </div>
 

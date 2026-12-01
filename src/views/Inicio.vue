@@ -104,6 +104,11 @@ const tendVacio = computed(() => (pestana.value === 'consulta' ? comunidades.val
 const esMovil = () => window.matchMedia('(max-width: 767px)').matches
 watch(enfocado, v => { document.documentElement.style.overflow = v && esMovil() ? 'hidden' : '' })
 onUnmounted(() => { document.documentElement.style.overflow = '' })
+// Al tocar una sugerencia o «Crear» en el celular, el campo pierde el foco un instante antes del toque.
+// Por eso el panel se cierra con una pequeña demora: así el toque llega a la opción.
+let tSalir = null
+function alEntrar() { clearTimeout(tSalir); enfocado.value = true }
+function alSalir() { clearTimeout(tSalir); tSalir = setTimeout(() => (enfocado.value = false), 220) }
 function cerrarBuscador() { q.value = ''; document.activeElement?.blur?.() }
 // Enter (la flecha del teclado): entra a la página si el nombre coincide exacto; si no, abre «Crear».
 function alEnter() {
@@ -138,7 +143,7 @@ const hayEnOtraPestana = computed(() => (catFiltro.value || buscando.value) && (
           <button v-if="enfocado" type="button" class="op-campo__volver" aria-label="Volver" @mousedown.prevent @click="cerrarBuscador"><Icono nombre="izq" :tam="20" /></button>
           <span class="op-campo__ic"><Icono nombre="buscar" :tam="20" /></span>
           <input v-model="q" class="op-campo__in" placeholder="Buscar" aria-label="¿Sobre qué quieres opinar?" enterkeyhint="go"
-            @focus="enfocado = true" @blur="enfocado = false" @keydown.enter="alEnter" />
+            @focus="alEntrar" @blur="alSalir" @keydown.enter="alEnter" />
           <button v-if="q" type="button" class="op-campo__x" aria-label="Borrar" @mousedown.prevent @click="limpiar"><Icono nombre="cerrar" :tam="16" /></button>
           <!-- Sugerencias: lista compacta con su propio scroll, para que se siga viendo lo de abajo -->
           <Transition name="desp">

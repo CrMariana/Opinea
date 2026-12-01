@@ -377,7 +377,7 @@ export function alternarGuardado(resena) {
 }
 // Mis listas (p. ej. «Viaje a Cusco»): agrupan opiniones; se ven como pills en mi perfil
 export function crearLista(nombre) {
-  const l = { id: 'l' + Date.now().toString(36), nombre: nombre.trim().slice(0, 30), ops: [] }
+  const l = { id: 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), nombre: nombre.trim().slice(0, 30), ops: [] }
   estado.misListas.push(l)
   return l
 }
@@ -391,6 +391,11 @@ export function alternarEnLista(listaId, opId) {
 export function borrarLista(listaId) {
   const i = estado.misListas.findIndex(x => x.id === listaId)
   if (i >= 0) estado.misListas.splice(i, 1)
+}
+export function renombrarLista(listaId, nombre) {
+  const l = estado.misListas.find(x => x.id === listaId)
+  const n = nombre.trim().slice(0, 30)
+  if (l && n) l.nombre = n
 }
 // «Compartir en mi perfil»: la opinión aparece en la pestaña Compartidos de mi perfil (la ve cualquiera que entre a él)
 export function alternarCompartido(resena) {

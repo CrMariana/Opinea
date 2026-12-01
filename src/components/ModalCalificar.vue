@@ -154,8 +154,12 @@ const UBICACIONES = [
 ]
 const ciudadesFiltradas = computed(() => {
   const t = normalizar(filtro.value.trim())
+  // Sin escribir y con una ciudad elegida (p. ej. Lima): primero esa ciudad y todos sus distritos, luego las demás ciudades
+  const c = negocio.value?.ciudad
+  if (!t && c) return [...UBICACIONES.filter(u => u.ciudad === c && !u.distrito), ...UBICACIONES.filter(u => u.ciudad === c && u.distrito), ...UBICACIONES.filter(u => u.ciudad !== c && !u.distrito)]
+  if (!t) return UBICACIONES.filter(u => !u.distrito)
   return UBICACIONES.filter(u => normalizar(u.texto).includes(t))
-    .sort((a, b) => normalizar(b.texto).startsWith(t) - normalizar(a.texto).startsWith(t)).slice(0, 40)
+    .sort((a, b) => normalizar(b.texto).startsWith(t) - normalizar(a.texto).startsWith(t)).slice(0, 60)
 })
 const ubicacionTxt = computed(() => [negocio.value?.distrito, negocio.value?.ciudad].filter(Boolean).join(', '))
 const campoFiltro = ref(null)
@@ -167,7 +171,13 @@ function abrir(cual) {
 }
 // Al elegir categoría, el botón de ícono (a la izquierda) toma el ícono sugerido para ese tipo; se puede cambiar con el lápiz
 function elegirCategoria(op) { cambiarCategoria(op.catId); negocio.value.sub = op.subId; abierto.value = null }
-function elegirCiudad(u) { negocio.value.ciudad = u.ciudad; negocio.value.distrito = u.distrito; abierto.value = null }
+// Al elegir una ciudad entera, la lista sigue abierta mostrando sus distritos; al elegir un distrito, se cierra
+function elegirCiudad(u) {
+  negocio.value.ciudad = u.ciudad; negocio.value.distrito = u.distrito
+  if (u.distrito) { abierto.value = null; return }
+  filtro.value = ''
+  nextTick(() => document.querySelector('.cal .sel__lista')?.scrollTo({ top: 0 }))
+}
 // Solo online: sin ubicación (el campo desaparece y se borra lo elegido)
 function toggleOnline() {
   negocio.value.online = !negocio.value.online
@@ -240,7 +250,7 @@ const MAX_FOTOS = 3
 const fotos = ref([])
 const enPerfil = ref(estado.mostrarEnPerfilPorDefecto)
 const restantes = computed(() => MAX_OPINION - texto.value.length)
-const puedePublicar = computed(() => !!negocio.value && esComunidad.value ? texto.value.trim().length >= 2 : !!negocio.value && (esDebateVS.value ? texto.value.trim().length >= 2 : estrellas.value > 0) && negocio.value.categoriaElegida !== false && (negocio.value.nombre || '').trim().length >= 2)
+const puedePublicar = computed(() => !!negocio.value && esComunidad.value ? texto.value.trim().length >= 2 : !!negocio.value && (esDebateVS.value ? texto.value.trim().length >= 2 : estrellas.value > 0) && (negocio.value.categoriaElegida !== false || !puedeEditar.value) && (negocio.value.nombre || '').trim().length >= 2)
 
 // Menciones con @ (como en Facebook): desde 3 caracteres sugiere páginas de Opinea
 const campoTxt = ref(null)
@@ -326,7 +336,7 @@ function terminar() {
         <div v-if="!esComunidad" class="modo" role="tablist" aria-label="Qué quieres hacer">
           <button type="button" role="tab" aria-selected="true" aria-label="Opina" title="Opina" class="modo__b on"><Icono nombre="estrella" :tam="18" /></button>
           <button type="button" role="tab" aria-selected="false" aria-label="Consulta" title="Consulta" class="modo__b" @click="invitarComunidad(false)"><Icono nombre="chat" :tam="18" /></button>
-          <button type="button" role="tab" aria-selected="false" aria-label="Debate" title="Debate" class="modo__b" @click="invitarComunidad(true)"><Icono nombre="torta" :tam="18" /></button>
+          <button type="button" role="tab" aria-selected="false" aria-label="Debate" title="Debate" class="modo__b" @click="invitarComunidad(true)"><Icono nombre="grafico" :tam="18" /></button>
         </div>
       </div>
 
@@ -389,7 +399,7 @@ function terminar() {
             <Icono v-if="negocio.categoriaElegida === false" nombre="buscar" :tam="16" /> <span>{{ negocio.categoriaElegida === false ? 'Buscar categoría' : (subSel?.nombre || catSel.nombre) }}</span>
             <svg v-if="puedeEditar" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6" /></svg>
           </button>
-          <ul v-if="abierto === 'cat' && filtro.trim()" class="sel__lista">
+          <ul v-if="abierto === 'cat'" class="sel__lista">
             <li v-for="op in categoriasFiltradas" :key="op.key"><button @mousedown.prevent :class="{ on: negocio.categoriaElegida !== false && op.catId === negocio.categoria && op.subId === negocio.sub }" @click="elegirCategoria(op)"><Icono :nombre="op.icono" :tam="16" /> {{ op.nombre }}</button></li>
               <li v-if="!categoriasFiltradas.length" class="sel__vacio">No encontramos esa categoría</li>
               <!-- ¿No está su categoría? Puede elegir «Otros» -->
@@ -410,7 +420,7 @@ function terminar() {
             <Icono v-if="!negocio.ciudad" nombre="buscar" :tam="16" /> <span>{{ ubicacionTxt || 'Buscar ubicación' }}</span>
             <svg v-if="puedeEditar" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6" /></svg>
           </button>
-          <ul v-if="abierto === 'ciudad' && filtro.trim()" class="sel__lista">
+          <ul v-if="abierto === 'ciudad'" class="sel__lista">
             <li v-for="u in ciudadesFiltradas" :key="u.key"><button @mousedown.prevent :class="{ on: u.ciudad === negocio.ciudad && u.distrito === (negocio.distrito || '') }" @click="elegirCiudad(u)">{{ u.texto }}</button></li>
             <li v-if="!ciudadesFiltradas.length" class="sel__vacio">Sin resultados</li>
           </ul>
@@ -475,6 +485,8 @@ function terminar() {
         </div>
       </div>
 
+      <!-- Lugar nuevo sin categoría: el botón se habilita al elegirla -->
+      <p v-if="negocio && !esComunidad && negocio.categoriaElegida === false && !puedePublicar" class="cal__falta">Elige una categoría para publicar.</p>
       <button v-if="negocio" class="btn btn-primario btn-lg btn-bloque" :disabled="!puedePublicar" @click="publicar">{{ esComunidad ? 'Responder' : 'Publicar opinión' }}</button>
     </div>
     </Transition>
@@ -490,6 +502,7 @@ function terminar() {
 <style scoped>
 .cal { position: relative; max-width: 460px; max-height: min(90dvh, 680px); overflow-y: auto; padding: 22px; display: grid; gap: 14px; align-content: start; }
 .cal__cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.cal__falta { margin: -4px 0 0; font-size: 13px; font-weight: 600; color: #b26a00; text-align: center; }
 .cal__cab h2 { font-size: 22px; font-weight: 800; }
 .cal__x { flex: none; width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--linea-suave); color: var(--texto); display: grid; place-items: center; cursor: pointer; }
 .cal__x:hover { background: var(--linea); }
