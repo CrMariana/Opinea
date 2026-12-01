@@ -185,7 +185,7 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
       </button>
       <!-- Compartir: en el celular abre las apps del teléfono; en la computadora copia el enlace. Guardar va al costado -->
       <!-- En los debates: enlace (copia directo) y guardar, sin el menú «⋯» -->
-      <button v-if="negocio && enDebate" class="op__img" aria-label="Copiar enlace" title="Copiar enlace" @click="copiarEnlace"><Icono nombre="enlace" :tam="19" /></button>
+      <button v-if="negocio && enDebate" class="op__img" aria-label="Compartir enlace" title="Compartir enlace" @click="copiarEnlace"><Icono nombre="compartir" :tam="19" /></button>
       <button v-else-if="negocio" class="op__img" :class="{ 'op__img--on': compartida }" :aria-pressed="compartida" :aria-label="compartida ? 'Quitar de mi perfil' : 'Compartir en mi perfil'" :title="compartida ? 'Quitar de mi perfil' : 'Compartir en mi perfil'" @click="compartirDirecto"><Icono nombre="reenviar" :tam="19" /></button>
       <!-- Guardar (marcador, privado): opiniones de otras personas; se ven en Perfil › Guardados -->
       <button class="op__guardar" :class="{ on: guardada }" :aria-pressed="guardada" :aria-label="guardada ? 'Quitar de Guardados' : 'Guardar'" :title="guardada ? 'Quitar de Guardados' : 'Guardar'" @click="guardar"><Icono nombre="marcador" :tam="19" :relleno="guardada" /></button>
