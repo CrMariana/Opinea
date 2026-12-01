@@ -2,7 +2,9 @@
 // - Sin «@»: categorías y páginas en una sola lista, por relevancia (primero lo que empieza con lo escrito,
 //   luego lo más opinado), respetando la ubicación elegida (lo Online vale para todo el Perú).
 // - Con «@»: solo personas.
-import { estado, resumen, ciudadActual, distritoActual, provinciaActual, departamentoActual, personas, aUsuario, esVS } from '../store.js'
+import { computed } from 'vue'
+import { TENDENCIAS } from '../data/tendencias.js'
+import { estado, resumen, negocioPorId, ciudadActual, distritoActual, provinciaActual, departamentoActual, personas, aUsuario, esVS } from '../store.js'
 import { DEPARTAMENTOS, provinciaDe } from '../data/ubicaciones.js'
 import { categoriaPorId, CATEGORIAS } from '../data/categorias.js'
 import { normalizar } from './buscar.js'
@@ -97,3 +99,18 @@ export const tipoTitulo = n => n.comunidad ? 'Consulta' : esVS(n) ? 'Votación' 
 export const tipoDe = n => { const c = categoriaPorId[n.categoria]; return c?.subcategorias.find(s => s.id === n.sub)?.nombre || c?.nombre || '' }
 export const lugarDe = n => n.online ? 'Online' : [n.distrito, n.ciudad].filter(Boolean).join(', ')
 export const inicialesDe = t => (t || '?').split(' ').filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase()
+
+// Tendencias (las mismas listas que el inicio): «Opina» y «Consulta»
+export const tendOpina = computed(() => (ciudadActual.value
+  ? segunUbicacion(estado.negocios.filter(n => n.tipo === 'lugar')).sort(porOpiniones).slice(0, 6).map(n => ({ id: n.id, n }))
+  : TENDENCIAS.map(t => ({ ...t, n: negocioPorId(t.id) })).filter(t => t.n)).filter(t => !esVS(t.n) && !t.n.comunidad))
+export const tendConsulta = computed(() => {
+  const todas = estado.negocios.filter(n => n.comunidad)
+  const aqui = ciudadActual.value ? todas.filter(n => !n.ciudad || n.online || n.ciudad === ciudadActual.value) : todas
+  return aqui.sort(porOpiniones).map(n => ({ id: n.id, n }))
+})
+// Puesto en Tendencias (1, 2, 3…) o 0 si no está entre las primeras
+export function puestoTendencia(n) {
+  const i = (n.comunidad ? tendConsulta.value : tendOpina.value).findIndex(t => t.id === n.id)
+  return i >= 0 && i < 8 ? i + 1 : 0
+}

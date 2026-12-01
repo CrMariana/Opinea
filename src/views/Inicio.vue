@@ -4,13 +4,12 @@
 import { ref, computed, watch, onUnmounted } from 'vue'
 import Icono from '../components/Icono.vue'
 import Nota from '../components/Nota.vue'
-import { TENDENCIAS } from '../data/tendencias.js'
 import { useRouter } from 'vue-router'
-import { estado, resumen, abrirCalificar, negocioPorId, ciudadActual, distritoActual, provinciaActual, zonaActual, aUsuario, esVS, actividadDe, haceCuanto } from '../store.js'
+import { estado, resumen, abrirCalificar, negocioPorId, ciudadActual, distritoActual, provinciaActual, aUsuario, esVS, actividadDe, haceCuanto } from '../store.js'
 import { normalizar } from '../lib/buscar.js'
 import SugerenciasBusqueda from '../components/SugerenciasBusqueda.vue'
-import { historial, recordarBusqueda, olvidarBusqueda, borrarHistorial } from '../lib/historial.js'
-import { sugerenciasDe, porOpiniones, paginasPorNombre, categoriasPorTexto, conArroba, personasPorTexto, segunUbicacion, deCategoria, tipoDe, OPCIONES_CAT } from '../lib/sugerencias.js'
+import { historial, recordarBusqueda, olvidarBusqueda } from '../lib/historial.js'
+import { sugerenciasDe, porOpiniones, paginasPorNombre, categoriasPorTexto, conArroba, personasPorTexto, segunUbicacion, deCategoria, tipoDe, OPCIONES_CAT, tendOpina, tendConsulta } from '../lib/sugerencias.js'
 
 // Campo «Opina ahora»: desde 2 letras sugiere lugares, temas y categorías.
 // Los resultados se pintan en lugar de Tendencias (con pestañas por categoría) y se puede crear lo que no existe.
@@ -76,11 +75,8 @@ const resultados = computed(() => {
   return out.slice(0, 50)
 })
 // Mientras se ven las sugerencias, Tendencias se oculta para no competir con la lista
-const desplegado = computed(() => enfocado.value && buscando.value && !catFiltro.value && (buscaArroba.value || sugerenciasDe(consulta.value).length > 0))
+const desplegado = computed(() => enfocado.value && buscando.value && !catFiltro.value)
 const existeIgual = computed(() => porNombre.value.some(n => normalizar(n.nombre) === normalizar(consulta.value)))
-// Se puede crear: hay texto, no es una persona («@») y no existe una página con ese nombre
-// (aunque ya exista ese nombre: se puede crear en otra categoría)
-const puedeCrear = computed(() => buscando.value && !buscaArroba.value && !catFiltro.value)
 // Conteo con dos cifras (03 opiniones) para que no se lea pegado a la categoría
 const dosCifras = n => n < 10 ? '0' + n : n.toLocaleString('es-PE')
 
@@ -120,21 +116,10 @@ function alEnter() {
   else document.activeElement?.blur?.()
 }
 
-const tendencias = computed(() => TENDENCIAS.map(t => ({ ...t, n: negocioPorId(t.id) })).filter(t => t.n))
-
-// Con una ubicación elegida, la sección muestra lo más opinado en ese lugar.
-// Pestaña «Opina»: lo que se califica con estrellas (los debates VS y las comunidades no van aquí)
-const mostrar = computed(() => (ciudadActual.value
-  ? segunUbicacion(estado.negocios.filter(n => n.tipo === 'lugar'))
-    .sort((a, b) => resumen(b).total - resumen(a).total).slice(0, 6).map(n => ({ id: n.id, n }))
-  : tendencias.value).filter(t => !esVS(t.n) && !t.n.comunidad))
-// Pestaña «Consulta»: las comunidades más conversadas (de la ciudad elegida o de todo el Perú)
+// Tendencias del inicio: las mismas listas que usa el buscador para marcar «Top» (ver lib/sugerencias.js)
+const mostrar = tendOpina
 const pestana = ref('opina')
-const comunidades = computed(() => {
-  const todas = estado.negocios.filter(n => n.comunidad)
-  const aqui = ciudadActual.value ? todas.filter(n => !n.ciudad || n.online || n.ciudad === ciudadActual.value) : todas
-  return aqui.sort((a, b) => resumen(b).total - resumen(a).total).map(n => ({ id: n.id, n }))
-})
+const comunidades = tendConsulta
 const conPestanas = computed(() => true)
 // Con categoría o búsqueda: si esta pestaña está vacía pero la otra tiene algo, la sección (y sus pestañas) se queda
 const hayEnOtraPestana = computed(() => (catFiltro.value || buscando.value) && (catFiltro.value ? deCategoria(catFiltro.value) : resultados.value).length > 0)
@@ -145,28 +130,27 @@ const hayEnOtraPestana = computed(() => (catFiltro.value || buscando.value) && (
   <div>
     <section class="hero">
       <div class="contenedor hero__in">
-        <div class="hero__marca"><img src="/logo.svg" alt="Opinea" class="hero__logo" width="260" height="58" /><span v-if="zonaActual" class="hero__zona">{{ zonaActual }}</span></div>
+        <img src="/logo.svg" alt="Opinea" class="hero__logo" width="260" height="58" />
         <!-- Opinar directo: se escribe aquí mismo, sin abrir antes otro buscador -->
-        <div class="hero__cta op-campo" :class="{ activo: enfocado, creando: puedeCrear }">
+        <div class="hero__cta op-campo" :class="{ activo: enfocado }">
           <!-- En celular, con el buscador abierto: flecha para volver -->
           <button v-if="enfocado" type="button" class="op-campo__volver" aria-label="Volver" @mousedown.prevent @click="cerrarBuscador"><Icono nombre="izq" :tam="20" /></button>
           <span class="op-campo__ic"><Icono nombre="buscar" :tam="20" /></span>
           <input v-model="q" class="op-campo__in" placeholder="Buscar" aria-label="¿Sobre qué quieres opinar?" enterkeyhint="go"
             @focus="enfocado = true" @blur="enfocado = false" @keydown.enter="alEnter" />
-          <!-- Si lo escrito no existe, «Crear» aparece dentro del mismo buscador (un solo paso; Enter también crea) -->
-          <button v-if="puedeCrear" type="button" class="op-campo__crear" @mousedown.prevent @click="opinarNuevo"><Icono nombre="mas" :tam="16" :grosor="2.4" /> Crear</button>
           <button v-if="q" type="button" class="op-campo__x" aria-label="Borrar" @mousedown.prevent @click="limpiar"><Icono nombre="cerrar" :tam="16" /></button>
           <!-- Sugerencias: lista compacta con su propio scroll, para que se siga viendo lo de abajo -->
           <Transition name="desp">
-          <SugerenciasBusqueda v-if="desplegado" :texto="consulta" @persona="irAPersona" @categoria="verCategoria" @pagina="irAPagina" />
+          <SugerenciasBusqueda v-if="desplegado" :texto="consulta" @persona="irAPersona" @categoria="verCategoria" @pagina="irAPagina" @crear="opinarNuevo" />
           </Transition>
           <!-- Celular, buscador abierto y sin escribir: Tendencias de la ubicación elegida -->
           <div v-if="enfocado && !buscando" class="op-vacio" @mousedown.prevent>
             <template v-if="recientes.length">
-              <p class="op-vacio__tit"><Icono nombre="reloj" :tam="16" /> Recientes <button type="button" class="op-vacio__borrar" @click="borrarHistorial">Borrar</button></p>
-              <div v-for="h in recientes" :key="h.tipo + h.id" class="op-vacio__item op-vacio__item--rec" role="button" tabindex="0" @click="abrirReciente(h)" @keydown.enter="abrirReciente(h)">
-                <span class="op-vacio__n"><Icono nombre="reloj" :tam="16" /></span>
-                <span class="op-vacio__t"><strong>{{ h.texto }}</strong><small>{{ h.sub }}</small></span>
+              <!-- Búsquedas recientes: reloj en morado (se distinguen de Tendencias); la categoría con su formato verde -->
+              <div v-for="h in recientes" :key="h.tipo + h.id" class="op-vacio__item op-vacio__item--rec" :class="{ 'op-vacio__item--cat': h.tipo === 'categoria' }" role="button" tabindex="0" @click="abrirReciente(h)" @keydown.enter="abrirReciente(h)">
+                <span class="op-vacio__ic"><Icono :nombre="h.tipo === 'categoria' ? 'menu' : 'reloj'" :tam="17" /></span>
+                <span v-if="h.tipo === 'categoria'" class="op-vacio__t"><small class="op-vacio__etq">Categoría</small><strong>{{ h.texto }}</strong></span>
+                <span v-else class="op-vacio__t"><strong>{{ h.texto }}</strong><small>{{ h.sub }}</small></span>
                 <button type="button" class="op-vacio__quitar" aria-label="Quitar del historial" @click.stop="olvidarBusqueda(h)"><Icono nombre="cerrar" :tam="15" /></button>
               </div>
               <span class="op-vacio__sep"></span>
@@ -192,7 +176,7 @@ const hayEnOtraPestana = computed(() => (catFiltro.value || buscando.value) && (
         <div class="tend-card">
         <div v-if="conPestanas" class="tend-tabs" role="tablist" aria-label="Tendencias">
           <button role="tab" :aria-selected="pestana === 'opina'" :class="{ on: pestana === 'opina' }" @click="pestana = 'opina'"><Icono nombre="estrella" :tam="17" /> Opina</button>
-          <button role="tab" :aria-selected="pestana === 'consulta'" :class="{ on: pestana === 'consulta' }" @click="pestana = 'consulta'"><Icono nombre="chat" :tam="17" /> Consulta</button>
+          <button role="tab" :aria-selected="pestana === 'consulta'" :class="{ on: pestana === 'consulta' }" @click="pestana = 'consulta'"><Icono nombre="comentarios" :tam="17" /> Consulta</button>
         </div>
         <p v-if="!lista.length" class="tend-vacio tend-vacio--tab">Aún no hay {{ pestana === 'consulta' ? 'consultas' : 'opiniones' }}<template v-if="catFiltro || buscando"> de «{{ catFiltro ? catFiltro.nombre : consulta }}»</template>.</p>
         <ol :key="(catFiltro ? 'cat' + catFiltro.key : buscando ? 'res' : 'tend') + pestana" class="tend">
@@ -206,7 +190,7 @@ const hayEnOtraPestana = computed(() => (catFiltro.value || buscando.value) && (
                 <span v-else class="tend__cat">{{ tipoDe(t.n) }} <span class="tend__hace">· {{ dosCifras(resumen(t.n).total) }} {{ resumen(t.n).vs ? (resumen(t.n).total === 1 ? 'voto' : 'votos') : (resumen(t.n).total === 1 ? 'opinión' : 'opiniones') }}</span></span>
               </span>
               <!-- Comunidad: cuántos comentarios tiene -->
-              <span v-if="t.n.comunidad" class="tend__com"><b>{{ resumen(t.n).total.toLocaleString('es-PE') }}</b><Icono nombre="chat" :tam="16" /></span>
+              <span v-if="t.n.comunidad" class="tend__com"><b>{{ resumen(t.n).total.toLocaleString('es-PE') }}</b><Icono nombre="comentarios" :tam="16" /></span>
               <!-- Debate VS: porcentaje de la opción que va ganando -->
               <span v-else-if="resumen(t.n).vs" class="tend__vs"><b>{{ Math.max(...resumen(t.n).vs.pct) }}%</b><small>{{ t.n.opciones[resumen(t.n).vs.pct[0] >= resumen(t.n).vs.pct[1] ? 0 : 1] }}</small></span>
               <Nota v-else :valor="resumen(t.n).promedio" :decimales="1" tam="sm" />
@@ -238,9 +222,7 @@ const hayEnOtraPestana = computed(() => (catFiltro.value || buscando.value) && (
 .tend-vacio { margin-top: 12px; padding: 22px 18px; border: 1px dashed var(--linea); border-radius: 14px; color: var(--suave); text-align: center; font-size: 15px; }
 @media (max-width: 640px) { .tend-sec { padding-top: 24px; } }
 .hero__in { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; }
-.hero__logo { height: clamp(44px, 6vw, 60px); width: auto; }
-.hero__marca { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 26px; max-width: 100%; }
-.hero__zona { font-size: clamp(26px, 4.4vw, 40px); font-weight: 800; color: var(--primario); letter-spacing: -.02em; line-height: 1; transform: translateY(3px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.hero__logo { height: clamp(44px, 6vw, 60px); width: auto; margin-bottom: 26px; }
 .hero__icono { filter: brightness(0) invert(1); }
 
 /* Entrada animada: cada bloque sube y aparece en secuencia */
@@ -270,10 +252,7 @@ const hayEnOtraPestana = computed(() => (catFiltro.value || buscando.value) && (
 .op-campo__in::placeholder { color: var(--suave); font-weight: 500; opacity: 1; }
 .op-campo__x { flex: none; width: 30px; height: 30px; margin-right: -6px; border: 0; border-radius: 50%; background: none; color: var(--suave); display: grid; place-items: center; cursor: pointer; }
 .op-campo__x:hover { background: var(--linea-suave); color: var(--tinta); }
-/* «Crear» dentro del buscador y el texto en morado: se nota que es una acción distinta */
-.op-campo__crear { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 34px; margin-right: -8px; padding: 0 12px; border: 0; border-radius: 10px; background: var(--primario-50); color: var(--primario-700); font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; }
-.op-campo__crear:hover { background: var(--primario-100); }
-.op-campo.creando .op-campo__in { color: var(--primario); }
+
 /* Sugerencias: tarjeta compacta con scroll propio (no tapa toda la pantalla) */
 .desp-enter-active, .desp-leave-active { transition: opacity .15s ease, transform .15s ease; }
 .desp-enter-from, .desp-leave-to { opacity: 0; transform: translateY(-4px); }
@@ -319,11 +298,11 @@ button.tend__link { width: 100%; border: 0; background: none; font: inherit; tex
 .tend__item + .tend__item { border-top: 1px solid var(--linea-suave); }
 .tend__link { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 14px 18px; }
 .tend__link:hover strong { color: var(--primario-700); }
-.tend__n { flex: none; width: 22px; font-size: 15px; font-weight: 700; color: var(--tenue); text-align: center; }
+.tend__n { flex: none; width: 22px; font-size: 15px; font-weight: 600; color: var(--tenue); text-align: center; }
 .tend__t { flex: 1; min-width: 0; display: grid; gap: 2px; }
 /* Columna fija para la nota o el número: el título no pasa de ese límite; si es más largo, baja a una 2.ª línea */
 .tend__t + * { flex: none; min-width: 68px; justify-content: flex-end; text-align: right; }
-.tend__t strong { font-size: 15.5px; line-height: 1.3; color: var(--tinta); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.tend__t strong { font-size: 15.5px; font-weight: 600; line-height: 1.3; color: var(--tinta); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .tend__t small { font-size: 13px; color: var(--suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Debajo del título: la categoría en morado y, debajo, las opiniones */
 .tend__cat { font-size: 13.5px; font-weight: 600; color: var(--primario-700); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -344,7 +323,11 @@ button.tend__link { width: 100%; border: 0; background: none; font: inherit; tex
   .op-vacio__t strong { font-size: 15px; color: var(--tinta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .op-vacio__t small { font-size: 12.5px; color: var(--primario-700); }
   .op-vacio__item--rec .op-vacio__t small { color: var(--suave); }
-  .op-vacio__borrar { margin-left: auto; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--primario); cursor: pointer; padding: 2px 4px; }
+  .op-vacio__ic { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--primario-50); color: var(--primario); }
+  .op-vacio__item--cat { background: #f2f7f4; }
+  .op-vacio__item--cat .op-vacio__ic { background: #e9f1ec; color: #5b8a72; }
+  .op-vacio__t small.op-vacio__etq { order: -1; font-size: 12px; font-weight: 700; color: #4f7f66; }
+  .op-vacio__item--rec + .op-vacio__item--rec { margin-top: 2px; }
   .op-vacio__quitar { flex: none; border: 0; background: none; color: var(--tenue); padding: 6px; display: grid; cursor: pointer; }
   .op-vacio__sep { height: 1px; background: var(--linea-suave); margin: 8px 6px 12px; }
   .op-campo.activo { position: fixed !important; z-index: 150; inset: 0 0 auto 0; width: auto; max-width: none; height: calc(60px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 12px 0 6px !important; border: 0; border-bottom: 1px solid var(--linea); border-radius: 0; box-shadow: none !important; animation: none; }
@@ -368,7 +351,7 @@ button.tend__link { width: 100%; border: 0; background: none; font: inherit; tex
 .tend-card .tend { box-shadow: none; background: none; border-radius: 0; }
 .tend-tabs { display: flex; justify-content: center; gap: 4px; padding: 8px 10px 0; border-bottom: 1px solid var(--linea-suave); }
 .tend-tabs button { display: inline-flex; align-items: center; gap: 7px; padding: 12px 18px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--suave); font: inherit; font-size: 15px; font-weight: 500; cursor: pointer; margin-bottom: -1px; }
-.tend-tabs button.on { color: var(--tinta); font-weight: 700; border-bottom-color: var(--tinta); }
+.tend-tabs button.on { color: var(--tinta); font-weight: 600; }
 .tend__hace { color: var(--suave); font-weight: 400; }
 .tend__com { flex: none; display: inline-flex; align-items: center; gap: 5px; font-size: 15px; color: var(--tinta); }
 .tend__com b { font-weight: 700; }

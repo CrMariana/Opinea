@@ -39,13 +39,16 @@ export const ICONOS = {
   calendario: 'M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z',
   telefono: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2',
   chat: 'M4 5h16v11H9l-5 4z',
+  // Comentarios: globo redondeado con líneas de texto
+  comentarios: 'M21 11.5a8.5 8.5 0 0 1-12.4 7.6L3 20.5l1.4-4.9A8.5 8.5 0 1 1 21 11.5zM8.5 10h7M8.5 13.5h4.5',
   pulgar: 'M7 10v10H4V10zM7 10l4-7a2 2 0 0 1 3 1.7V9h5a2 2 0 0 1 2 2.3l-1.4 7A2 2 0 0 1 17.6 20H7',
   campana: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0',
   ordenar: 'M7 4v16M4 7l3-3 3 3M17 20V4M14 17l3 3 3-3',
   tendencia: 'M3 17l6-6 4 4 8-8M15 7h6v6',
   escudo: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5',
   info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 7.5h.01',
-  encuesta: 'M4 20V10M10 20V4M16 20v-7M21 20H3',
+  // Debate / votación: gráfico de barras (estadística)
+  encuesta: 'M4.5 20v-7a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v7M10 20V5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v15M15.5 20v-10a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v10M3 20h18',
   comunidad: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a6 6 0 0 1 12 0v1M16 3.13a4 4 0 0 1 0 7.75M22 21v-1a6 6 0 0 0-4-5.65',
   objetivo: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 1v4M12 19v4M1 12h4M19 12h4',
   tienda: 'M4 9l1.5-5h13L20 9M4 9h16v11H4zM4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0M10 20v-5h4v5',

@@ -86,20 +86,18 @@ const nav = [
     <div class="contenedor cab__fila">
       <!-- Celular, dentro de las páginas: logo completo pequeño (en el inicio no aparece) -->
       <Transition name="logo-cab">
-        <RouterLink v-if="!enInicio || logoGrandeOculto" to="/" class="logo logo--movil" aria-label="Opinea, inicio" @click="alTocarLogo">
-          <img src="/logo.svg" alt="Opinea" class="logo__img logo__icono" width="124" height="28" />
-          <span v-if="zonaActual" class="logo__zona">{{ zonaActual }}</span>
-        </RouterLink>
+        <div v-if="!enInicio || logoGrandeOculto" class="marca">
+          <RouterLink to="/" class="logo logo--movil" aria-label="Opinea, inicio" @click="alTocarLogo">
+            <img src="/logo.svg" alt="Opinea" class="logo__img logo__icono" width="124" height="28" />
+          </RouterLink>
+          <!-- La zona junto al logo («Opinea Perú»), fuera del inicio; al tocarla se cambia la ubicación -->
+          <button v-if="!enInicio" type="button" class="logo__zona" :title="etiquetaUbicacion ? `${etiquetaUbicacion} · Cambiar ubicación` : 'Elegir ubicación'" @click="verSelector = true"><span>{{ zonaActual || 'Perú' }}</span><Icono nombre="abajo" :tam="14" /></button>
+        </div>
       </Transition>
 
       <div v-if="!enInicio" class="cab__buscar solo-escritorio"><Buscador :inicial="(route.query.q || '')" /></div>
 
       <div class="cab__acciones">
-        <button class="ubic" :title="etiquetaUbicacion ? 'Cambiar ubicación' : 'Elegir ubicación'" @click="verSelector = true">
-          <Icono nombre="ubicacion" :tam="17" />
-          <span>{{ etiquetaUbicacion || 'Ubicación' }}</span>
-          <Icono nombre="abajo" :tam="14" class="ubic__flecha" />
-        </button>
         <button class="icono-btn cab__ic solo-movil" aria-label="Buscar" title="Buscar" @click="abrirBuscador"><Icono nombre="buscar" /></button>
         <button class="icono-btn cab__ic campana" :aria-label="notisSinLeer ? `Notificaciones, ${notisSinLeer} nuevas` : 'Notificaciones'" title="Notificaciones" @click="verNotis = !verNotis">
           <Icono nombre="campana" /><span v-if="notisSinLeer" class="campana__punto" aria-hidden="true"></span>
@@ -148,8 +146,11 @@ const nav = [
 .logo { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 21px; color: var(--tinta); letter-spacing: -.02em; flex: none; }
 .logo__img { height: 28px; width: auto; }
 /* La zona junto al logo: «Opinea Lima» */
-.logo { gap: 6px !important; min-width: 0; }
-.logo__zona { font-size: 19px; font-weight: 700; color: var(--primario); letter-spacing: -.01em; line-height: 1; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transform: translateY(1px); }
+.marca { display: flex; align-items: flex-end; gap: 7px; min-width: 0; }
+.logo__zona { display: inline-flex; align-items: center; gap: 2px; border: 0; background: none; padding: 0 0 1px; font: inherit; font-size: 17px; font-weight: 500; color: var(--tenue); line-height: 1; min-width: 0; max-width: 160px; cursor: pointer; }
+.logo__zona span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.logo__zona svg { flex: none; }
+.logo__zona:hover { color: var(--suave); }
 .logo__icono { height: 22px; width: auto; }
 /* Inicio: el logo de la cabecera entra con un fundido suave al bajar */
 .logo-cab-enter-active, .logo-cab-leave-active { transition: opacity .2s ease, transform .2s ease; }
