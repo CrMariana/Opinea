@@ -7,6 +7,7 @@ import TextoMenciones from './TextoMenciones.vue'
 import { avisar } from '../store.js'
 import { categoriaPorId, tipoDe, iconoDe } from '../data/categorias.js'
 import { conPunto, textoReal } from '../lib/texto.js'
+import { datosTarjeta, tarjetaComoArchivo, descargar } from '../lib/tarjeta.js'
 
 const props = defineProps({ opinion: { type: Object, required: true }, negocio: { type: Object, required: true } })
 const emit = defineEmits(['cerrar'])
@@ -15,6 +16,7 @@ const cat = categoriaPorId[props.negocio.categoria] || categoriaPorId.vida
 // Se muestra la opción concreta (p. ej. «Cevicherías») si la hay
 const tipo = cat.subcategorias.find(s => s.id === props.negocio.sub)?.nombre || cat.nombre
 const nota = Number(props.opinion.estrellas).toFixed(1)
+// Sin estrellas (debates o temas sin nota) no se muestra la puntuación
 // Debate VS: «Voté por Chejo» en vez de la nota
 const voto = (props.opinion.opcion === 0 || props.opinion.opcion === 1) && props.negocio.opciones ? props.negocio.opciones[props.opinion.opcion] : ''
 const comentario = conPunto(textoReal(props.opinion.texto))
@@ -24,15 +26,14 @@ const comentLargo = ref(false)
 const comentAbierto = ref(false)
 // Distrito y ciudad del lugar; si es online (o no tiene ciudad, como los temas), no se muestra nada
 const ciudad = !props.negocio.online && !cat.sinUbicacion ? [props.negocio.distrito, props.negocio.ciudad].filter(Boolean).join(', ') : ''
-const enlace = `${location.origin}/negocio/${props.negocio.id}`
 
-// Celular: menú nativo de compartir. Computadora (sin ese menú): copia el enlace.
+// Compartir: descarga la imagen de la opinión directo, lista para subirla donde quieras
 async function compartir() {
-  if (navigator.share) {
-    try { await navigator.share({ title: props.negocio.nombre, text: 'Mira esta opinión en Opinea', url: enlace }) } catch { /* cancelado */ }
-    return
-  }
-  try { await navigator.clipboard.writeText(enlace); avisar('Enlace copiado') } catch { avisar('No se pudo copiar el enlace') }
+  try {
+    const archivo = await tarjetaComoArchivo(datosTarjeta(props.opinion, props.negocio))
+    descargar(archivo)
+    avisar('Imagen descargada')
+  } catch { avisar('No se pudo crear la imagen') }
 }
 
 const alTeclear = e => { if (e.key === 'Escape') emit('cerrar') }
@@ -55,7 +56,7 @@ onUnmounted(() => { window.removeEventListener('keydown', alTeclear); document.d
           </div>
         </div>
         <p v-if="voto" class="tpub__voto">Voté por <b>{{ voto }}</b></p>
-        <div v-else class="tpub__nota">
+        <div v-else-if="opinion.estrellas > 0" class="tpub__nota">
           <b>{{ nota }}</b><span>/5</span>
           <span class="tpub__estrella"><Icono nombre="estrella" :tam="22" :relleno="true" /></span>
         </div>

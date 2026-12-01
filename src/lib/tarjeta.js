@@ -137,7 +137,7 @@ async function dibujarLarga(canvas, d) {
     ctx.font = `500 36px ${FUENTE}`; ctx.fillStyle = C.suave; ctx.fillText('Voté por', P, Y + 236)
     const w = ctx.measureText('Voté por ').width
     ctx.font = `700 50px ${FUENTE}`; ctx.fillStyle = C.violeta; ctx.fillText(recortar(ctx, d.voto, CW - 128 - w), P + w, Y + 238)
-  } else {
+  } else if (d.nota > 0) {
   const nota = Number(d.nota).toFixed(1)
   ctx.font = `700 58px ${FUENTE}`; ctx.fillStyle = C.tinta
   ctx.fillText(nota, P, Y + 238)
@@ -227,7 +227,7 @@ async function dibujarCuadrada(canvas, d) {
     ctx.font = `500 52px ${FUENTE}`; ctx.fillStyle = C.suave; ctx.fillText('Voté por', L / 2, Y + 310)
     ctx.font = `800 96px ${FUENTE}`; ctx.fillStyle = C.violeta; ctx.fillText(recortar(ctx, d.voto, W - 170), L / 2, Y + 410)
     ctx.textAlign = 'left'
-  } else {
+  } else if (d.nota > 0) {
   const nota = Number(d.nota).toFixed(1)
   ctx.font = `700 150px ${FUENTE}`; const wN = ctx.measureText(nota).width
   ctx.font = `500 56px ${FUENTE}`; const wD = ctx.measureText('/5').width
