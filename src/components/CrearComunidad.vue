@@ -62,7 +62,7 @@ function abrir() {
     <h2 id="ccTit" class="cc__tit">Crear debate</h2>
     <!-- Las mismas pestañas de «Tu opinión»: se puede volver a opinar desde aquí -->
     <div class="modo" role="tablist" aria-label="Qué quieres hacer">
-      <button type="button" role="tab" aria-selected="false" class="modo__b" @click="emit('volver')"><Icono nombre="estrella" :tam="16" /> Opinar</button>
+      <button type="button" role="tab" aria-selected="false" class="modo__b" @click="emit('volver')"><Icono nombre="estrella" :tam="16" /> Consulta</button>
       <button type="button" role="tab" aria-selected="true" class="modo__b on"><Icono nombre="encuesta" :tam="16" /> Debate</button>
     </div>
 

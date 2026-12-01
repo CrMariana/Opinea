@@ -213,8 +213,8 @@ function invitarComunidad(debate = false) {
   const n = negocio.value
   const nombre = (n?.nombre || consulta.value || '').trim()
   preComunidad.value = {
-    // Si ya es una pregunta («que opinan de…», «¿dónde…?») o la página aún no existe, se usa tal cual
-    pregunta: n && nombre && !puedeEditar.value && !/^[¿?]|^(qu[eé]|c[oó]mo|d[oó]nde|cu[aá]l|por qu[eé])/i.test(nombre) ? `¿Qué opinan de ${nombre}?` : nombre,
+    // Sin sugerencias: solo pasa lo que la persona escribió (página nueva); en una página que ya existe, la pregunta va vacía
+    pregunta: n && !puedeEditar.value ? '' : nombre,
     categoria: n && n.categoriaElegida !== false ? n.categoria : '',
     ciudad: n?.ciudad || '', distrito: n?.distrito || '',
     debate: debate === true
@@ -319,7 +319,7 @@ function terminar() {
       </div>
       <!-- Arriba y a la vista: opinar o convertir lo escrito en una consulta o debate -->
       <div v-if="!esComunidad" class="modo" role="tablist" aria-label="Qué quieres hacer">
-        <button type="button" role="tab" aria-selected="true" class="modo__b on"><Icono nombre="estrella" :tam="16" /> Opinar</button>
+        <button type="button" role="tab" aria-selected="true" class="modo__b on"><Icono nombre="estrella" :tam="16" /> Consulta</button>
         <button type="button" role="tab" aria-selected="false" class="modo__b" @mousedown.prevent @click="invitarComunidad(true)"><Icono nombre="encuesta" :tam="16" /> Debate</button>
       </div>
 
