@@ -454,8 +454,8 @@ export function alternarReacciones(resena) {
 export const modalCalificar = reactive({ abierto: false, id: '', nuevo: '', crear: false, cat: '', sub: '' })
 // crear = true: el popup abre con lo escrito ya creado (desde el campo del inicio)
 // cat/sub: el popup abre con esa categoría ya elegida; solo falta escribir el nombre
-export function abrirCalificar(id = '', nuevo = '', crear = false, cat = '', sub = '') {
-  Object.assign(modalCalificar, { abierto: true, id: String(id || ''), nuevo: String(nuevo || ''), crear: !!crear, cat: cat || '', sub: sub || '' })
+export function abrirCalificar(id = '', nuevo = '', crear = false, cat = '', sub = '', debate = false) {
+  Object.assign(modalCalificar, { abierto: true, id: String(id || ''), nuevo: String(nuevo || ''), crear: !!crear, cat: cat || '', sub: sub || '', debate: !!debate })
 }
 export function cerrarCalificar() { modalCalificar.abierto = false }
 

@@ -109,7 +109,8 @@ const compartidas = computed(() => [...estado.compartidos].reverse().map(buscarO
 // Mis listas: pills debajo de las pestañas; al tocar una se ven sus opiniones
 const listaActiva = ref(null)
 const listaVista = computed(() => estado.misListas.find(l => l.id === listaActiva.value))
-const deLista = computed(() => (listaVista.value?.ops || []).map(buscarOpinion).filter(Boolean))
+// Las listas son de opiniones: los debates no se agregan (si quedaron de antes, no se muestran)
+const deLista = computed(() => (listaVista.value?.ops || []).map(buscarOpinion).filter(Boolean).filter(x => !esVS(x.n)))
 const agregarA = ref(null) // id de la opinión que se agrega a una lista
 function verLista(id) { listaActiva.value = listaActiva.value === id ? null : id; if (listaActiva.value) { verOcultos.value = false; verCompartidos.value = false; verGuardados.value = false } }
 function verTab(t) { listaActiva.value = null; verOcultos.value = t === 'ocultos'; verCompartidos.value = t === 'compartidos'; verGuardados.value = t === 'guardados' }

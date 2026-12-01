@@ -187,7 +187,7 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
       </button>
       <!-- Compartir: en el celular abre las apps del teléfono; en la computadora copia el enlace. Guardar va al costado -->
       <!-- En los debates: enlace (copia directo) y guardar, sin el menú «⋯» -->
-      <button v-if="negocio && enDebate" class="op__img" aria-label="Compartir enlace" title="Compartir enlace" @click="copiarEnlace"><Icono nombre="compartir" :tam="19" /></button>
+      <button v-if="negocio && enDebate" class="op__img" aria-label="Compartir enlace" title="Compartir enlace" @click="copiarEnlace"><Icono nombre="reenviar" :tam="19" /></button>
       <button v-else-if="negocio" class="op__img" :class="{ 'op__img--on': compartida }" :aria-pressed="compartida" :aria-label="compartida ? 'Quitar de mi perfil' : 'Compartir en mi perfil'" :title="compartida ? 'Quitar de mi perfil' : 'Compartir en mi perfil'" @click="compartirDirecto"><Icono nombre="reenviar" :tam="19" /></button>
       <!-- Guardar (marcador, privado): opiniones de otras personas; se ven en Perfil › Guardados -->
       <button class="op__guardar" :class="{ on: guardada }" :aria-pressed="guardada" :aria-label="guardada ? 'Quitar de Guardados' : 'Guardar'" :title="guardada ? 'Quitar de Guardados' : 'Guardar'" @click="guardar"><Icono nombre="marcador" :tam="19" :relleno="guardada" /></button>
@@ -197,7 +197,7 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
           <div class="op__fondo" @click="menuAbierto = false"></div>
           <div class="op__menu-lista" role="menu">
             <button v-if="negocio" role="menuitem" @click="menuAbierto = false; copiarEnlace()"><Icono nombre="enlace" :tam="16" /> Compartir enlace</button>
-            <button v-if="negocio" role="menuitem" @click="menuAbierto = false; verListas = true"><Icono nombre="mas" :tam="16" /> Agregar a lista</button>
+            <button v-if="negocio && !enDebate" role="menuitem" @click="menuAbierto = false; verListas = true"><Icono nombre="mas" :tam="16" /> Agregar a lista</button>
             <button v-if="negocio && !o.propia" role="menuitem" @click="menuAbierto = false; compartirEnPerfil()"><Icono nombre="usuario" :tam="16" /> {{ compartida ? 'Quitar de mi perfil' : 'Compartir en mi perfil' }}</button>
             <button v-if="o.propia && misDelLugar.length > 1" role="menuitem" @click="menuAbierto = false; verHistorial = true"><Icono nombre="reloj" :tam="16" /> Mis opiniones aquí ({{ misDelLugar.length }})</button>
             <button v-if="o.propia" role="menuitem" @click="alternarMenuPropio(alternarEnPerfil)">
@@ -373,6 +373,8 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
 /* Compartir siempre en el mismo lugar, junto a las demás acciones */
 .op__img { color: var(--suave) !important; margin-left: 0 !important; }
 .op__img--on { color: var(--primario) !important; }
+/* Sin recuadro morado al tocar los íconos de la opinión (solo cambia el color) */
+.op__img:focus, .op__img:focus-visible, .op__guardar:focus, .op__guardar:focus-visible, .op__puntos:focus, .op__puntos:focus-visible { box-shadow: none !important; outline: 0; background: none; }
 /* Historial: junto a la nota, en la cabecera */
 .op__hist { flex: none; display: inline-flex; align-items: center; gap: 4px; margin-left: auto; padding: 4px 8px; border: 1px solid var(--linea); border-radius: 99px; background: #fff; font: inherit; font-size: 13px; font-weight: 600; color: var(--suave); cursor: pointer; }
 .op__hist:hover { color: var(--primario-700); border-color: var(--primario-200); }

@@ -19,10 +19,16 @@ import { normalizar, analizar } from '../lib/buscar.js'
 const router = useRouter()
 const alTeclear = e => { if (e.key === 'Escape') cerrarCalificar() }
 const campoQ = ref(null)
+// Lo escrito: al salir del campo queda como texto con lapicito; al tocarlo se vuelve a editar
+const editandoQ = ref(true)
+function alSalirQ() { if (consulta.value.length >= 2) editandoQ.value = false }
+function editarQ() { editandoQ.value = true; nextTick(() => campoQ.value?.focus()) }
 onMounted(() => {
   window.addEventListener('keydown', alTeclear); document.documentElement.style.overflow = 'hidden'
+  // «Crear debate» desde el buscador: abre directo el formulario de debate con lo escrito
+  if (!negocio.value && modalCalificar.debate && consulta.value.length >= 2) invitarComunidad(true)
   // Desde el campo del inicio: lo escrito llega ya creado
-  if (!negocio.value && modalCalificar.crear && consulta.value.length >= 2) crear()
+  else if (!negocio.value && modalCalificar.crear && consulta.value.length >= 2) crear()
   // Con categoría elegida de antemano: el formulario completo de una vez; solo falta escribir el nombre
   else if (!negocio.value && preCat) crearBorrador()
   if (borrador.value) nextTick(() => campoNombre.value?.focus())
@@ -208,11 +214,10 @@ const opcionesVS = computed(() => puedeEditar.value ? [opA.value.trim(), opB.val
 // Desde aquí también se invita a abrir una comunidad para conversar del tema.
 const esComunidad = computed(() => !!negocio.value?.comunidad)
 const modo = ref('opinar') // opinar | comunidad
-const menuMas = ref(false)
 const preComunidad = ref({})
-function invitarComunidad(debate = false) {
+function invitarComunidad(debate = false, escrito = '') {
   const n = negocio.value
-  const nombre = (n?.nombre || consulta.value || '').trim()
+  const nombre = (escrito || n?.nombre || consulta.value || '').trim()
   preComunidad.value = {
     // Sin sugerencias: solo pasa lo que la persona escribió (página nueva); en una página que ya existe, la pregunta va vacía
     pregunta: n && !puedeEditar.value ? '' : nombre,
@@ -313,26 +318,30 @@ function terminar() {
   <div class="velo" @click.self="cerrarCalificar">
     <!-- Cambio suave entre «Opinar» y «Debate» -->
     <Transition name="modo-cambio" mode="out-in">
-    <CrearComunidad v-if="modo === 'comunidad' && !publicado" v-bind="preComunidad" @volver="modo = 'opinar'" @creada="comunidadCreada" />
+    <CrearComunidad v-if="modo === 'comunidad' && !publicado" v-bind="preComunidad" @volver="modo = 'opinar'" @tipo="(d, t) => invitarComunidad(d, t)" @creada="comunidadCreada" />
     <div v-else-if="!publicado" class="hoja cal" role="dialog" aria-modal="true" aria-labelledby="calTitulo">
       <div class="cal__cab">
         <h2 id="calTitulo">{{ esComunidad ? 'Tu respuesta' : 'Tu opinión' }}</h2>
-        <!-- Menú «⋯»: crear un debate en vez de opinar -->
-        <div v-if="!esComunidad" class="cal__mas" @focusout="e => !e.currentTarget.contains(e.relatedTarget) && (menuMas = false)">
-          <button type="button" class="cal__puntos" aria-label="Más opciones" :aria-expanded="menuMas" @click="menuMas = !menuMas"><Icono nombre="puntos" :tam="20" /></button>
-          <div v-if="menuMas" class="cal__menu" role="menu">
-            <button type="button" role="menuitem" @mousedown.prevent @click="menuMas = false; invitarComunidad(true)"><Icono nombre="encuesta" :tam="17" /> Crear debate</button>
-          </div>
+        <!-- Pestañas solo con íconos: Opina (preseleccionada) y Consulta (plantilla para generar un debate) -->
+        <div v-if="!esComunidad" class="modo" role="tablist" aria-label="Qué quieres hacer">
+          <button type="button" role="tab" aria-selected="true" aria-label="Opina" title="Opina" class="modo__b on"><Icono nombre="estrella" :tam="18" /></button>
+          <button type="button" role="tab" aria-selected="false" aria-label="Consulta" title="Consulta" class="modo__b" @click="invitarComunidad(false)"><Icono nombre="chat" :tam="18" /></button>
+          <button type="button" role="tab" aria-selected="false" aria-label="Debate" title="Debate" class="modo__b" @click="invitarComunidad(true)"><Icono nombre="torta" :tam="18" /></button>
         </div>
       </div>
+
 
       <!-- Lugar o tema: se busca, o se escribe para crearlo -->
       <div class="campo">
         <template v-if="!negocio">
           <span v-if="preCat" class="precat"><Icono :nombre="preCat.icono" :tam="15" /> {{ preNombre }}</span>
-          <input ref="campoQ" v-model="q" class="input" :placeholder="preCat ? `Nombre del lugar o tema (${preNombre.toLowerCase()})` : 'Tu opinión ayuda a otros'" aria-label="Lugar o tema" @keydown.enter="encontrados[0] ? elegir(encontrados[0]) : consulta.length >= 2 && crear()" />
-          <div v-if="consulta.length >= 2" class="cal__res">
-            <button v-if="!existeIgual" class="crear" @click="crear">
+          <!-- Lo escrito queda a la vista con un lapicito para editarlo; sugerencias solo si hay coincidencias -->
+          <div v-if="editandoQ || consulta.length < 2" class="cal__campoq">
+            <input ref="campoQ" v-model="q" class="input" :placeholder="preCat ? `Nombre del lugar o tema (${preNombre.toLowerCase()})` : 'Tu opinión ayuda a otros'" aria-label="Lugar o tema" @focus="editandoQ = true" @blur="alSalirQ" @keydown.enter="encontrados[0] ? elegir(encontrados[0]) : consulta.length >= 2 && crear()" />
+          </div>
+          <button v-else type="button" class="cal__textoq" aria-label="Editar lo escrito" @click="editarQ"><span>{{ q }}</span><Icono nombre="lapiz" :tam="16" /></button>
+          <div v-if="consulta.length >= 2 && (editandoQ ? encontrados.length || !existeIgual : encontrados.length)" class="cal__res">
+            <button v-if="!existeIgual && (editandoQ || !encontrados.length)" class="crear" @mousedown.prevent @click="crear">
               <Icono nombre="mas" :tam="18" /> <span>Crear “{{ consulta }}”</span> <Icono nombre="flecha" :tam="18" class="crear__flecha" />
             </button>
             <button v-for="n in encontrados" :key="n.id" class="item" @mousedown.prevent @click="elegir(n)">
@@ -482,13 +491,6 @@ function terminar() {
 .cal { position: relative; max-width: 460px; max-height: min(90dvh, 680px); overflow-y: auto; padding: 22px; display: grid; gap: 14px; align-content: start; }
 .cal__cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .cal__cab h2 { font-size: 22px; font-weight: 800; }
-.cal__mas { position: relative; }
-.cal__puntos { width: 36px; height: 36px; margin-right: -6px; border: 0; border-radius: 50%; background: none; color: var(--suave); display: grid; place-items: center; cursor: pointer; }
-.cal__puntos:hover, .cal__puntos[aria-expanded="true"] { color: var(--tinta); }
-.cal__menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; min-width: 190px; display: grid; padding: 6px; background: #fff; border: 1px solid var(--linea); border-radius: 12px; box-shadow: var(--sombra-md); }
-.cal__menu button { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 0; border-radius: 8px; background: none; font: inherit; font-size: 14.5px; color: var(--tinta); text-align: left; cursor: pointer; }
-.cal__menu button:hover { background: var(--primario-50); }
-.cal__menu svg { color: var(--suave); }
 .cal__x { flex: none; width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--linea-suave); color: var(--texto); display: grid; place-items: center; cursor: pointer; }
 .cal__x:hover { background: var(--linea); }
 .campo { display: grid; gap: 6px; }
@@ -533,6 +535,10 @@ function terminar() {
 .encuesta-btn__sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform .15s; }
 .encuesta-btn.on .encuesta-btn__sw { background: var(--primario); }
 .encuesta-btn.on .encuesta-btn__sw::after { transform: translateX(16px); }
+.modo { display: flex; gap: 4px; padding: 3px; border-radius: 12px; background: #f4f3f8; }
+.modo__b { width: 44px; height: 34px; display: inline-grid; place-items: center; padding: 0; border: 0; border-radius: 9px; background: none; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--suave); cursor: pointer; white-space: nowrap; }
+.modo__b:hover { color: var(--primario-700); }
+.modo__b.on { background: #fff; color: var(--tinta); box-shadow: 0 1px 3px rgba(20, 10, 60, .12); }
 .modo-cambio-enter-active, .modo-cambio-leave-active { transition: opacity .14s ease, transform .14s ease; }
 .modo-cambio-enter-from, .modo-cambio-leave-to { opacity: 0; transform: translateY(6px); }
 .invita { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px dashed var(--primario-200); border-radius: 12px; background: #fff; color: var(--tinta); text-align: left; cursor: pointer; }
@@ -581,6 +587,9 @@ function terminar() {
 .sel__vacio { padding: 10px 12px; color: var(--suave); font-size: 14px; list-style: none; }
 .sel__lista button.on { background: var(--primario-50); color: var(--primario-700); font-weight: 700; }
 /* Resultados: altura fija con desplazamiento, para que se vean arriba del teclado en celular */
+.cal__textoq { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 46px; padding: 0 14px; border: 1px solid var(--linea); border-radius: 12px; background: #fff; font: inherit; font-size: 15px; font-weight: 500; color: var(--tinta); text-align: left; cursor: pointer; }
+.cal__textoq span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal__textoq svg { flex: none; color: var(--suave); }
 .cal__res { display: grid; gap: 8px; max-height: 190px; overflow-y: auto; padding: 2px; }
 .crear { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 0 16px; border-radius: 12px; border: 0; background: var(--primario-50); color: var(--primario-700); font-weight: 700; font-size: 15px; cursor: pointer; text-align: left; }
 .crear:hover { background: var(--primario-100); }

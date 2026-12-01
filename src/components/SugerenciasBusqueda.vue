@@ -10,7 +10,7 @@ import { historial } from '../lib/historial.js'
 import { sugerenciasDe, puestoTendencia, personasPorTexto, conArroba, paginasPorNombre, tipoIcono, tipoTitulo, tipoDe, lugarDe, inicialesDe } from '../lib/sugerencias.js'
 
 const props = defineProps({ texto: { type: String, required: true } })
-const emit = defineEmits(['persona', 'categoria', 'pagina', 'crear'])
+const emit = defineEmits(['persona', 'categoria', 'pagina', 'crear', 'crear-debate'])
 const arroba = computed(() => conArroba(props.texto))
 const gente = computed(() => personasPorTexto(props.texto))
 const lista = computed(() => sugerenciasDe(props.texto))
@@ -89,6 +89,9 @@ const existeIgual = computed(() => paginasPorNombre(props.texto).some(n => norma
 .op-res__t small { color: var(--suave); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .op-res__crear { flex: none; min-height: 50px; padding: 0 16px !important; gap: 12px !important; border-radius: 12px !important; background: var(--primario-50) !important; color: var(--primario-700) !important; font-weight: 700; font-size: 15px; }
 .op-res__crear:hover { background: var(--primario-100) !important; }
+.op-res__debate { flex: none; min-height: 50px; padding: 0 16px !important; gap: 12px !important; border-radius: 12px !important; background: #fff4dc !important; color: #8a5a00 !important; font-weight: 700; font-size: 15px; }
+.op-res__debate:hover { background: #ffe9b8 !important; }
+.op-res__debate span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .op-res__crear span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .op-res__flecha { flex: none; }
 </style>

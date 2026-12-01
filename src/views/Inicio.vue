@@ -91,6 +91,7 @@ function abrirReciente(h) {
   const o = OPCIONES_CAT.find(x => x.key === h.id); if (o) verCategoria(o)
 }
 function opinarNuevo() { if (!buscando.value) return; abrirCalificar('', consulta.value, true); q.value = '' }
+function crearDebate() { if (!buscando.value) return; abrirCalificar('', consulta.value, true, '', '', true); q.value = '' }
 // Categoría elegida: el popup abre de una con la categoría puesta; solo falta el nombre
 function opinarEnCategoria(o) { abrirCalificar('', '', false, o.cat.id, o.sub.id); q.value = '' }
 function limpiar() { q.value = '' }
@@ -141,7 +142,7 @@ const hayEnOtraPestana = computed(() => (catFiltro.value || buscando.value) && (
           <button v-if="q" type="button" class="op-campo__x" aria-label="Borrar" @mousedown.prevent @click="limpiar"><Icono nombre="cerrar" :tam="16" /></button>
           <!-- Sugerencias: lista compacta con su propio scroll, para que se siga viendo lo de abajo -->
           <Transition name="desp">
-          <SugerenciasBusqueda v-if="desplegado" :texto="consulta" @persona="irAPersona" @categoria="verCategoria" @pagina="irAPagina" @crear="opinarNuevo" />
+          <SugerenciasBusqueda v-if="desplegado" :texto="consulta" @persona="irAPersona" @categoria="verCategoria" @pagina="irAPagina" @crear="opinarNuevo" @crear-debate="crearDebate" />
           </Transition>
           <!-- Celular, buscador abierto y sin escribir: Tendencias de la ubicación elegida -->
           <div v-if="enfocado && !buscando" class="op-vacio" @mousedown.prevent>

@@ -21,6 +21,7 @@ function irAPersona(p) { cerrar(); q.value = ''; router.push(p.yo ? '/perfil' : 
 function irAPagina(n) { cerrar(); q.value = ''; router.push(`/negocio/${n.id}`) }
 function irCategoria(o) { cerrar(); q.value = ''; router.push({ path: '/buscar', query: { cat: o.cat.id, sub: o.sub.id } }) }
 function crear() { const t = q.value.trim(); cerrar(); q.value = ''; abrirCalificar('', t, true) }
+function crearDebate() { const t = q.value.trim(); cerrar(); q.value = ''; abrirCalificar('', t, true, '', '', true) }
 function buscar() {
   const t = q.value.trim()
   if (conArroba(t)) { const p = personasPorTexto(t)[0]; return p ? irAPersona(p) : null }
@@ -42,7 +43,7 @@ function buscar() {
       <button v-if="grande" class="btn btn-primario bus__btn" type="submit">Buscar</button>
     </form>
     <Transition name="desp">
-      <SugerenciasBusqueda v-if="desplegado" :texto="q" @persona="irAPersona" @categoria="irCategoria" @pagina="irAPagina" @crear="crear" />
+      <SugerenciasBusqueda v-if="desplegado" :texto="q" @persona="irAPersona" @categoria="irCategoria" @pagina="irAPagina" @crear="crear" @crear-debate="crearDebate" />
     </Transition>
   </div>
 </template>
