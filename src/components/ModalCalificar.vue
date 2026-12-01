@@ -209,13 +209,15 @@ const opcionesVS = computed(() => puedeEditar.value ? [opA.value.trim(), opB.val
 const esComunidad = computed(() => !!negocio.value?.comunidad)
 const modo = ref('opinar') // opinar | comunidad
 const preComunidad = ref({})
-function invitarComunidad() {
+function invitarComunidad(debate = false) {
   const n = negocio.value
   const nombre = (n?.nombre || consulta.value || '').trim()
   preComunidad.value = {
-    pregunta: n && nombre ? `¿Qué opinan de ${nombre}?` : nombre,
+    // Si ya es una pregunta («que opinan de…», «¿dónde…?») o la página aún no existe, se usa tal cual
+    pregunta: n && nombre && !puedeEditar.value && !/^[¿?]|^(qu[eé]|c[oó]mo|d[oó]nde|cu[aá]l|por qu[eé])/i.test(nombre) ? `¿Qué opinan de ${nombre}?` : nombre,
     categoria: n && n.categoriaElegida !== false ? n.categoria : '',
-    ciudad: n?.ciudad || '', distrito: n?.distrito || ''
+    ciudad: n?.ciudad || '', distrito: n?.distrito || '',
+    debate: debate === true
   }
   modo.value = 'comunidad'
 }
@@ -308,10 +310,17 @@ function terminar() {
 
 <template>
   <div class="velo" @click.self="cerrarCalificar">
+    <!-- Cambio suave entre «Opinar» y «Debate» -->
+    <Transition name="modo-cambio" mode="out-in">
     <CrearComunidad v-if="modo === 'comunidad' && !publicado" v-bind="preComunidad" @volver="modo = 'opinar'" @creada="comunidadCreada" />
     <div v-else-if="!publicado" class="hoja cal" role="dialog" aria-modal="true" aria-labelledby="calTitulo">
       <div class="cal__cab">
         <h2 id="calTitulo">{{ esComunidad ? 'Tu respuesta' : 'Tu opinión' }}</h2>
+      </div>
+      <!-- Arriba y a la vista: opinar o convertir lo escrito en una consulta o debate -->
+      <div v-if="!esComunidad" class="modo" role="tablist" aria-label="Qué quieres hacer">
+        <button type="button" role="tab" aria-selected="true" class="modo__b on"><Icono nombre="estrella" :tam="16" /> Opinar</button>
+        <button type="button" role="tab" aria-selected="false" class="modo__b" @mousedown.prevent @click="invitarComunidad(true)"><Icono nombre="encuesta" :tam="16" /> Debate</button>
       </div>
 
       <!-- Lugar o tema: se busca, o se escribe para crearlo -->
@@ -331,12 +340,6 @@ function terminar() {
               <span class="item__n">{{ resumen(n).total.toLocaleString('es-PE') }} <Icono nombre="der" :tam="14" /></span>
             </button>
           </div>
-          <!-- Invitación: en vez de calificar, abrir una comunidad para conversar -->
-          <button type="button" class="invita" @mousedown.prevent @click="invitarComunidad">
-            <span class="invita__ic"><Icono nombre="chat" :tam="20" /></span>
-            <span class="invita__t"><b>¿Prefieres preguntar?</b><small>Crea una consulta y recibe respuestas de todos</small></span>
-            <Icono nombre="der" :tam="16" />
-          </button>
         </template>
         <!-- Borrador: el nombre se escribe aquí; si ya existe, se sugiere -->
         <template v-else-if="borrador">
@@ -461,9 +464,8 @@ function terminar() {
       </div>
 
       <button v-if="negocio" class="btn btn-primario btn-lg btn-bloque" :disabled="!puedePublicar" @click="publicar">{{ esComunidad ? 'Responder' : 'Publicar opinión' }}</button>
-      <!-- Invitación a conversar del mismo tema en una comunidad -->
-      <button v-if="negocio && !esComunidad" type="button" class="invita-link" @click="invitarComunidad"><Icono nombre="chat" :tam="16" /> ¿Tienes una duda sobre esto? <b>Crea una consulta</b></button>
     </div>
+    </Transition>
     <!-- Elegir ícono (Lucide) de la página nueva -->
     <!-- Recortar cada foto elegida antes de agregarla -->
     <RecortarFoto v-if="colaFotos.length" :key="colaFotos[0]" :src="colaFotos[0]" :paso="pasoRecorte" @listo="fotoRecortada" @cancelar="siguienteFoto" />
@@ -521,6 +523,12 @@ function terminar() {
 .encuesta-btn__sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform .15s; }
 .encuesta-btn.on .encuesta-btn__sw { background: var(--primario); }
 .encuesta-btn.on .encuesta-btn__sw::after { transform: translateX(16px); }
+.modo-cambio-enter-active, .modo-cambio-leave-active { transition: opacity .14s ease, transform .14s ease; }
+.modo-cambio-enter-from, .modo-cambio-leave-to { opacity: 0; transform: translateY(6px); }
+.modo { display: flex; gap: 6px; padding: 4px; margin-top: -4px; border-radius: 12px; background: #f4f3f8; }
+.modo__b { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 10px; border: 0; border-radius: 9px; background: none; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--suave); cursor: pointer; white-space: nowrap; }
+.modo__b:hover { color: var(--primario-700); }
+.modo__b.on { background: #fff; color: var(--tinta); box-shadow: 0 1px 3px rgba(20, 10, 60, .12); }
 .invita { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px dashed var(--primario-200); border-radius: 12px; background: #fff; color: var(--tinta); text-align: left; cursor: pointer; }
 .invita:hover { background: var(--primario-50); }
 .invita__ic { flex: none; width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: var(--primario-50); color: var(--primario); }

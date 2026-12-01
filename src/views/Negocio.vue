@@ -131,7 +131,6 @@ async function compartir() {
         <div class="hoja conf" role="dialog" aria-modal="true" aria-labelledby="confTit">
           <button class="conf__x" aria-label="Cerrar" @click="porVotar = null"><Icono nombre="cerrar" :tam="18" /></button>
           <h2 id="confTit">Votar por <span>{{ n.opciones[porVotar] }}</span></h2>
-          <p class="conf__txt">Son dos pasos cortos para asegurar que cada voto sea de una persona real.</p>
           <ConfirmarVoto :opcion="n.opciones[porVotar]" @listo="confirmarVoto" />
         </div>
       </div>
@@ -158,20 +157,21 @@ async function compartir() {
         <div class="det__info">
           <h1>{{ n.nombre }}</h1>
           <p class="vs__linea"><span class="det__cat">{{ sub?.nombre || cat.nombre }}</span><span class="vs__div" aria-hidden="true"></span><span class="vs__lugar"><Icono :nombre="n.online ? 'globo' : 'ubicacion'" :tam="16" /> {{ ciudadTema.replace(/, Perú$/, '') }}</span></p>
-          <p class="vs__cifras">{{ fmt(vs.total) }} {{ vs.total === 1 ? 'voto' : 'votos' }} · {{ fmt(vs.opiniones) }} {{ vs.opiniones === 1 ? 'opinión' : 'opiniones' }}</p>
+          <!-- Al costado de los votos: escudo que explica que los votos son verificados y anónimos -->
+          <!-- Antes de votar no se ve cuántos votos hay (ni porcentajes) -->
+          <p class="vs__cifras"><template v-if="vs.mio !== null">{{ fmt(vs.total) }} {{ vs.total === 1 ? 'voto' : 'votos' }} · </template>{{ fmt(vs.opiniones) }} {{ vs.opiniones === 1 ? 'opinión' : 'opiniones' }}
+            <span class="vs__sello-w" @focusout="e => !e.currentTarget.contains(e.relatedTarget) && (verInfoVotos = false)">
+              <button class="vs__sello" aria-label="Votos verificados y anónimos" title="Votos verificados y anónimos" :aria-expanded="verInfoVotos" @click="verInfoVotos = !verInfoVotos"><Icono nombre="escudo" :tam="17" /></button>
+              <span v-if="verInfoVotos" class="vs__info" role="tooltip"><b>Votos verificados y anónimos.</b> Cada persona vota una sola vez, el voto no se puede cambiar y nadie ve por quién votaste.</span>
+            </span>
+          </p>
         </div>
       </header>
-      <div class="vs__sello-w">
-        <button class="vs__sello" :aria-expanded="verInfoVotos" @click="verInfoVotos = !verInfoVotos">
-          <Icono nombre="escudo" :tam="18" /> Votos Verificados <Icono nombre="info" :tam="18" />
-        </button>
-        <p v-if="verInfoVotos" class="vs__info">Cada persona vota una sola vez y el voto no se puede cambiar. Además, el voto es secreto: no se muestra por quién votó cada persona.</p>
-      </div>
       <div class="vs__ops" role="radiogroup" :aria-label="`Vota: ${n.opciones.join(' o ')}`">
         <button v-for="(op, i) in n.opciones" :key="i" role="radio" :aria-checked="vs.mio === i" class="vs__op" :class="{ on: vs.mio === i, lider: vs.mio === null ? false : vs.mio === i }" @click="elegirOpcion(i)">
-          <span class="vs__op-cab"><span class="vs__radio" aria-hidden="true"></span><strong>{{ op }}</strong></span>
-          <span class="vs__pct"><b>{{ vs.pct[i] }}%</b> <small>({{ fmt(vs.votos[i]) }} {{ vs.votos[i] === 1 ? 'voto' : 'votos' }})</small></span>
-          <span class="vs__barra" aria-hidden="true"><span :style="{ width: vs.pct[i] + '%' }"></span></span>
+          <span class="vs__op-cab"><span class="vs__radio" aria-hidden="true"></span><strong>{{ op }}</strong><span v-if="vs.mio !== null" class="vs__pct" :title="`${fmt(vs.votos[i])} ${vs.votos[i] === 1 ? 'voto' : 'votos'}`">{{ vs.pct[i] }}%</span></span>
+          <!-- Los resultados se ven solo después de votar -->
+          <span v-if="vs.mio !== null" class="vs__barra" aria-hidden="true"><span :style="{ width: vs.pct[i] + '%' }"></span></span>
         </button>
       </div>
     </template>
@@ -274,27 +274,29 @@ async function compartir() {
 .vs__lugar { display: inline-flex; align-items: center; gap: 5px; font-size: 16px; color: var(--texto); }
 .vs__lugar svg { color: var(--suave); }
 .vs__cifras { font-size: 16px; color: var(--tinta); }
-.vs__sello-w { display: grid; justify-items: center; gap: 8px; margin-bottom: 18px; }
-.vs__sello { display: inline-flex; align-items: center; gap: 10px; height: 42px; padding: 0 16px; border: 1px solid var(--linea); border-radius: 99px; background: var(--linea-suave); color: var(--tinta); font-size: 15px; font-weight: 500; cursor: pointer; }
-.vs__sello svg { color: var(--texto); }
-.vs__info { max-width: 420px; text-align: center; font-size: 13.5px; line-height: 1.45; color: var(--suave); animation: aparecer .15s ease both; }
-.vs__ops { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px; }
+.vs__sello-w { position: relative; display: inline-flex; vertical-align: middle; margin-left: 4px; }
+.vs__sello { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 50%; background: none; color: var(--suave); cursor: pointer; }
+.vs__sello:hover, .vs__sello[aria-expanded="true"] { color: var(--primario); }
+.vs__info { position: absolute; z-index: 20; top: calc(100% + 6px); right: -8px; width: min(260px, 80vw); padding: 10px 12px; background: var(--tinta); color: #fff; border-radius: 10px; font-size: 13px; font-weight: 400; line-height: 1.45; text-align: left; box-shadow: var(--sombra-md); animation: aparecer .15s ease both; }
+.vs__info b { font-weight: 600; }
+.vs__ops { display: grid; gap: 8px; margin-bottom: 18px; }
 .conf { position: relative; max-width: 400px; display: grid; gap: 12px; }
 .conf h2 { font-size: 20px; font-weight: 800; padding-right: 36px; }
 .conf h2 span { color: var(--primario-700); }
 .conf__txt { color: var(--suave); font-size: 14.5px; margin-top: -6px; }
 .conf__x { position: absolute; top: 14px; right: 14px; width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--linea-suave); color: var(--texto); display: grid; place-items: center; cursor: pointer; }
-.vs__op { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--linea); border-radius: 14px; background: #fff; text-align: left; cursor: pointer; box-shadow: 0 0 0 4px #fff; transition: border-color .15s, background .15s; }
-.vs__op:hover { border-color: var(--primario-200); }
-.vs__op.on { border-color: var(--primario); background: var(--primario-50); }
+/* Opciones una debajo de otra, minimalistas: sin borde, fondo suave, porcentaje a la derecha y barra fina */
+.vs__op { display: grid; gap: 8px; padding: 12px 14px; border: 0; border-radius: 12px; background: #f6f6f9; text-align: left; cursor: pointer; transition: background .15s; }
+.vs__op:hover { background: #f0eff5; }
+.vs__op.on { background: var(--primario-50); }
 .vs__op-cab { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.vs__op-cab strong { font-size: 18px; font-weight: 800; color: var(--tinta); min-width: 0; overflow-wrap: anywhere; }
-.vs__radio { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 2px solid #dcd8e6; background: #fff; }
-.vs__op.on .vs__radio { border: 2px solid var(--primario); background: radial-gradient(circle, var(--primario) 0 6px, #fff 6.5px); }
-.vs__pct { color: var(--suave); font-size: 14px; }
-.vs__pct b { font-size: 18px; font-weight: 800; color: var(--tinta); }
-.vs__barra { display: block; height: 8px; border-radius: 99px; background: var(--linea-suave); overflow: hidden; }
-.vs__barra span { display: block; height: 100%; border-radius: 99px; background: #8a8799; transition: width .4s ease; }
+.vs__op-cab strong { flex: 1; font-size: 15.5px; font-weight: 600; color: var(--tinta); min-width: 0; overflow-wrap: anywhere; }
+.vs__radio { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid #cfcadb; background: #fff; }
+.vs__op.on .vs__radio { border-color: var(--primario); background: radial-gradient(circle, var(--primario) 0 4px, #fff 4.5px); }
+.vs__pct { flex: none; font-size: 14px; font-weight: 600; color: var(--suave); font-variant-numeric: tabular-nums; }
+.vs__op.on .vs__pct { color: var(--primario-700); }
+.vs__barra { display: block; height: 4px; border-radius: 99px; background: #e8e6ef; overflow: hidden; }
+.vs__barra span { display: block; height: 100%; border-radius: 99px; background: #a9a6b8; transition: width .4s ease; }
 .vs__op.on .vs__barra span { background: var(--primario); }
 .det__vacio { color: var(--suave); text-align: center; padding: 30px 0; }
 @media (max-width: 480px) {
@@ -306,11 +308,6 @@ async function compartir() {
   .det__info h1 { font-size: 23px; line-height: 1.2; }
   .det__cat { font-size: 16px; }
   .det__op, .det__meta { font-size: 15px; }
-  .vs__ops { gap: 10px; }
-  .vs__op { padding: 14px 12px; gap: 10px; }
-  .vs__op-cab strong { font-size: 16.5px; }
-  .vs__pct { font-size: 12.5px; }
-  .vs__pct b { font-size: 16.5px; }
   .vs__lugar, .vs__cifras { font-size: 15px; }
 }
 </style>

@@ -15,7 +15,7 @@ import VisorFotos from '../components/VisorFotos.vue'
 import TarjetaOpinion from '../components/TarjetaOpinion.vue'
 import CompartirPerfil from '../components/CompartirPerfil.vue'
 import { categoriaPorId, tipoDe, iconoDe } from '../data/categorias.js'
-import { estado, sinRepetir, USUARIO_RE, USUARIO_MAX, aUsuario, usuarioLibre, sugerirUsuario, buscarOpinion, misResenas, negocioPorId, alternarEnPerfil, alternarComentarios, avisar } from '../store.js'
+import { estado, sinRepetir, USUARIO_RE, USUARIO_MAX, aUsuario, usuarioLibre, sugerirUsuario, buscarOpinion, misResenas, negocioPorId, alternarEnPerfil, alternarComentarios, avisar, esVS } from '../store.js'
 import { conPunto, textoReal } from '../lib/texto.js'
 
 // Menú (⋯) y «Ver más» de cada publicación
@@ -330,7 +330,8 @@ const bonito = t => {
               <!-- En los debates el voto es secreto: no se muestra por quién votó -->
               <span v-if="typeof o.estrellas === 'number' && o.estrellas > 0" class="pub__nota">{{ Number(o.estrellas).toFixed(1) }} <Icono nombre="estrella" :tam="15" :relleno="true" /></span>
               <!-- Opciones: ⋮ vertical arriba, junto a la nota (como el botón del perfil) -->
-              <div class="pub__menu-wrap">
+              <!-- En los debates no va el menú «⋮» -->
+              <div v-if="!esVS(n)" class="pub__menu-wrap">
                 <button class="pub__puntos" aria-label="Opciones de mi publicación" :aria-expanded="menuId === o.id" @click="menuId = menuId === o.id ? null : o.id"><Icono nombre="puntosV" :tam="18" :grosor="3" /></button>
                 <div v-if="menuId === o.id" class="pub__menu">
                   <button @click="menuId = null; copiarOpinion(n, o)"><Icono nombre="enlace" :tam="16" /> Compartir enlace</button>
