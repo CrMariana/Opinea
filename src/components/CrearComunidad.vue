@@ -15,7 +15,7 @@ const emit = defineEmits(['volver', 'creada'])
 const preg = ref(props.pregunta)
 const desc = ref('')
 const cat = ref(props.categoria && props.categoria !== 'otros' ? props.categoria : '')
-// Ubicación: una ciudad / distrito en el desplegable, o las casillas «Sin ubicación» / «Online»
+// Ubicación: una ciudad / distrito en el desplegable, o la casilla «Sin ubicación (online)»
 const UBICACIONES = CIUDADES.map(c => {
   // Lima reúne sus distritos y los del Callao
   const distritos = DEPARTAMENTOS.filter(x => x.ciudad === c).flatMap(x => x.principales)
@@ -42,12 +42,10 @@ const gruposCat = [{ opciones: CATEGORIAS.map(c => ({ valor: c.id, texto: c.nomb
 const gruposUbic = [
   ...UBICACIONES.map(u => ({ titulo: u.ciudad, opciones: [{ valor: u.ciudad + '|', texto: `${u.ciudad} (toda la ciudad)` }, ...u.distritos.map(di => ({ valor: u.ciudad + '|' + di, texto: `${di}, ${u.ciudad}` }))] }))
 ]
-// Casillas: una excluye a la otra y, marcadas, vacían el desplegable
-const sinUbic = ref(false)
+// Una sola casilla «Sin ubicación (online)»: marcada vacía el desplegable; elegir un lugar la desmarca
 const enLinea = ref(false)
-watch(sinUbic, v => { if (v) { enLinea.value = false; ubic.value = '' } })
-watch(enLinea, v => { if (v) { sinUbic.value = false; ubic.value = '' } })
-watch(ubic, v => { if (v) { sinUbic.value = false; enLinea.value = false } })
+watch(enLinea, v => { if (v) ubic.value = '' })
+watch(ubic, v => { if (v) enLinea.value = false })
 const campo = ref(null)
 onMounted(() => nextTick(() => campo.value?.focus()))
 
@@ -80,13 +78,12 @@ function abrir() {
         <Desplegable v-model="cat" :grupos="gruposCat" placeholder="Elige" etiqueta="Categoría" />
       </div>
       <div class="cc__campo"><span>Ubicación <small>(opcional)</small></span>
-        <Desplegable v-model="ubic" :grupos="gruposUbic" placeholder="Elige" etiqueta="Ubicación" />
+        <Desplegable v-model="ubic" :grupos="gruposUbic" :deshabilitado="enLinea" :placeholder="enLinea ? 'Online' : 'Elige'" etiqueta="Ubicación" />
       </div>
     </div>
-    <!-- Sin ubicación u Online: como casillas -->
+    <!-- Sin ubicación (online): una sola casilla -->
     <div class="cc__checks">
-      <label class="cc__check" :class="{ on: sinUbic }"><input v-model="sinUbic" type="checkbox" class="cc__sr" /><span class="cc__caja" aria-hidden="true"><Icono nombre="check" :tam="13" :grosor="3" /></span> Sin ubicación</label>
-      <label class="cc__check" :class="{ on: enLinea }"><input v-model="enLinea" type="checkbox" class="cc__sr" /><span class="cc__caja" aria-hidden="true"><Icono nombre="check" :tam="13" :grosor="3" /></span> Online</label>
+      <label class="cc__check" :class="{ on: enLinea }"><input v-model="enLinea" type="checkbox" class="cc__sr" /><span class="cc__caja" aria-hidden="true"><Icono nombre="check" :tam="13" :grosor="3" /></span> Sin ubicación (online)</label>
     </div>
 
     <!-- Debate: dos opciones para que la gente vote (siempre, sin interruptor) -->

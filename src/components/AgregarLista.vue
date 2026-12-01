@@ -1,5 +1,5 @@
 <script setup>
-// «Agregar a lista»: mis listas con una casilla cada una (agregar / quitar) y, abajo, crear una lista nueva con su nombre.
+// «Agregar a lista»: mis listas con una casilla cada una, crear una lista nueva con su nombre y «Guardar» para aplicar.
 import { ref, nextTick } from 'vue'
 import Icono from './Icono.vue'
 import { estado, crearLista, alternarEnLista, avisar } from '../store.js'
@@ -10,17 +10,23 @@ const MAX = 30
 const creando = ref(!estado.misListas.length)
 const nombre = ref('')
 const campo = ref(null)
-const esta = l => l.ops.includes(props.opinionId)
+// Selección en borrador: se aplica al tocar «Guardar»
+const elegidas = ref(new Set(estado.misListas.filter(l => l.ops.includes(props.opinionId)).map(l => l.id)))
+const esta = l => elegidas.value.has(l.id)
 
-function alternar(l) { avisar(alternarEnLista(l.id, props.opinionId) ? `Agregada a «${l.nombre}»` : `Quitada de «${l.nombre}»`) }
+function alternar(l) { const s = new Set(elegidas.value); s.has(l.id) ? s.delete(l.id) : s.add(l.id); elegidas.value = s }
+function guardar() {
+  for (const l of estado.misListas) if (l.ops.includes(props.opinionId) !== elegidas.value.has(l.id)) alternarEnLista(l.id, props.opinionId)
+  avisar('Listas guardadas')
+  emit('cerrar')
+}
 function abrirCrear() { creando.value = true; nextTick(() => campo.value?.focus()) }
 function crear() {
   const n = nombre.value.trim()
   if (!n) return
   if (estado.misListas.some(l => l.nombre.toLowerCase() === n.toLowerCase())) return avisar('Ya tienes una lista con ese nombre')
   const l = crearLista(n)
-  alternarEnLista(l.id, props.opinionId)
-  avisar(`Agregada a «${l.nombre}»`)
+  elegidas.value = new Set([...elegidas.value, l.id]) // queda marcada; se guarda con «Guardar»
   nombre.value = ''; creando.value = false
 }
 nextTick(() => creando.value && campo.value?.focus())
@@ -39,7 +45,7 @@ nextTick(() => creando.value && campo.value?.focus())
           <input type="checkbox" class="al__sr" :checked="esta(l)" @change="alternar(l)" />
           <span class="al__caja" aria-hidden="true"><Icono nombre="check" :tam="13" :grosor="3" /></span>
           <span class="al__n">{{ l.nombre }}</span>
-          <small>{{ l.ops.length }}</small>
+          <small>{{ l.ops.length + (esta(l) && !l.ops.includes(opinionId) ? 1 : 0) - (!esta(l) && l.ops.includes(opinionId) ? 1 : 0) }}</small>
         </label>
       </div>
 
@@ -48,6 +54,7 @@ nextTick(() => creando.value && campo.value?.focus())
         <button class="btn btn-primario" :disabled="!nombre.trim()">Crear</button>
       </form>
       <button v-else type="button" class="al__nueva" @click="abrirCrear"><Icono nombre="mas" :tam="17" /> Crear lista</button>
+      <button v-if="estado.misListas.length" type="button" class="btn btn-primario btn-bloque" @click="guardar">Guardar</button>
     </div>
   </div>
 </template>

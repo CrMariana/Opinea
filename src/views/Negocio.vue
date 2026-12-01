@@ -7,7 +7,7 @@ import Nota from '../components/Nota.vue'
 import TarjetaOpinion from '../components/TarjetaOpinion.vue'
 import Paginacion from '../components/Paginacion.vue'
 import ConfirmarVoto from '../components/ConfirmarVoto.vue'
-import { negocioPorId, resumen, avisar, abrirCalificar, sinRepetir, esVS, votosDe, votar, personaDe } from '../store.js'
+import { negocioPorId, resumen, avisar, abrirCalificar, sinRepetir, esVS, votosDe, votar, personaDe, ciudadActual } from '../store.js'
 import { CIUDAD_TEMA } from '../data/temas.js'
 import { notisPaginaActivas, alternarNotisPagina } from '../lib/notificaciones.js'
 import { categoriaPorId, subcategoria, iconoDe } from '../data/categorias.js'
@@ -37,9 +37,13 @@ const verInfoVotos = ref(false)
 const fmt = x => x.toLocaleString('en-US') // 2,348 (como en el diseño)
 // Votar no es un simple toque: se abre un popup con «No soy un robot» y el deslizador
 const porVotar = ref(null)
+// Debate de un lugar concreto (no online): solo votan personas de esa ciudad
+const restringido = computed(() => !!n.value && !n.value.online && !!n.value.ciudad)
+const puedeVotar = computed(() => !restringido.value || ciudadActual.value === n.value.ciudad)
 function elegirOpcion(i) {
   // El voto es único: si ya votaste, no se puede cambiar
   if (vs.value.mio !== null) { if (vs.value.mio !== i) avisar('Ya votaste. El voto es único y no se puede cambiar'); return }
+  if (!puedeVotar.value) { avisar(`Solo pueden votar personas de ${n.value.ciudad}`); return }
   porVotar.value = i
 }
 function confirmarVoto() {
@@ -174,6 +178,8 @@ async function compartir() {
           <span v-if="vs.mio !== null" class="vs__barra" aria-hidden="true"><span :style="{ width: vs.pct[i] + '%' }"></span></span>
         </button>
       </div>
+      <!-- Disclaimer: quién puede votar en este debate -->
+      <p v-if="restringido" class="vs__quien"><Icono nombre="ubicacion" :tam="15" /> Solo pueden votar personas de <b>{{ n.ciudad }}</b>. {{ puedeVotar ? 'Como estás ahí, puedes votar.' : 'Tu ubicación actual no es esa, por eso no puedes votar.' }}</p>
     </template>
 
     <!-- Cabecera -->
@@ -279,7 +285,10 @@ async function compartir() {
 .vs__sello:hover, .vs__sello[aria-expanded="true"] { color: var(--primario); }
 .vs__info { position: absolute; z-index: 20; top: calc(100% + 6px); right: -8px; width: min(260px, 80vw); padding: 10px 12px; background: var(--tinta); color: #fff; border-radius: 10px; font-size: 13px; font-weight: 400; line-height: 1.45; text-align: left; box-shadow: var(--sombra-md); animation: aparecer .15s ease both; }
 .vs__info b { font-weight: 600; }
-.vs__ops { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+.vs__ops { display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: 14px; }
+.vs__quien { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 18px; font-size: 13.5px; line-height: 1.45; color: var(--suave); }
+.vs__quien svg { flex: none; margin-top: 2px; color: var(--primario); }
+.vs__quien b { color: var(--tinta); font-weight: 600; }
 .conf { position: relative; max-width: 400px; display: grid; gap: 12px; }
 .conf h2 { font-size: 20px; font-weight: 800; padding-right: 36px; }
 .conf h2 span { color: var(--primario-700); }

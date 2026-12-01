@@ -85,7 +85,8 @@ const nacimiento = ref(estado.usuario?.nacimiento || '')
 const bio = ref(estado.usuario?.bio || '')
 const foto = ref(estado.usuario?.foto || '')
 // Las respuestas a consultas no se muestran en el perfil (ni cuentan como opiniones)
-const mias = computed(() => misResenas().filter(x => !x.negocio.comunidad))
+// Solo opiniones: sin respuestas a consultas ni opiniones en debates
+const mias = computed(() => misResenas().filter(x => !x.negocio.comunidad && !esVS(x.negocio)))
 // Avales recibidos (como los «me gusta») en mis opiniones
 const avales = computed(() => mias.value.reduce((t, x) => t + (x.resena.likes || 0), 0))
 const publicas = computed(() => mias.value.filter(x => x.resena.enPerfil !== false))
@@ -110,9 +111,10 @@ const listaActiva = ref(null)
 const listaVista = computed(() => estado.misListas.find(l => l.id === listaActiva.value))
 const deLista = computed(() => (listaVista.value?.ops || []).map(buscarOpinion).filter(Boolean))
 const agregarA = ref(null) // id de la opinión que se agrega a una lista
-function verLista(id) { listaActiva.value = listaActiva.value === id ? null : id }
+function verLista(id) { listaActiva.value = listaActiva.value === id ? null : id; if (listaActiva.value) { verOcultos.value = false; verCompartidos.value = false; verGuardados.value = false } }
 function verTab(t) { listaActiva.value = null; verOcultos.value = t === 'ocultos'; verCompartidos.value = t === 'compartidos'; verGuardados.value = t === 'guardados' }
-const lista = computed(() => verOcultos.value ? privadas.value : publicas.value)
+// Con una lista elegida se ven sus opiniones con el mismo formato de tarjeta (imagen al costado)
+const lista = computed(() => listaVista.value ? deLista.value.map(x => ({ resena: x.r, negocio: x.n })) : verOcultos.value ? privadas.value : publicas.value)
 watch(lista, () => nextTick(medirTextos))
 const seguidos = computed(() => estado.siguiendo.map(negocioPorId).filter(Boolean))
 // Resumen del perfil: cuántas opiniones y el promedio de estrellas que da
@@ -303,15 +305,11 @@ const bonito = t => {
     <template v-if="!configurando">
     <!-- Mis listas como pills -->
     <div v-if="estado.misListas.length" class="listas" aria-label="Mis listas">
+      <button type="button" class="pill" :class="{ on: !listaActiva }" :aria-pressed="!listaActiva" @click="listaActiva = null">Todo</button>
       <button v-for="l in estado.misListas" :key="l.id" type="button" class="pill" :class="{ on: listaActiva === l.id }" :aria-pressed="listaActiva === l.id" @click="verLista(l.id)">{{ l.nombre }} <span>{{ l.ops.length }}</span></button>
     </div>
     <!-- Una lista elegida -->
-    <div v-if="listaVista">
-      <div v-if="deLista.length" class="guard">
-        <TarjetaOpinion v-for="x in deLista" :key="x.r.id" :opinion="x.r" :sobre="x.n" />
-      </div>
-      <div v-else class="vacio"><p class="vacio__txt">Esta lista aún no tiene opiniones.</p></div>
-    </div>
+    <div v-if="listaVista && !deLista.length" class="vacio"><p class="vacio__txt">Esta lista aún no tiene opiniones.</p></div>
     <!-- Guardados (privado) -->
     <div v-else-if="verGuardados">
       <p class="guard__nota"><Icono nombre="candado" :tam="14" /> Solo tú puedes ver tus guardados.</p>
@@ -366,8 +364,8 @@ const bonito = t => {
                 <div v-if="menuId === o.id" class="pub__menu">
                   <button @click="menuId = null; copiarOpinion(n, o)"><Icono nombre="enlace" :tam="16" /> Compartir enlace</button>
                   <button @click="menuId = null; agregarA = o.id"><Icono nombre="mas" :tam="16" /> Agregar a lista</button>
-                  <button @click="accion(alternarEnPerfil, o)"><Icono :nombre="o.enPerfil === false ? 'ojo' : 'ojoOff'" :tam="16" /> {{ o.enPerfil === false ? 'Mostrar en mi perfil' : 'Ocultar de mi perfil' }}</button>
-                  <button @click="accion(alternarComentarios, o)"><Icono nombre="chat" :tam="16" /> {{ o.comentariosCerrados ? 'Abrir comentarios' : 'Cerrar comentarios' }}</button>
+                  <button v-if="o.propia" @click="accion(alternarEnPerfil, o)"><Icono :nombre="o.enPerfil === false ? 'ojo' : 'ojoOff'" :tam="16" /> {{ o.enPerfil === false ? 'Mostrar en mi perfil' : 'Ocultar de mi perfil' }}</button>
+                  <button v-if="o.propia" @click="accion(alternarComentarios, o)"><Icono nombre="chat" :tam="16" /> {{ o.comentariosCerrados ? 'Abrir comentarios' : 'Cerrar comentarios' }}</button>
                 </div>
               </div>
             </div>
