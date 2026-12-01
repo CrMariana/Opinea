@@ -46,7 +46,7 @@ const existeIgual = computed(() => paginasPorNombre(props.texto).some(n => norma
               <span v-if="buscado('pagina', s.n.id)" class="op-res__reciente" title="Lo buscaste antes"><Icono nombre="reloj" :tam="15" /></span>
               <span v-if="puestoTendencia(s.n)" class="op-res__top" title="Está en Tendencias"><Icono nombre="tendencia" :tam="13" /> Top</span>
               <span v-if="!s.n.comunidad && !resumen(s.n).vs && resumen(s.n).promedio > 0" class="op-res__nota">{{ resumen(s.n).promedio.toFixed(1) }}<Icono nombre="estrella" :tam="14" relleno /></span>
-              <span v-else-if="s.n.comunidad || resumen(s.n).vs" class="op-res__cuenta">{{ resumen(s.n).total.toLocaleString('en-US') }} {{ s.n.comunidad ? 'resp.' : 'votos' }}</span>
+              <span v-else-if="resumen(s.n).vs && !s.n.comunidad" class="op-res__cuenta">{{ resumen(s.n).total.toLocaleString('en-US') }} votos</span>
             </span>
           </button>
         </template>

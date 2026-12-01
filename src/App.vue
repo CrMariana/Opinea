@@ -147,10 +147,10 @@ const nav = [
 .logo__img { height: 28px; width: auto; }
 /* La zona junto al logo: «Opinea Lima» */
 .marca { display: flex; align-items: flex-end; gap: 7px; min-width: 0; }
-.logo__zona { display: inline-flex; align-items: center; gap: 2px; border: 0; background: none; padding: 0 0 1px; font: inherit; font-size: 17px; font-weight: 500; color: var(--tenue); line-height: 1; min-width: 0; max-width: 160px; cursor: pointer; }
+.logo__zona { display: inline-flex; align-items: center; gap: 2px; border: 0; background: none; padding: 0 0 1px; font: inherit; font-size: 16px; font-weight: 500; color: #3d3d4d; line-height: 1; min-width: 0; max-width: 160px; cursor: pointer; }
 .logo__zona span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .logo__zona svg { flex: none; }
-.logo__zona:hover { color: var(--suave); }
+.logo__zona:hover { color: var(--tinta); }
 .logo__icono { height: 22px; width: auto; }
 /* Inicio: el logo de la cabecera entra con un fundido suave al bajar */
 .logo-cab-enter-active, .logo-cab-leave-active { transition: opacity .2s ease, transform .2s ease; }
