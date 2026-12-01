@@ -2,7 +2,7 @@
 // Crear consulta: una pregunta para que todos respondan (p. ej. «¿Qué restobares en Lima recomiendan?»).
 // Se llega desde «Tu opinión» (invitación) y queda como página propia, con respuestas sin estrellas.
 // Desde la pestaña «Debate» del formulario de opinión: siempre es un debate con dos opciones para votar.
-import { ref, computed, nextTick, onMounted } from 'vue'
+import { ref, computed, nextTick, onMounted, watch } from 'vue'
 import Icono from './Icono.vue'
 import Desplegable from './Desplegable.vue'
 import { crearComunidad, estado } from '../store.js'
@@ -15,7 +15,7 @@ const emit = defineEmits(['volver', 'creada'])
 const preg = ref(props.pregunta)
 const desc = ref('')
 const cat = ref(props.categoria && props.categoria !== 'otros' ? props.categoria : '')
-// Ubicación: un solo campo. «Sin ubicación» (por defecto), «Online» o una ciudad / distrito
+// Ubicación: una ciudad / distrito en el desplegable, o las casillas «Sin ubicación» / «Online»
 const UBICACIONES = CIUDADES.map(c => {
   // Lima reúne sus distritos y los del Callao
   const distritos = DEPARTAMENTOS.filter(x => x.ciudad === c).flatMap(x => x.principales)
@@ -31,6 +31,8 @@ const MAX_OP = 30
 const debate = ref(true)
 const opA = ref('')
 const opB = ref('')
+// Máximo 30 caracteres por opción: lo que pase del límite no se escribe (también al pegar)
+watch([opA, opB], ([a, b]) => { if (a.length > MAX_OP) opA.value = a.slice(0, MAX_OP); if (b.length > MAX_OP) opB.value = b.slice(0, MAX_OP) })
 const listo = computed(() => preg.value.trim().length >= 8 && !!cat.value && !!opA.value.trim() && !!opB.value.trim())
 
 // Si la pregunta trae «X VS Y», las opciones se llenan solas
@@ -38,9 +40,14 @@ const listo = computed(() => preg.value.trim().length >= 8 && !!cat.value && !!o
 // Opciones de los desplegables (con el diseño de la app)
 const gruposCat = [{ opciones: CATEGORIAS.map(c => ({ valor: c.id, texto: c.nombre })) }]
 const gruposUbic = [
-  { opciones: [{ valor: '', texto: 'Sin ubicación' }, { valor: 'online', texto: 'Online' }] },
   ...UBICACIONES.map(u => ({ titulo: u.ciudad, opciones: [{ valor: u.ciudad + '|', texto: `${u.ciudad} (toda la ciudad)` }, ...u.distritos.map(di => ({ valor: u.ciudad + '|' + di, texto: `${di}, ${u.ciudad}` }))] }))
 ]
+// Casillas: una excluye a la otra y, marcadas, vacían el desplegable
+const sinUbic = ref(false)
+const enLinea = ref(false)
+watch(sinUbic, v => { if (v) { enLinea.value = false; ubic.value = '' } })
+watch(enLinea, v => { if (v) { sinUbic.value = false; ubic.value = '' } })
+watch(ubic, v => { if (v) { sinUbic.value = false; enLinea.value = false } })
 const campo = ref(null)
 onMounted(() => nextTick(() => campo.value?.focus()))
 
@@ -49,7 +56,7 @@ function abrir() {
   let p = preg.value.trim()
   // Si es una pregunta sin signos, se los ponemos: «que restobares recomiendan» → «¿Que restobares recomiendan?»
   if (!/[?¿]/.test(p) && /^(qu[eé]|c[oó]mo|d[oó]nde|cu[aá]l|cu[aá]nto|por qu[eé]|alguien|recomi)/i.test(p)) p = `¿${p[0].toUpperCase()}${p.slice(1)}?`
-  const online = ubic.value === 'online'
+  const online = enLinea.value
   const [ciudad = '', distrito = ''] = online ? [] : (ubic.value || '').split('|')
   const n = crearComunidad({ pregunta: p, descripcion: desc.value, categoria: cat.value, ciudad, distrito, online, opciones: debate.value ? [opA.value, opB.value] : null })
   emit('creada', n)
@@ -74,15 +81,20 @@ function abrir() {
         <Desplegable v-model="cat" :grupos="gruposCat" placeholder="Elige" etiqueta="Categoría" />
       </div>
       <div class="cc__campo"><span>Ubicación <small>(opcional)</small></span>
-        <Desplegable v-model="ubic" :grupos="gruposUbic" placeholder="Sin ubicación" etiqueta="Ubicación" />
+        <Desplegable v-model="ubic" :grupos="gruposUbic" placeholder="Elige" etiqueta="Ubicación" />
       </div>
+    </div>
+    <!-- Sin ubicación u Online: como casillas -->
+    <div class="cc__checks">
+      <label class="cc__check" :class="{ on: sinUbic }"><input v-model="sinUbic" type="checkbox" class="cc__sr" /><span class="cc__caja" aria-hidden="true"><Icono nombre="check" :tam="13" :grosor="3" /></span> Sin ubicación</label>
+      <label class="cc__check" :class="{ on: enLinea }"><input v-model="enLinea" type="checkbox" class="cc__sr" /><span class="cc__caja" aria-hidden="true"><Icono nombre="check" :tam="13" :grosor="3" /></span> Online</label>
     </div>
 
     <!-- Debate: dos opciones para que la gente vote (siempre, sin interruptor) -->
     <div class="cc__ops">
-      <input v-model="opA" class="input" :maxlength="MAX_OP" placeholder="Opción 1" aria-label="Opción 1" />
+      <label class="cc__op"><input v-model="opA" class="input" :maxlength="MAX_OP" placeholder="Opción 1" aria-label="Opción 1" /><small class="cc__cont" :class="{ tope: opA.length >= MAX_OP }">{{ opA.length }}/{{ MAX_OP }}</small></label>
       <span class="cc__vs" aria-hidden="true">VS</span>
-      <input v-model="opB" class="input" :maxlength="MAX_OP" placeholder="Opción 2" aria-label="Opción 2" />
+      <label class="cc__op"><input v-model="opB" class="input" :maxlength="MAX_OP" placeholder="Opción 2" aria-label="Opción 2" /><small class="cc__cont" :class="{ tope: opB.length >= MAX_OP }">{{ opB.length }}/{{ MAX_OP }}</small></label>
     </div>
 
     <button class="btn btn-primario btn-lg btn-bloque" :disabled="!listo" @click="abrir">Crear debate</button>
@@ -97,11 +109,19 @@ function abrir() {
 .cc__campo .input { width: 100%; font-weight: 500; }
 .cc__campo textarea { resize: vertical; min-height: 0; height: 72px; }
 .cc__fila { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.cc__cont { font-size: 12px; font-variant-numeric: tabular-nums; }
+.cc__cont { font-size: 12px; color: var(--suave); font-variant-numeric: tabular-nums; }
 .cc__cont.tope { color: #d14343; }
+.cc__checks { display: flex; gap: 18px; margin-top: -4px; }
+.cc__sr { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.cc__check { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: var(--texto); cursor: pointer; user-select: none; }
+.cc__caja { flex: none; width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid #c9c3d9; background: #fff; display: grid; place-items: center; color: transparent; transition: background .15s, border-color .15s; }
+.cc__check.on .cc__caja { background: var(--primario); border-color: var(--primario); color: #fff; }
+.cc__check input:focus-visible + .cc__caja { box-shadow: 0 0 0 3px var(--primario-100); }
 .cc__dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.cc__ops { display: grid; gap: 6px; margin-top: -4px; }
-.cc__ops .input { width: 100%; min-width: 0; }
+.cc__ops { display: grid; gap: 10px; margin-top: 4px; }
+.cc__op { position: relative; display: block; }
+.cc__ops .input { width: 100%; min-width: 0; padding-right: 52px; }
+.cc__op .cc__cont { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; }
 .cc__vs { justify-self: center; font-size: 12px; font-weight: 700; color: var(--suave); line-height: 1; }
 .modo { display: flex; gap: 6px; padding: 4px; margin-top: -4px; border-radius: 12px; background: #f4f3f8; }
 .modo__b { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 10px; border: 0; border-radius: 9px; background: none; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--suave); cursor: pointer; white-space: nowrap; }

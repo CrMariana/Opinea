@@ -21,7 +21,7 @@ import { conPunto, textoReal } from '../lib/texto.js'
 // Menú (⋯) y «Ver más» de cada publicación
 const menuId = ref(null)
 const expandidos = ref({})
-// Textos que no entran en 2 líneas (se mide en pantalla): solo esos muestran «Ver más»
+// Textos que no entran en 3 líneas (se mide en pantalla): solo esos muestran «Ver más»
 const desborda = ref({})
 function medirTextos() {
   const m = {}
@@ -345,7 +345,7 @@ const bonito = t => {
             <p class="pub__fecha">{{ fecha(o.fecha) }}<template v-if="o.enPerfil === false && !verOcultos"> · <span class="pub__oculta">Oculta</span></template></p>
             <p class="pub__texto" :class="{ corto: !expandidos[o.id] }" :data-op="o.id"><TextoMenciones v-if="textoReal(o.texto)" :texto="conPunto(textoReal(o.texto))" :menciones="o.menciones" /></p>
             <!-- «Ver más» solo si el texto no entra en 2 líneas; si no, su lugar queda vacío -->
-            <button class="pub__mas" :style="desborda[o.id] || expandidos[o.id] ? null : { visibility: 'hidden' }" :tabindex="desborda[o.id] || expandidos[o.id] ? 0 : -1" @click="expandidos[o.id] = !expandidos[o.id]">{{ expandidos[o.id] ? 'Ver menos' : 'Ver más' }} <Icono :nombre="expandidos[o.id] ? 'arriba' : 'abajo'" :tam="13" /></button>
+            <button v-if="desborda[o.id] || expandidos[o.id]" class="pub__mas" @click="expandidos[o.id] = !expandidos[o.id]">{{ expandidos[o.id] ? 'Ver menos' : 'Ver más' }} <Icono :nombre="expandidos[o.id] ? 'arriba' : 'abajo'" :tam="13" /></button>
             <div class="pub__acc">
               <span class="pub__dato" title="Avales"><Icono nombre="verificado" :tam="18" /> {{ o.likes || 0 }}</span>
               <span class="pub__dato" title="Comentarios"><Icono nombre="chat" :tam="18" /> {{ (o.comentarios || []).length }}</span>
@@ -526,7 +526,7 @@ const bonito = t => {
 .pub__mini img { width: 100%; height: 100%; object-fit: cover; }
 .pub__mini > :not(svg) { width: 100%; height: 100%; }
 /* Miniatura vertical 3:4 (con foto o con ícono): todas las tarjetas tienen la misma estructura */
-@media (max-width: 420px) { .pub__mini { width: 72px; height: 96px; } .pub { gap: 12px; padding: 14px; } }
+@media (max-width: 420px) { .pub__mini { width: 72px; height: 96px; } .pub { gap: 12px; padding: 14px; } .pub .pub__cuerpo { min-height: 96px; } }
 .pub__mini--foto { cursor: zoom-in; }
 /* Sin foto: ícono pequeño en gris sobre fondo gris, neutro para no llamar la atención */
 .pub__mini:not(.pub__mini--foto) { background: #f4f4f7; color: #a5a5b4; }
@@ -541,9 +541,8 @@ const bonito = t => {
 .pub__btn { border: 0; background: none; color: var(--suave); padding: 4px; border-radius: 8px; display: grid; cursor: pointer; }
 .pub__btn:hover { background: var(--linea-suave); color: var(--tinta); }
 .pub__cuerpo { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 4px; }
-/* Todas las tarjetas miden lo mismo (salvo la que se abre con «Ver más») */
-.pub:not(.abierta) { height: 214px; }
-.pub:not(.abierta) .pub__cuerpo { grid-template-rows: auto auto auto auto auto 1fr; }
+/* Alto según el contenido: con poco texto la tarjeta se compacta casi al ras de la imagen; hasta 3 líneas y «Ver más» */
+.pub__cuerpo { min-height: 118px; grid-template-rows: auto auto auto auto auto 1fr; }
 .pub__acc { align-self: end; }
 .pub__cab { display: flex; align-items: flex-start; gap: 8px; }
 .pub__nombre { flex: 1; min-width: 0; font-weight: 700; font-size: 15.5px; color: var(--tinta); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
@@ -557,8 +556,8 @@ const bonito = t => {
 .pub__puntaje { flex: none; align-self: flex-start; }
 .pub__num { font-size: 18px; font-weight: 800; line-height: 1; color: var(--tinta); }
 .pub__estrellas .on { color: var(--estrella); }
-.pub__texto { color: var(--texto); font-size: 15px; line-height: 1.45; margin-top: 2px; overflow-wrap: anywhere; min-height: 2.9em; }
-.pub__texto.corto { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.pub__texto { color: var(--texto); font-size: 15px; line-height: 1.45; margin-top: 2px; overflow-wrap: anywhere; }
+.pub__texto.corto { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .pub__mas { justify-self: start; display: inline-flex; align-items: center; gap: 3px; border: 0; background: none; padding: 0; color: var(--suave); font-weight: 500; font-size: 13px; cursor: pointer; }
 /* Abierta con «Ver más»: el cuadro de la imagen mantiene su tamaño (no se estira) */
 .pub__oculta { color: var(--suave); font-weight: 600; }

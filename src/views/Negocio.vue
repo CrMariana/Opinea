@@ -279,15 +279,15 @@ async function compartir() {
 .vs__sello:hover, .vs__sello[aria-expanded="true"] { color: var(--primario); }
 .vs__info { position: absolute; z-index: 20; top: calc(100% + 6px); right: -8px; width: min(260px, 80vw); padding: 10px 12px; background: var(--tinta); color: #fff; border-radius: 10px; font-size: 13px; font-weight: 400; line-height: 1.45; text-align: left; box-shadow: var(--sombra-md); animation: aparecer .15s ease both; }
 .vs__info b { font-weight: 600; }
-.vs__ops { display: grid; gap: 8px; margin-bottom: 18px; }
+.vs__ops { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
 .conf { position: relative; max-width: 400px; display: grid; gap: 12px; }
 .conf h2 { font-size: 20px; font-weight: 800; padding-right: 36px; }
 .conf h2 span { color: var(--primario-700); }
 .conf__txt { color: var(--suave); font-size: 14.5px; margin-top: -6px; }
 .conf__x { position: absolute; top: 14px; right: 14px; width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--linea-suave); color: var(--texto); display: grid; place-items: center; cursor: pointer; }
-/* Opciones una debajo de otra, minimalistas: sin borde, fondo suave, porcentaje a la derecha y barra fina */
-.vs__op { display: grid; gap: 8px; padding: 12px 14px; border: 0; border-radius: 12px; background: #f6f6f9; text-align: left; cursor: pointer; transition: background .15s; }
-.vs__op:hover { background: #f0eff5; }
+/* Opciones una al costado de la otra, minimalistas: sin borde, fondo suave, porcentaje a la derecha y barra fina */
+.vs__op { display: grid; align-content: start; gap: 10px; padding: 16px 14px; border: 0; border-radius: 12px; background: #fff; text-align: left; cursor: pointer; transition: background .15s; }
+.vs__op:hover { background: #fbfaff; }
 .vs__op.on { background: var(--primario-50); }
 .vs__op-cab { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .vs__op-cab strong { flex: 1; font-size: 15.5px; font-weight: 600; color: var(--tinta); min-width: 0; overflow-wrap: anywhere; }
