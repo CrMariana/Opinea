@@ -59,10 +59,11 @@ const alAbrirUbicacion = () => (verSelector.value = true)
 
 onMounted(() => {
   sembrarEjemplos()
-  // Primera visita: invitamos a activar la ubicación a los 1,2 s
-  if (estado.permisoUbicacion === 'pendiente') setTimeout(() => (verUbicacion.value = true), 1200)
+  // Popup «Opiniones cerca de ti» en la primera visita: oculto por ahora (pedido de David);
+  // la ubicación se elige desde el chip de la cabecera
+  // if (estado.permisoUbicacion === 'pendiente') setTimeout(() => (verUbicacion.value = true), 1200)
   // Permiso ya dado y ubicación por GPS (no elegida a mano): al abrir se actualiza el distrito por si te moviste
-  else if (estado.permisoUbicacion === 'concedido' && estado.ubicacion?.precisa) pedirUbicacion({ silencioso: true })
+  if (estado.permisoUbicacion === 'concedido' && estado.ubicacion?.precisa) pedirUbicacion({ silencioso: true })
   window.addEventListener('scroll', alDesplazar, { passive: true })
   window.addEventListener('abrir-ubicacion', alAbrirUbicacion)
 })
