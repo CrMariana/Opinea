@@ -17,7 +17,7 @@ import AgregarLista from '../components/AgregarLista.vue'
 import EditarLista from '../components/EditarLista.vue'
 import CompartirPerfil from '../components/CompartirPerfil.vue'
 import { categoriaPorId, tipoDe, iconoDe } from '../data/categorias.js'
-import { estado, sinRepetir, USUARIO_RE, USUARIO_MAX, aUsuario, usuarioLibre, sugerirUsuario, buscarOpinion, misResenas, negocioPorId, alternarEnPerfil, alternarComentarios, avisar, esVS } from '../store.js'
+import { estado, sinRepetir, USUARIO_RE, USUARIO_MAX, aUsuario, usuarioLibre, sugerirUsuario, buscarOpinion, misResenas, negocioPorId, alternarEnPerfil, alternarComentarios, alternarGuardado, avisar, esVS } from '../store.js'
 import { conPunto, textoReal } from '../lib/texto.js'
 
 // Menú (⋯) y «Ver más» de cada publicación
@@ -115,10 +115,18 @@ const deLista = computed(() => (listaVista.value?.ops || []).map(buscarOpinion).
 const agregarA = ref(null) // id de la opinión que se agrega a una lista
 const editandoLista = ref(false)
 function listaEliminada() { editandoLista.value = false; listaActiva.value = null }
+// Mantener presionada una lista abre «Editar lista» (cambiar el nombre o eliminarla)
+let tPresion = null, fueLargo = false
+function presionar(l) { fueLargo = false; clearTimeout(tPresion); tPresion = setTimeout(() => { fueLargo = true; listaActiva.value = l.id; editandoLista.value = true; navigator.vibrate?.(15) }, 500) }
+function soltar() { clearTimeout(tPresion) }
+function tocarLista(l) { if (fueLargo) { fueLargo = false; return } verLista(l.id) }
 function verLista(id) { listaActiva.value = listaActiva.value === id ? null : id; if (listaActiva.value) { verOcultos.value = false; verCompartidos.value = false; verGuardados.value = false } }
 function verTab(t) { listaActiva.value = null; verOcultos.value = t === 'ocultos'; verCompartidos.value = t === 'compartidos'; verGuardados.value = t === 'guardados' }
 // Con una lista elegida se ven sus opiniones con el mismo formato de tarjeta (imagen al costado)
-const lista = computed(() => listaVista.value ? deLista.value.map(x => ({ resena: x.r, negocio: x.n })) : verOcultos.value ? privadas.value : publicas.value)
+// Guardados y Compartidos usan el mismo formato de tarjeta que Mis opiniones
+const aTarjeta = arr => arr.map(x => ({ resena: x.r, negocio: x.n }))
+const lista = computed(() => verGuardados.value ? aTarjeta(guardadas.value) : verCompartidos.value ? aTarjeta(compartidas.value)
+  : listaVista.value ? aTarjeta(deLista.value) : verOcultos.value ? privadas.value : publicas.value)
 watch(lista, () => nextTick(medirTextos))
 const seguidos = computed(() => estado.siguiendo.map(negocioPorId).filter(Boolean))
 // Resumen del perfil: cuántas opiniones y el promedio de estrellas que da
@@ -307,37 +315,31 @@ const bonito = t => {
 
     <!-- Al configurar solo se ve el formulario: las opiniones se ocultan -->
     <template v-if="!configurando">
-    <!-- Mis listas como pills -->
-    <div v-if="estado.misListas.length" class="listas" aria-label="Mis listas">
+    <!-- Mis listas como pills (solo en Mis opiniones). Mantener presionada una lista para editarla -->
+    <div v-if="estado.misListas.length && !verOcultos && !verCompartidos && !verGuardados" class="listas" aria-label="Mis listas">
       <button type="button" class="pill" :class="{ on: !listaActiva }" :aria-pressed="!listaActiva" @click="listaActiva = null">Todo</button>
-      <button v-for="l in estado.misListas" :key="l.id" type="button" class="pill" :class="{ on: listaActiva === l.id }" :aria-pressed="listaActiva === l.id" @click="verLista(l.id)">{{ l.nombre }} <span>{{ l.ops.length }}</span></button>
+      <button v-for="l in estado.misListas" :key="l.id" type="button" class="pill" :class="{ on: listaActiva === l.id }" :aria-pressed="listaActiva === l.id" @click="tocarLista(l)" @pointerdown="presionar(l)" @pointerup="soltar" @pointerleave="soltar" @pointercancel="soltar" @contextmenu.prevent>{{ l.nombre }} <span>{{ l.ops.length }}</span></button>
     </div>
-    <!-- Lista elegida: editar su nombre o eliminarla -->
-    <button v-if="listaVista" type="button" class="lista-edit" @click="editandoLista = true"><Icono nombre="lapiz" :tam="15" /> Editar lista</button>
     <!-- Una lista elegida -->
     <div v-if="listaVista && !deLista.length" class="vacio"><p class="vacio__txt">Esta lista aún no tiene opiniones.</p></div>
     <!-- Guardados (privado) -->
-    <div v-else-if="verGuardados">
+    <div v-else-if="verGuardados && !guardadas.length">
       <p class="guard__nota"><Icono nombre="candado" :tam="14" /> Solo tú puedes ver tus guardados.</p>
-      <div v-if="guardadas.length" class="guard">
-        <TarjetaOpinion v-for="x in guardadas" :key="x.r.id" :opinion="x.r" :sobre="x.n" />
-      </div>
-      <div v-else class="vacio">
+      <div class="vacio">
         <Icono nombre="marcador" :tam="32" />
         <p class="vacio__txt">Guarda opiniones con el marcador.</p>
       </div>
     </div>
     <!-- Compartidos (público) -->
-    <div v-else-if="verCompartidos">
+    <div v-else-if="verCompartidos && !compartidas.length">
       <p class="guard__nota"><Icono nombre="globo" :tam="14" /> Cualquiera que entre a tu perfil puede ver lo que compartiste.</p>
-      <div v-if="compartidas.length" class="guard">
-        <TarjetaOpinion v-for="x in compartidas" :key="x.r.id" :opinion="x.r" :sobre="x.n" />
-      </div>
-      <div v-else class="vacio">
+      <div class="vacio">
         <p class="vacio__txt">Aún no compartes opiniones.</p>
       </div>
     </div>
     <div v-else-if="pestana === 'opiniones'">
+      <p v-if="verGuardados" class="guard__nota"><Icono nombre="candado" :tam="14" /> Solo tú puedes ver tus guardados.</p>
+      <p v-else-if="verCompartidos" class="guard__nota"><Icono nombre="globo" :tam="14" /> Cualquiera que entre a tu perfil puede ver lo que compartiste.</p>
       <div v-if="lista.length" class="pubs">
         <!-- Publicaciones compactas: todas miden lo mismo. El cuadro de la imagen ocupa todo el alto de la tarjeta;
              nombre en 1 línea, texto en 2 y, si no cabe, «Ver más» -->
@@ -365,11 +367,12 @@ const bonito = t => {
               <!-- Enlace: copia directo el enlace a la opinión; «Compartir» (redes) va en el menú «…» -->
               <button class="pub__btn" aria-label="Compartir" title="Compartir" @click="compartirOpinion(n, o)"><Icono nombre="reenviar" :tam="19" /></button>
               <!-- Menú «⋯» abajo a la derecha (en los debates no va) -->
-              <div v-if="!esVS(n)" class="pub__menu-wrap">
+              <div v-if="!esVS(n) || verGuardados" class="pub__menu-wrap">
                 <button class="pub__puntos" aria-label="Opciones de mi publicación" :aria-expanded="menuId === o.id" @click="menuId = menuId === o.id ? null : o.id"><Icono nombre="puntosV" :tam="19" :grosor="3" /></button>
                 <div v-if="menuId === o.id" class="pub__menu">
                   <button @click="menuId = null; copiarOpinion(n, o)"><Icono nombre="enlace" :tam="16" /> Compartir enlace</button>
-                  <button @click="menuId = null; agregarA = o.id"><Icono nombre="mas" :tam="16" /> Agregar a lista</button>
+                  <button v-if="!esVS(n)" @click="menuId = null; agregarA = o.id"><Icono nombre="mas" :tam="16" /> Agregar a lista</button>
+                  <button v-if="verGuardados" @click="menuId = null; alternarGuardado(o); avisar('Quitada de guardados')"><Icono nombre="marcador" :tam="16" /> Quitar de guardados</button>
                   <button v-if="o.propia" @click="accion(alternarEnPerfil, o)"><Icono :nombre="o.enPerfil === false ? 'ojo' : 'ojoOff'" :tam="16" /> {{ o.enPerfil === false ? 'Mostrar en mi perfil' : 'Ocultar de mi perfil' }}</button>
                   <button v-if="o.propia" @click="accion(alternarComentarios, o)"><Icono nombre="chat" :tam="16" /> {{ o.comentariosCerrados ? 'Abrir comentarios' : 'Cerrar comentarios' }}</button>
                 </div>
@@ -469,9 +472,7 @@ const bonito = t => {
 .nivel p { font-size: 13.5px; color: var(--suave); }
 /* Pestañas subrayadas */
 .listas { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: -6px 0 16px; padding-bottom: 2px; }
-.lista-edit { display: inline-flex; align-items: center; gap: 6px; margin: -8px 0 14px; padding: 4px 2px; border: 0; background: none; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--suave); cursor: pointer; }
-.lista-edit:hover { color: var(--tinta); }
-.pill { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border: 1px solid var(--linea); border-radius: 99px; background: #fff; font: inherit; font-size: 14px; font-weight: 500; color: var(--texto); cursor: pointer; white-space: nowrap; }
+.pill { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; flex: none; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border: 1px solid var(--linea); border-radius: 99px; background: #fff; font: inherit; font-size: 14px; font-weight: 500; color: var(--texto); cursor: pointer; white-space: nowrap; }
 .pill span { font-size: 12.5px; color: var(--suave); }
 .pill.on { background: #4a4a57; border-color: #4a4a57; color: #fff; }
 .pill.on span { color: rgba(255, 255, 255, .7); }
@@ -577,11 +578,11 @@ const bonito = t => {
 .pub__cuerpo { min-height: 118px; grid-template-rows: auto auto auto auto auto 1fr; }
 .pub__acc { align-self: end; }
 .pub__cab { display: flex; align-items: flex-start; gap: 8px; }
-.pub__nombre { flex: 1; min-width: 0; font-weight: 700; font-size: 15.5px; color: var(--tinta); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
-.pub__meta { color: var(--suave); font-size: 13px; margin-top: -4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pub__nombre { flex: 1; min-width: 0; font-weight: 700; font-size: 16.5px; color: var(--tinta); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
+.pub__meta { color: var(--suave); font-size: 13px; margin-top: -6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pub__lugar { display: inline-flex; align-items: center; gap: 3px; color: var(--texto); }
 .pub__lugar svg { color: var(--suave); }
-.pub__fecha { color: var(--suave); font-size: 13px; margin-top: -2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pub__fecha { color: var(--suave); font-size: 12.5px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pub__meta b { color: var(--primario-700); font-weight: 700; }
 .pub__estrellas { display: flex; gap: 1px; flex: none; font-size: 15px; line-height: 1; color: #d9d9e3; }
 /* Puntaje: estrellas y debajo el número, alineados a la derecha */

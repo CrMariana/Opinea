@@ -7,7 +7,7 @@ import Icono from './Icono.vue'
 import { resumen } from '../store.js'
 import { normalizar } from '../lib/buscar.js'
 import { historial } from '../lib/historial.js'
-import { sugerenciasDe, puestoTendencia, personasPorTexto, conArroba, paginasPorNombre, tipoIcono, tipoTitulo, tipoDe, lugarDe, inicialesDe } from '../lib/sugerencias.js'
+import { sugerenciasDe, personasPorTexto, conArroba, paginasPorNombre, tipoIcono, tipoTitulo, tipoDe, lugarDe, inicialesDe } from '../lib/sugerencias.js'
 
 const props = defineProps({ texto: { type: String, required: true } })
 const emit = defineEmits(['persona', 'categoria', 'pagina', 'crear', 'crear-debate'])
@@ -40,17 +40,17 @@ const existeIgual = computed(() => paginasPorNombre(props.texto).some(n => norma
           <button v-if="s.cat" type="button" class="op-res__item op-res__item--cat" @mousedown.prevent @click="emit('categoria', s.cat)">
             <span class="op-res__tipo op-res__tipo--cat" title="Categoría"><Icono nombre="menu" :tam="20" :grosor="2.2" /></span>
             <span class="op-res__t"><small class="op-res__etq">Categoría</small><strong>{{ s.cat.nombre }}</strong></span>
-            <span class="op-res__der"><span v-if="buscado('categoria', s.cat.key)" class="op-res__reciente" title="Lo buscaste antes"><Icono nombre="reloj" :tam="15" /></span><span class="op-res__ver">Ver todo</span></span>
+            <span class="op-res__der"><span v-if="buscado('categoria', s.cat.key)" class="op-res__reciente" title="Lo buscaste antes"><Icono nombre="reloj" :tam="15" /></span><span class="op-res__top" title="Lo más visto"><Icono nombre="tendencia" :tam="13" /> Top</span></span>
           </button>
           <button v-else type="button" class="op-res__item" @mousedown.prevent @click="emit('pagina', s.n)">
             <span class="op-res__tipo" :title="tipoTitulo(s.n)"><Icono :nombre="tipoIcono(s.n)" :tam="17" /></span>
             <span class="op-res__t"><strong>{{ s.n.nombre }}</strong><small>{{ tipoDe(s.n) }}<template v-if="lugarDe(s.n)"> · {{ lugarDe(s.n) }}</template></small></span>
-            <!-- En la misma línea que la nota: si lo buscaste antes (reloj), si está en Tendencias (Top N) y las estrellas (o votos / respuestas) -->
+            <!-- A la derecha: si lo buscaste antes (reloj) y su cifra normal: estrellas, votos o respuestas. «Top» va solo en la categoría -->
             <span class="op-res__der">
               <span v-if="buscado('pagina', s.n.id)" class="op-res__reciente" title="Lo buscaste antes"><Icono nombre="reloj" :tam="15" /></span>
-              <span v-if="puestoTendencia(s.n)" class="op-res__top" title="Está en Tendencias"><Icono nombre="tendencia" :tam="13" /> Top</span>
               <span v-if="!s.n.comunidad && !resumen(s.n).vs && resumen(s.n).promedio > 0" class="op-res__nota">{{ resumen(s.n).promedio.toFixed(1) }}<Icono nombre="estrella" :tam="14" relleno /></span>
               <span v-else-if="resumen(s.n).vs && !s.n.comunidad" class="op-res__cuenta">{{ resumen(s.n).total.toLocaleString('en-US') }} votos</span>
+              <span v-else-if="s.n.comunidad" class="op-res__cuenta">{{ resumen(s.n).total.toLocaleString('en-US') }} {{ resumen(s.n).total === 1 ? 'respuesta' : 'respuestas' }}</span>
             </span>
           </button>
         </template>
@@ -75,7 +75,7 @@ const existeIgual = computed(() => paginasPorNombre(props.texto).some(n => norma
 .op-res__der { flex: none; display: inline-flex; align-items: center; gap: 8px; }
 .op-res__reciente { display: grid; color: var(--primario); }
 .op-res__top { display: inline-flex; align-items: center; gap: 3px; height: 22px; padding: 0 8px; border-radius: 99px; background: var(--primario-50); color: var(--primario-700); font-size: 12px; font-weight: 700; white-space: nowrap; }
-.op-res__ver { flex: none; font-size: 13px; font-weight: 600; color: #4f7f66; }
+.op-res__item--cat .op-res__top { background: #e2efe7; color: #3f7258; }
 .op-res__item { width: 100%; display: flex; align-items: center; gap: 12px; padding: 8px 10px; border: 0; border-radius: 10px; background: none; font: inherit; text-align: left; cursor: pointer; color: var(--suave); }
 .op-res__item:hover { background: #f7f7fa; }
 .op-res__av { flex: none; width: 32px; height: 32px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: var(--degradado); color: #fff; font-size: 12.5px; font-weight: 700; }

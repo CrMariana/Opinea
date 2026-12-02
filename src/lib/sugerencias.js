@@ -94,7 +94,7 @@ export function sugerenciasDe(texto) {
 }
 
 // Tipo de página: votación, consulta u opiniones
-export const tipoIcono = n => n.comunidad ? 'chat' : esVS(n) ? 'encuesta' : 'estrella'
+export const tipoIcono = n => n.comunidad ? 'chat' : esVS(n) ? 'grafico' : 'estrella'
 export const tipoTitulo = n => n.comunidad ? 'Consulta' : esVS(n) ? 'Votación' : 'Opiniones'
 export const tipoDe = n => { const c = categoriaPorId[n.categoria]; return c?.subcategorias.find(s => s.id === n.sub)?.nombre || c?.nombre || '' }
 export const lugarDe = n => n.online ? 'Online' : [n.distrito, n.ciudad].filter(Boolean).join(', ')

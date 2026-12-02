@@ -62,7 +62,7 @@ onUnmounted(() => { window.removeEventListener('keydown', alTeclear); document.d
         </div>
         <div v-if="comentario" class="tpub__coment-w">
           <p ref="comentEl" class="tpub__coment" :class="{ abierto: comentAbierto }"><TextoMenciones :texto="comentario" :menciones="opinion.menciones" /></p>
-          <button v-if="comentLargo" class="tpub__vermas" @click="comentAbierto = !comentAbierto">{{ comentAbierto ? 'Ver menos' : 'Ver más' }}</button>
+          <button v-if="comentLargo" class="tpub__vermas" @click="comentAbierto = !comentAbierto">{{ comentAbierto ? 'Ver menos' : 'Ver más' }} <Icono :nombre="comentAbierto ? 'arriba' : 'abajo'" :tam="13" /></button>
         </div>
         <p class="tpub__dom"><img src="/logo.svg" alt="Opinea" class="tpub__logo" width="78" height="18" /><span>.app</span></p>
       </div>
@@ -96,7 +96,7 @@ onUnmounted(() => { window.removeEventListener('keydown', alTeclear); document.d
 /* Texto pequeño y justificado (sin «escalera»), 3 líneas; abierto crece con scroll interno */
 .tpub__coment { margin: 0; text-align: center; color: var(--texto); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .tpub__coment.abierto { display: block; -webkit-line-clamp: unset; max-height: 42dvh; overflow-y: auto; padding-right: 4px; }
-.tpub__vermas { justify-self: center; border: 0; background: none; padding: 0; color: var(--suave); font-weight: 500; font-size: 13px; cursor: pointer; }
+.tpub__vermas { justify-self: center; display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; padding: 0; color: var(--suave); font-weight: 500; font-size: 13px; cursor: pointer; }
 .tpub__vermas:focus, .tpub__vermas:focus-visible { box-shadow: none; outline: 0; background: none; }
 .tpub__dom span { color: var(--suave); font-size: 11.5px; font-weight: 600; line-height: 1; padding-bottom: 1px; }
 

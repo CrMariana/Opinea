@@ -7,6 +7,9 @@ import Nota from '../components/Nota.vue'
 import TarjetaOpinion from '../components/TarjetaOpinion.vue'
 import Paginacion from '../components/Paginacion.vue'
 import ConfirmarVoto from '../components/ConfirmarVoto.vue'
+import CompartirQR from '../components/CompartirQR.vue'
+const verQR = ref(false)
+const origen = location.origin
 import { negocioPorId, resumen, avisar, abrirCalificar, sinRepetir, esVS, votosDe, votar, personaDe, ciudadActual } from '../store.js'
 import { CIUDAD_TEMA } from '../data/temas.js'
 import { notisPaginaActivas, alternarNotisPagina } from '../lib/notificaciones.js'
@@ -40,6 +43,8 @@ const porVotar = ref(null)
 // Debate de un lugar concreto (no online): solo votan personas de esa ciudad
 const restringido = computed(() => !!n.value && !n.value.online && !!n.value.ciudad)
 const puedeVotar = computed(() => !restringido.value || ciudadActual.value === n.value.ciudad)
+// Resultados: se ven después de votar, o de frente si no puedes votar en este debate
+const verResultados = computed(() => vs.value?.mio !== null || !puedeVotar.value)
 function elegirOpcion(i) {
   // El voto es único: si ya votaste, no se puede cambiar
   if (vs.value.mio !== null) { if (vs.value.mio !== i) avisar('Ya votaste. El voto es único y no se puede cambiar'); return }
@@ -122,10 +127,12 @@ async function compartir() {
           <button class="det__ic" aria-label="Más opciones" @click="verMenu = !verMenu"><Icono nombre="puntos" :tam="22" /></button>
           <div v-if="verMenu" class="menu" role="menu">
             <button role="menuitem" @click="compartir"><Icono nombre="compartir" :tam="17" /> Compartir</button>
+            <button role="menuitem" @click="verMenu = false; verQR = true"><Icono nombre="qr" :tam="17" /> Compartir QR</button>
             <button v-if="esLugar && !n.verificado" role="menuitem" @click="verMenu = false; avisar('Te contactaremos para verificar tu negocio')"><Icono nombre="verificado" :tam="17" /> Es mi negocio</button>
             <button role="menuitem" @click="verMenu = false; alternarNotisPagina(n)"><Icono nombre="campana" :tam="17" /> {{ notisPaginaActivas(n.id) ? 'Desactivar notificaciones' : 'Activar notificaciones' }}</button>
             <button role="menuitem" @click="verMenu = false; avisar('Gracias, revisaremos este contenido')"><Icono nombre="escudo" :tam="17" /> Reportar</button>
           </div>
+          <Teleport to="body"><Transition name="velo"><CompartirQR v-if="verQR" :url="`${origen}/negocio/${n.id}`" :nombre="n.nombre" @cerrar="verQR = false" /></Transition></Teleport>
         </div>
       </div>
     </div>
@@ -142,7 +149,7 @@ async function compartir() {
 
     <!-- Comunidad: tarjeta con la pregunta, su descripción y el botón para comentar -->
     <section v-if="esComunidad" class="com-cab">
-      <span class="com-cab__pill"><Icono nombre="chat" :tam="17" /> Consulta</span>
+      <span class="com-cab__pill"><Icono nombre="chat" :tam="17" /> Consulta pública</span>
       <h1>{{ n.nombre }}</h1>
       <p v-if="n.descripcion" class="com-cab__desc">{{ n.descripcion }}</p>
       <p class="com-cab__meta">
@@ -157,29 +164,29 @@ async function compartir() {
     <template v-if="esComunidad"></template>
     <template v-else-if="vs">
       <header class="det__cab vs__cab">
-        <span class="det__icono"><Icono :nombre="iconoDe(n)" :tam="30" /></span>
+        <!-- Los debates de dos opciones siempre llevan el ícono de estadística -->
+        <span class="det__icono"><Icono nombre="grafico" :tam="30" /></span>
         <div class="det__info">
           <h1>{{ n.nombre }}</h1>
           <p class="vs__linea"><span class="det__cat">{{ sub?.nombre || cat.nombre }}</span><span class="vs__div" aria-hidden="true"></span><span class="vs__lugar"><Icono :nombre="n.online ? 'globo' : 'ubicacion'" :tam="16" /> {{ ciudadTema.replace(/, Perú$/, '') }}</span></p>
           <!-- Al costado de los votos: escudo que explica que los votos son verificados y anónimos -->
           <!-- Antes de votar no se ve cuántos votos hay (ni porcentajes) -->
-          <p class="vs__cifras"><template v-if="vs.mio !== null">{{ fmt(vs.total) }} {{ vs.total === 1 ? 'voto' : 'votos' }} · </template>{{ fmt(vs.opiniones) }} {{ vs.opiniones === 1 ? 'opinión' : 'opiniones' }}
+          <p class="vs__cifras"><template v-if="verResultados">{{ fmt(vs.total) }} {{ vs.total === 1 ? 'voto' : 'votos' }} · </template>{{ fmt(vs.opiniones) }} {{ vs.opiniones === 1 ? 'opinión' : 'opiniones' }}
             <span class="vs__sello-w" @focusout="e => !e.currentTarget.contains(e.relatedTarget) && (verInfoVotos = false)">
               <button class="vs__sello" aria-label="Votos verificados y anónimos" title="Votos verificados y anónimos" :aria-expanded="verInfoVotos" @click="verInfoVotos = !verInfoVotos"><Icono nombre="escudo" :tam="17" /></button>
-              <span v-if="verInfoVotos" class="vs__info" role="tooltip"><b>Votos verificados y anónimos.</b> Cada persona vota una sola vez, el voto no se puede cambiar y nadie ve por quién votaste.</span>
+              <span v-if="verInfoVotos" class="vs__info" role="tooltip"><b>Votos verificados y anónimos.</b> Cada persona vota una sola vez, el voto no se puede cambiar y nadie ve por quién votaste.<template v-if="restringido"><br><br>Solo pueden votar personas de <b>{{ n.ciudad }}</b>. {{ puedeVotar ? 'Como estás ahí, puedes votar.' : 'Tu ubicación actual no es esa, por eso no puedes votar, pero sí ver los resultados.' }}</template></span>
             </span>
           </p>
         </div>
       </header>
-      <div class="vs__ops" role="radiogroup" :aria-label="`Vota: ${n.opciones.join(' o ')}`">
-        <button v-for="(op, i) in n.opciones" :key="i" role="radio" :aria-checked="vs.mio === i" class="vs__op" :class="{ on: vs.mio === i, lider: vs.mio === null ? false : vs.mio === i }" @click="elegirOpcion(i)">
-          <span class="vs__op-cab"><span class="vs__radio" aria-hidden="true"></span><strong>{{ op }}</strong><span v-if="vs.mio !== null" class="vs__pct" :title="`${fmt(vs.votos[i])} ${vs.votos[i] === 1 ? 'voto' : 'votos'}`">{{ vs.pct[i] }}%</span></span>
+      <!-- Antes de votar: opciones lado a lado. Después: una debajo de otra, con la ganadora arriba -->
+      <div class="vs__ops" :class="{ votado: verResultados }" role="radiogroup" :aria-label="`Vota: ${n.opciones.join(' o ')}`">
+        <button v-for="(op, i) in n.opciones" :key="i" role="radio" :aria-checked="vs.mio === i" class="vs__op" :class="{ on: vs.mio === i, lider: vs.mio === null ? false : vs.mio === i }" :style="verResultados && vs.votos[i] < Math.max(...vs.votos) ? { order: 1 } : null" @click="elegirOpcion(i)">
+          <span class="vs__op-cab"><span class="vs__radio" aria-hidden="true"></span><strong>{{ op }}</strong><span v-if="verResultados" class="vs__pct" :title="`${fmt(vs.votos[i])} ${vs.votos[i] === 1 ? 'voto' : 'votos'}`">{{ vs.pct[i] }}%</span></span>
           <!-- Los resultados se ven solo después de votar -->
-          <span v-if="vs.mio !== null" class="vs__barra" aria-hidden="true"><span :style="{ width: vs.pct[i] + '%' }"></span></span>
+          <span v-if="verResultados" class="vs__barra" aria-hidden="true"><span :style="{ width: vs.pct[i] + '%' }"></span></span>
         </button>
       </div>
-      <!-- Disclaimer: quién puede votar en este debate -->
-      <p v-if="restringido" class="vs__quien"><Icono nombre="ubicacion" :tam="15" /> Solo pueden votar personas de <b>{{ n.ciudad }}</b>. {{ puedeVotar ? 'Como estás ahí, puedes votar.' : 'Tu ubicación actual no es esa, por eso no puedes votar.' }}</p>
     </template>
 
     <!-- Cabecera -->
@@ -285,7 +292,8 @@ async function compartir() {
 .vs__sello:hover, .vs__sello[aria-expanded="true"] { color: var(--primario); }
 .vs__info { position: absolute; z-index: 20; top: calc(100% + 6px); right: -8px; width: min(260px, 80vw); padding: 10px 12px; background: var(--tinta); color: #fff; border-radius: 10px; font-size: 13px; font-weight: 400; line-height: 1.45; text-align: left; box-shadow: var(--sombra-md); animation: aparecer .15s ease both; }
 .vs__info b { font-weight: 600; }
-.vs__ops { display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: 14px; }
+.vs__ops { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+.vs__ops.votado { grid-template-columns: 1fr; }
 .vs__quien { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 18px; font-size: 13.5px; line-height: 1.45; color: var(--suave); }
 .vs__quien svg { flex: none; margin-top: 2px; color: var(--primario); }
 .vs__quien b { color: var(--tinta); font-weight: 600; }

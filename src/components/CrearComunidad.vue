@@ -59,7 +59,7 @@ function abrir() {
   if (!/[?¿]/.test(p) && /^(qu[eé]|c[oó]mo|d[oó]nde|cu[aá]l|cu[aá]nto|por qu[eé]|alguien|recomi)/i.test(p)) p = `¿${p[0].toUpperCase()}${p.slice(1)}?`
   const online = enLinea.value
   const [ciudad = '', distrito = ''] = online ? [] : (ubic.value || '').split('|')
-  const n = crearComunidad({ pregunta: p, descripcion: desc.value, categoria: cat.value, ciudad, distrito, online, opciones: debate.value ? [opA.value, opB.value] : null })
+  const n = crearComunidad({ pregunta: p, descripcion: debate.value ? '' : desc.value.trim(), categoria: cat.value, ciudad, distrito, online, opciones: debate.value ? [opA.value, opB.value] : null })
   emit('creada', n)
 }
 </script>
@@ -80,6 +80,10 @@ function abrir() {
     <label class="cc__campo"><span class="cc__fila">Tu pregunta <small v-if="preg.length >= MAX_PREG * .8" class="cc__cont" :class="{ tope: preg.length >= MAX_PREG }">{{ preg.length }}/{{ MAX_PREG }}</small></span>
       <input ref="campo" v-model="preg" class="input" :maxlength="MAX_PREG" placeholder="¿Qué restobares en Lima recomiendan?" />
     </label>
+    <!-- Consulta pública: lleva contexto. El debate es solo la pregunta y sus dos opciones -->
+    <label v-if="!debate" class="cc__campo"><span class="cc__fila">Contexto <small>(opcional)</small><small v-if="desc.length >= 240" class="cc__cont" :class="{ tope: desc.length >= 300 }">{{ desc.length }}/300</small></span>
+      <textarea v-model="desc" class="input cc__ctx" rows="3" maxlength="300" placeholder="Cuenta un poco más para que te respondan mejor"></textarea>
+    </label>
     <div class="cc__dos">
       <div class="cc__campo"><span>Categoría</span>
         <Desplegable v-model="cat" :grupos="gruposCat" placeholder="Elige" etiqueta="Categoría" />
@@ -90,7 +94,7 @@ function abrir() {
     </div>
     <!-- Sin ubicación (online): una sola casilla -->
     <div class="cc__checks">
-      <label class="cc__check" :class="{ on: enLinea }"><input v-model="enLinea" type="checkbox" class="cc__sr" /><span class="cc__caja" aria-hidden="true"><Icono nombre="check" :tam="13" :grosor="3" /></span> Sin ubicación (online)</label>
+      <label class="cc__check" :class="{ on: enLinea }"><input v-model="enLinea" type="checkbox" class="cc__sr" /><span class="cc__caja" aria-hidden="true"><Icono nombre="check" :tam="13" :grosor="3" /></span> {{ debate ? 'Participan todos (online)' : 'Sin ubicación (online)' }}</label>
     </div>
 
     <div v-if="debate" class="cc__ops">
@@ -105,6 +109,7 @@ function abrir() {
 
 <style scoped>
 .cc { position: relative; max-width: 440px; max-height: min(90dvh, 700px); overflow-y: auto; padding: 22px; display: grid; gap: 14px; align-content: start; }
+.cc__ctx { height: auto; min-height: 76px; padding: 10px 14px; resize: none; font: inherit; font-size: 15px; line-height: 1.4; }
 .cc__cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .modo { display: flex; gap: 4px; padding: 3px; border-radius: 12px; background: #f4f3f8; }
 .modo__b { width: 44px; height: 34px; display: inline-grid; place-items: center; padding: 0; border: 0; border-radius: 9px; background: none; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--suave); cursor: pointer; white-space: nowrap; }

@@ -113,6 +113,11 @@ function crear() {
   recienCreado.value = negocio.value.id
   q.value = ''
 }
+// Nombre recién creado: se puede corregir con el lapicito
+const editandoNombre = ref(false)
+const campoEditNombre = ref(null)
+function editarNombre() { editandoNombre.value = true; nextTick(() => campoEditNombre.value?.focus()) }
+function listoNombre() { const n = (negocio.value?.nombre || '').trim(); if (n.length >= 2) { negocio.value.nombre = n; editandoNombre.value = false } }
 function cambiarLugar() {
   negocio.value = null
   nextTick(() => campoQ.value?.focus())
@@ -174,9 +179,9 @@ function elegirCategoria(op) { cambiarCategoria(op.catId); negocio.value.sub = o
 // Al elegir una ciudad entera, la lista sigue abierta mostrando sus distritos; al elegir un distrito, se cierra
 function elegirCiudad(u) {
   negocio.value.ciudad = u.ciudad; negocio.value.distrito = u.distrito
-  if (u.distrito) { abierto.value = null; return }
+  // Departamento/ciudad completa o distrito: queda elegido y se cierra la lista
   filtro.value = ''
-  nextTick(() => document.querySelector('.cal .sel__lista')?.scrollTo({ top: 0 }))
+  abierto.value = null
 }
 // Solo online: sin ubicación (el campo desaparece y se borra lo elegido)
 function toggleOnline() {
@@ -333,7 +338,7 @@ function terminar() {
       <div class="cal__cab">
         <h2 id="calTitulo">{{ esComunidad ? 'Tu respuesta' : 'Tu opinión' }}</h2>
         <!-- Pestañas solo con íconos: Opina (preseleccionada) y Consulta (plantilla para generar un debate) -->
-        <div v-if="!esComunidad" class="modo" role="tablist" aria-label="Qué quieres hacer">
+        <div v-if="!esComunidad && !(negocio && !puedeEditar)" class="modo" role="tablist" aria-label="Qué quieres hacer">
           <button type="button" role="tab" aria-selected="true" aria-label="Opina" title="Opina" class="modo__b on"><Icono nombre="estrella" :tam="18" /></button>
           <button type="button" role="tab" aria-selected="false" aria-label="Consulta" title="Consulta" class="modo__b" @click="invitarComunidad(false)"><Icono nombre="chat" :tam="18" /></button>
           <button type="button" role="tab" aria-selected="false" aria-label="Debate" title="Debate" class="modo__b" @click="invitarComunidad(true)"><Icono nombre="grafico" :tam="18" /></button>
@@ -375,7 +380,9 @@ function terminar() {
           </div>
         </template>
         <div v-else class="elegido">
-          <span class="elegido__n">{{ negocio.nombre }}</span>
+          <input v-if="puedeEditar && editandoNombre" ref="campoEditNombre" v-model="negocio.nombre" class="elegido__input" maxlength="80" aria-label="Nombre del lugar o tema" @blur="listoNombre" @keydown.enter.prevent="listoNombre" />
+          <button v-else-if="puedeEditar" type="button" class="elegido__edit" aria-label="Editar el nombre" @click="editarNombre"><span class="elegido__n">{{ negocio.nombre }}</span><Icono nombre="lapiz" :tam="16" /></button>
+          <span v-else class="elegido__n">{{ negocio.nombre }}</span>
           <!-- Ya creado: categoría y ubicación se muestran, pero no se pueden cambiar -->
           <span v-if="!puedeEditar" class="elegido__meta">
             <span><Icono :nombre="iconoDe(negocio)" :tam="14" /> {{ tipoDe(negocio) }}</span>
@@ -618,6 +625,9 @@ function terminar() {
 .opc { font-weight: 400; font-size: 12.5px; color: var(--suave); }
 .elegido__meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; font-weight: 500; color: var(--suave); }
 .elegido__meta > span { display: inline-flex; align-items: center; gap: 5px; }
+.elegido__edit { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.elegido__edit svg { flex: none; color: var(--primario-700); }
+.elegido__input { width: 100%; min-width: 0; padding: 0; border: 0; outline: 0; background: none; font: inherit; font-weight: 700; color: var(--primario-700); }
 .elegido__n { font-weight: 700; color: var(--primario-700); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cambiar { border: 0; background: none; color: var(--primario); font-weight: 700; font-size: 14px; cursor: pointer; padding: 4px; flex: none; }
 .estrellas-xl { display: flex; gap: 4px; }
