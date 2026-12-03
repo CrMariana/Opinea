@@ -345,7 +345,7 @@ const bonito = t => {
              nombre en 1 línea, texto en 2 y, si no cabe, «Ver más» -->
         <article v-for="{ resena: o, negocio: n } in lista" :key="o.id" class="pub" :class="{ oculta: o.enPerfil === false, abierta: expandidos[o.id] }" @click="irA($event, n, o)">
           <span class="pub__mini" :class="{ 'pub__mini--foto': fotoDe(o) }" :role="fotoDe(o) ? 'button' : null" :tabindex="fotoDe(o) ? 0 : null" :aria-label="fotoDe(o) ? 'Ver fotos' : null" @click="abrirFotos($event, o)" @keydown.enter="abrirFotos($event, o)">
-            <Carrusel v-if="fotoDe(o)" :fotos="o.fotos?.length ? o.fotos : [fotoDe(o)]" />
+            <Carrusel v-if="fotoDe(o)" :fotos="o.fotos?.length ? o.fotos : [fotoDe(o)]" :intervalo="15000" />
             <Icono v-else :nombre="iconoDe(n)" :tam="18" :grosor="1.8" />
           </span>
           <div class="pub__cuerpo">

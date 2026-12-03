@@ -1,10 +1,13 @@
 <script setup>
 // Perfil público de una persona, por su @usuario: nombre, @usuario, cifras, sus opiniones visibles y lo que compartió
-import { ref, computed } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import Icono from '../components/Icono.vue'
-import TarjetaOpinion from '../components/TarjetaOpinion.vue'
-import { estado, compartidosDe, buscarOpinion, usuarioDe, personaPorUsuario, avisar } from '../store.js'
+import Carrusel from '../components/Carrusel.vue'
+import TextoMenciones from '../components/TextoMenciones.vue'
+import { tipoDe, iconoDe } from '../data/categorias.js'
+import { conPunto, textoReal } from '../lib/texto.js'
+import { estado, compartidosDe, buscarOpinion, usuarioDe, personaPorUsuario, avisar, sinRepetir, alternarCompartido, alternarGuardado } from '../store.js'
 import { notisPersonaActivas, alternarNotisPersona } from '../lib/notificaciones.js'
 
 const props = defineProps({ usuario: String })
@@ -29,6 +32,26 @@ const avales = computed(() => opiniones.value.reduce((s, x) => s + (x.r.likes ||
 const verMenu = ref(false)
 async function copiarPerfil() { verMenu.value = false; try { await navigator.clipboard.writeText(`${location.origin}/@${u.value}`); avisar('Enlace del perfil copiado') } catch { avisar('No se pudo copiar el enlace') } }
 const compartidos = computed(() => soyYo.value ? [...estado.compartidos].reverse().map(buscarOpinion).filter(Boolean) : compartidosDe(nombre.value))
+// Tarjetas con el mismo formato que «Mi perfil»: foto al costado, título, categoría · ubicación, fecha y texto
+const lista = computed(() => tab.value === 'opiniones' ? opiniones.value : compartidos.value)
+const fotoDe = o => o.fotos?.[0] || o.foto || ''
+const dondeDe = (o, n) => (n.online ? 'Online' : [n.distrito, n.ciudad].filter(Boolean).join(', ')) || sinRepetir(o.ubicacion)
+const fecha = iso => new Date(iso).toLocaleDateString('es-PE', { day: 'numeric', month: 'short', year: 'numeric' })
+const expandidos = ref({})
+const desborda = ref({})
+function medirTextos() {
+  const m = {}
+  document.querySelectorAll('.pub__texto.corto[data-op]').forEach(el => { m[el.dataset.op] = el.scrollHeight > el.clientHeight + 1 })
+  desborda.value = { ...desborda.value, ...m }
+}
+onMounted(() => { window.addEventListener('resize', medirTextos); nextTick(medirTextos) })
+onUnmounted(() => window.removeEventListener('resize', medirTextos))
+watch(lista, () => nextTick(medirTextos))
+const menuId = ref(null)
+function irA(e, n, o) { if (e.target.closest('.pub__menu-wrap, .pub__mas, a, button')) return; router.push(`/negocio/${n.id}#op-${o.id}`) }
+function compartir(o) { if (o.propia) return avisar('Es tu opinión'); const ok = alternarCompartido(o); avisar(ok ? 'Compartida en tu perfil' : 'Quitada de tu perfil') }
+async function copiar(n, o) { menuId.value = null; try { await navigator.clipboard.writeText(`${location.origin}/negocio/${n.id}#op-${o.id}`); avisar('Enlace copiado') } catch { avisar('No se pudo copiar el enlace') } }
+function guardar(o) { menuId.value = null; avisar(alternarGuardado(o) ? 'Guardada' : 'Quitada de guardados') }
 function volver() { window.history.length > 1 ? router.back() : router.push('/') }
 </script>
 
@@ -66,19 +89,74 @@ function volver() { window.history.length > 1 ? router.back() : router.push('/')
       </div>
     </section>
 
+    <!-- Pestañas solo con íconos, como en mi perfil -->
     <div class="tabs" role="tablist">
-      <button type="button" role="tab" class="tab" :class="{ on: tab === 'opiniones' }" :aria-selected="tab === 'opiniones'" @click="tab = 'opiniones'">Opiniones</button>
-      <button type="button" role="tab" class="tab" :class="{ on: tab === 'compartidos' }" :aria-selected="tab === 'compartidos'" @click="tab = 'compartidos'">Compartidos<span v-if="compartidos.length" class="tab__n">{{ compartidos.length }}</span></button>
+      <button type="button" role="tab" class="tab" :class="{ on: tab === 'opiniones' }" :aria-selected="tab === 'opiniones'" aria-label="Opiniones" title="Opiniones" @click="tab = 'opiniones'"><Icono nombre="chat" :tam="22" /></button>
+      <button type="button" role="tab" class="tab" :class="{ on: tab === 'compartidos' }" :aria-selected="tab === 'compartidos'" aria-label="Compartidos" title="Compartidos" @click="tab = 'compartidos'"><Icono nombre="reenviar" :tam="22" /><span v-if="compartidos.length" class="tab__n">{{ compartidos.length }}</span></button>
     </div>
     <template v-if="tab === 'opiniones'">
-      <div v-if="opiniones.length" class="ops">
-        <TarjetaOpinion v-for="x in opiniones" :key="x.r.id" :opinion="x.r" :sobre="x.n" />
+      <div v-if="lista.length" class="pubs">
+        <article v-for="{ r: o, n } in lista" :key="o.id" class="pub" @click="irA($event, n, o)">
+          <span class="pub__mini">
+            <Carrusel v-if="fotoDe(o)" :fotos="o.fotos?.length ? o.fotos : [fotoDe(o)]" :intervalo="15000" />
+            <Icono v-else :nombre="iconoDe(n)" :tam="18" :grosor="1.8" />
+          </span>
+          <div class="pub__cuerpo">
+            <div class="pub__cab">
+              <RouterLink :to="`/negocio/${n.id}`" class="pub__nombre">{{ n.nombre }}</RouterLink>
+              <span v-if="typeof o.estrellas === 'number' && o.estrellas > 0" class="pub__nota">{{ Number(o.estrellas).toFixed(1) }} <Icono nombre="estrella" :tam="15" :relleno="true" /></span>
+            </div>
+            <p class="pub__meta"><b>{{ tipoDe(n) }}</b><template v-if="dondeDe(o, n)"> · <span class="pub__lugar"><Icono :nombre="n.online || o.online ? 'globo' : 'ubicacion'" :tam="13" /> {{ dondeDe(o, n) }}</span></template></p>
+            <p class="pub__fecha">{{ fecha(o.fecha) }}</p>
+            <p class="pub__texto" :class="{ corto: !expandidos[o.id] }" :data-op="o.id"><TextoMenciones v-if="textoReal(o.texto)" :texto="conPunto(textoReal(o.texto))" :menciones="o.menciones" /></p>
+            <button v-if="desborda[o.id] || expandidos[o.id]" class="pub__mas" @click="expandidos[o.id] = !expandidos[o.id]">{{ expandidos[o.id] ? 'Ver menos' : 'Ver más' }} <Icono :nombre="expandidos[o.id] ? 'arriba' : 'abajo'" :tam="13" /></button>
+            <div class="pub__acc">
+              <span class="pub__dato" title="Avales"><Icono nombre="verificado" :tam="18" /> {{ o.likes || 0 }}</span>
+              <span class="pub__dato" title="Comentarios"><Icono nombre="chat" :tam="18" /> {{ (o.comentarios || []).length }}</span>
+              <button class="pub__btn" :class="{ on: estado.compartidos.includes(o.id) }" aria-label="Compartir en mi perfil" title="Compartir en mi perfil" @click="compartir(o)"><Icono nombre="reenviar" :tam="19" /></button>
+              <div class="pub__menu-wrap" @focusout="e => !e.currentTarget.contains(e.relatedTarget) && (menuId = null)">
+                <button class="pub__puntos" aria-label="Opciones" :aria-expanded="menuId === o.id" @click="menuId = menuId === o.id ? null : o.id"><Icono nombre="puntosV" :tam="19" :grosor="3" /></button>
+                <div v-if="menuId === o.id" class="pub__menu">
+                  <button @click="copiar(n, o)"><Icono nombre="enlace" :tam="16" /> Compartir enlace</button>
+                  <button @click="guardar(o)"><Icono nombre="marcador" :tam="16" /> {{ estado.guardados.includes(o.id) ? 'Quitar de guardados' : 'Guardar' }}</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
       </div>
       <p v-else class="vacio">Esta persona aún no tiene opiniones públicas.</p>
     </template>
     <template v-else>
-      <div v-if="compartidos.length" class="ops">
-        <TarjetaOpinion v-for="x in compartidos" :key="x.r.id" :opinion="x.r" :sobre="x.n" />
+      <div v-if="lista.length" class="pubs">
+        <article v-for="{ r: o, n } in lista" :key="o.id" class="pub" @click="irA($event, n, o)">
+          <span class="pub__mini">
+            <Carrusel v-if="fotoDe(o)" :fotos="o.fotos?.length ? o.fotos : [fotoDe(o)]" :intervalo="15000" />
+            <Icono v-else :nombre="iconoDe(n)" :tam="18" :grosor="1.8" />
+          </span>
+          <div class="pub__cuerpo">
+            <div class="pub__cab">
+              <RouterLink :to="`/negocio/${n.id}`" class="pub__nombre">{{ n.nombre }}</RouterLink>
+              <span v-if="typeof o.estrellas === 'number' && o.estrellas > 0" class="pub__nota">{{ Number(o.estrellas).toFixed(1) }} <Icono nombre="estrella" :tam="15" :relleno="true" /></span>
+            </div>
+            <p class="pub__meta"><b>{{ tipoDe(n) }}</b><template v-if="dondeDe(o, n)"> · <span class="pub__lugar"><Icono :nombre="n.online || o.online ? 'globo' : 'ubicacion'" :tam="13" /> {{ dondeDe(o, n) }}</span></template></p>
+            <p class="pub__fecha">{{ fecha(o.fecha) }}</p>
+            <p class="pub__texto" :class="{ corto: !expandidos[o.id] }" :data-op="o.id"><TextoMenciones v-if="textoReal(o.texto)" :texto="conPunto(textoReal(o.texto))" :menciones="o.menciones" /></p>
+            <button v-if="desborda[o.id] || expandidos[o.id]" class="pub__mas" @click="expandidos[o.id] = !expandidos[o.id]">{{ expandidos[o.id] ? 'Ver menos' : 'Ver más' }} <Icono :nombre="expandidos[o.id] ? 'arriba' : 'abajo'" :tam="13" /></button>
+            <div class="pub__acc">
+              <span class="pub__dato" title="Avales"><Icono nombre="verificado" :tam="18" /> {{ o.likes || 0 }}</span>
+              <span class="pub__dato" title="Comentarios"><Icono nombre="chat" :tam="18" /> {{ (o.comentarios || []).length }}</span>
+              <button class="pub__btn" :class="{ on: estado.compartidos.includes(o.id) }" aria-label="Compartir en mi perfil" title="Compartir en mi perfil" @click="compartir(o)"><Icono nombre="reenviar" :tam="19" /></button>
+              <div class="pub__menu-wrap" @focusout="e => !e.currentTarget.contains(e.relatedTarget) && (menuId = null)">
+                <button class="pub__puntos" aria-label="Opciones" :aria-expanded="menuId === o.id" @click="menuId = menuId === o.id ? null : o.id"><Icono nombre="puntosV" :tam="19" :grosor="3" /></button>
+                <div v-if="menuId === o.id" class="pub__menu">
+                  <button @click="copiar(n, o)"><Icono nombre="enlace" :tam="16" /> Compartir enlace</button>
+                  <button @click="guardar(o)"><Icono nombre="marcador" :tam="16" /> {{ estado.guardados.includes(o.id) ? 'Quitar de guardados' : 'Guardar' }}</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
       </div>
       <p v-else class="vacio">Esta persona aún no ha compartido opiniones.</p>
     </template>
@@ -114,12 +192,59 @@ function volver() { window.history.length > 1 ? router.back() : router.push('/')
 .cifra__sep { width: 1px; align-self: stretch; background: var(--linea); }
 /* Celular: tres cifras (opiniones, promedio y avales) sin salirse de la pantalla */
 @media (max-width: 480px) { .cifras { gap: 12px; } .cifra__v { font-size: 19px; gap: 5px; } .cifra__v svg { width: 19px; height: 19px; } .cifra small { font-size: 12px; } }
-.tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--linea); margin-bottom: 16px; }
-.tab { position: relative; height: 46px; border: 0; background: none; font: inherit; font-size: 15.5px; font-weight: 600; color: var(--suave); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-.tab.on { color: var(--primario-700); }
-.tab.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; border-radius: 3px; background: var(--primario); }
-.tab__n { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; background: var(--primario-50); color: var(--primario-700); font-size: 12px; display: inline-grid; place-items: center; }
-.ops { display: grid; gap: 12px; }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--linea-suave); margin-bottom: 18px; }
+.tab { position: relative; height: 46px; border: 0; background: none; font: inherit; font-size: 14.5px; font-weight: 500; color: var(--suave); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.tab.on { color: var(--tinta); font-weight: 600; }
+.tab.on::after { content: ''; position: absolute; left: 22%; right: 22%; bottom: -1px; height: 2px; border-radius: 2px; background: #c9c3d9; }
+.tab__n { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; background: var(--linea-suave); font-size: 12px; display: inline-grid; place-items: center; }
+.pubs { display: grid; gap: 12px; }
+.pub { display: flex; gap: 14px; padding: 16px; background: #fff; border: 1px solid var(--linea); border-radius: 18px; box-shadow: var(--sombra-sm); cursor: pointer; }
+@media (hover: hover) { .pub:hover { border-color: var(--primario-100, #e4dcff); } }
+.pub.oculta { opacity: .65; }
+.pub__mini { width: 88px; height: 118px; align-self: flex-start; flex: none; border-radius: 14px; overflow: hidden; display: grid; place-items: center; }
+.pub__mini img { width: 100%; height: 100%; object-fit: cover; }
+.pub__mini > :not(svg) { width: 100%; height: 100%; }
+@media (max-width: 420px) { .pub__mini { width: 72px; height: 96px; } .pub { gap: 12px; padding: 14px; } .pub .pub__cuerpo { min-height: 96px; } }
+.pub__mini--foto { cursor: zoom-in; }
+.pub__mini:not(.pub__mini--foto) { background: #f4f4f7; color: #a5a5b4; }
+.pub__donde { display: flex; align-items: center; gap: 4px; margin-top: -2px; color: var(--suave); font-size: 13px; min-width: 0; }
+.pub__donde svg { flex: none; }
+.pub__donde span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pub__nota { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 99px; background: var(--primario-50); font-weight: 800; font-size: 14.5px; color: var(--tinta); }
+.pub__nota svg { color: var(--primario); }
+.pub__voto { max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; font-size: 13px; font-weight: 700; color: var(--primario-700); }
+.pub__acc { display: flex; align-items: center; gap: 18px; margin-top: 6px; color: var(--suave); }
+.pub__dato { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+.pub__btn { border: 0; background: none; color: var(--suave); padding: 4px; border-radius: 8px; display: grid; cursor: pointer; }
+.pub__btn:hover { background: var(--linea-suave); color: var(--tinta); }
+.pub__cuerpo { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 4px; }
+.pub__cuerpo { min-height: 118px; grid-template-rows: auto auto auto auto auto 1fr; }
+.pub__acc { align-self: end; }
+.pub__cab { display: flex; align-items: flex-start; gap: 8px; }
+.pub__nombre { flex: 1; min-width: 0; font-weight: 700; font-size: 16.5px; color: var(--tinta); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
+.pub__meta { color: var(--suave); font-size: 13px; margin-top: -6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pub__lugar { display: inline-flex; align-items: center; gap: 3px; color: var(--texto); }
+.pub__lugar svg { color: var(--suave); }
+.pub__fecha { color: var(--suave); font-size: 12.5px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pub__meta b { color: var(--primario-700); font-weight: 700; }
+.pub__estrellas { display: flex; gap: 1px; flex: none; font-size: 15px; line-height: 1; color: #d9d9e3; }
+.pub__puntaje { flex: none; align-self: flex-start; }
+.pub__num { font-size: 18px; font-weight: 800; line-height: 1; color: var(--tinta); }
+.pub__estrellas .on { color: var(--estrella); }
+.pub__texto { color: var(--texto); font-size: 15px; line-height: 1.45; margin-top: 2px; overflow-wrap: anywhere; }
+.pub__texto.corto { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.pub__mas { justify-self: start; display: inline-flex; align-items: center; gap: 3px; border: 0; background: none; padding: 0; color: var(--suave); font-weight: 500; font-size: 13px; cursor: pointer; }
+.pub__oculta { color: var(--suave); font-weight: 600; }
+.pub__menu-wrap { position: relative; flex: none; margin: 0 -6px 0 auto; }
+.pub__puntos { border: 0; background: none; color: var(--tenue); padding: 4px; border-radius: 8px; cursor: pointer; display: grid; }
+.pub__puntos:hover { color: var(--tinta); }
+.pub__menu { position: absolute; right: 0; bottom: calc(100% + 4px); z-index: 20; min-width: 220px; display: grid; padding: 6px; background: #fff; border: 1px solid var(--linea); border-radius: 12px; box-shadow: var(--sombra-md); }
+.pub__menu button { display: flex; align-items: center; gap: 10px; text-align: left; border: 0; background: none; padding: 10px 12px; border-radius: 8px; font-size: 14.5px; color: var(--tinta); cursor: pointer; }
+.pub__menu svg { color: var(--suave); flex: none; }
+.pub__menu button:hover { background: var(--primario-50); }
+.pub__btn.on { color: var(--primario); }
+.pub__mini { cursor: default; }
+
 .vacio { color: var(--suave); text-align: center; padding: 30px 0; }
 @media (max-width: 420px) { .cab { gap: 16px; } .av { width: 84px; height: 84px; } }
 </style>

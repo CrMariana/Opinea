@@ -340,7 +340,7 @@ function terminar() {
         <!-- Pestañas solo con íconos: Opina (preseleccionada) y Consulta (plantilla para generar un debate) -->
         <div v-if="!esComunidad && !(negocio && !puedeEditar)" class="modo" role="tablist" aria-label="Qué quieres hacer">
           <button type="button" role="tab" aria-selected="true" aria-label="Opina" title="Opina" class="modo__b on"><Icono nombre="estrella" :tam="18" /></button>
-          <button type="button" role="tab" aria-selected="false" aria-label="Consulta" title="Consulta" class="modo__b" @click="invitarComunidad(false)"><Icono nombre="chat" :tam="18" /></button>
+          <button type="button" role="tab" aria-selected="false" aria-label="Consulta" title="Consulta" class="modo__b" @click="invitarComunidad(false)"><Icono nombre="megafono" :tam="18" /></button>
           <button type="button" role="tab" aria-selected="false" aria-label="Debate" title="Debate" class="modo__b" @click="invitarComunidad(true)"><Icono nombre="grafico" :tam="18" /></button>
         </div>
       </div>

@@ -126,7 +126,8 @@ function alEnter() {
 const mostrar = tendOpina
 const pestana = ref('opina')
 const comunidades = tendConsulta
-const conPestanas = computed(() => true)
+// El lugar en «Tendencias en …» abre el selector de ubicación
+function abrirUbicacion() { window.dispatchEvent(new Event('abrir-ubicacion')) }
 // Con categoría o búsqueda: si esta pestaña está vacía pero la otra tiene algo, la sección (y sus pestañas) se queda
 const hayEnOtraPestana = computed(() => (catFiltro.value || buscando.value) && (catFiltro.value ? deCategoria(catFiltro.value) : resultados.value).length > 0)
 
@@ -172,38 +173,31 @@ const hayEnOtraPestana = computed(() => (catFiltro.value || buscando.value) && (
       </div>
     </section>
 
-    <!-- Tendencias: al buscar, muestra lo que coincide; si no hay nada, la sección no aparece -->
+    <!-- Tendencias: lista limpia (puesto, nombre, categoría y nota). «>» cambia a las tendencias de Consultas públicas -->
     <section v-if="(lista.length || hayEnOtraPestana) && !desplegado" class="seccion tend-sec">
-      <div class="contenedor">
-        <div class="titulo-fila">
-          <h2 class="titulo"><Icono nombre="tendencia" :tam="17" /> Tendencias<template v-if="catFiltro || buscando"><span class="titulo__q"> · {{ catFiltro ? catFiltro.nombre : consulta }}</span></template><span v-if="lugarTxt" class="titulo__q"> · {{ lugarTxt }}</span></h2>
+      <div class="contenedor tend-cont">
+        <div class="tend-cab">
+          <button v-if="pestana === 'consulta'" type="button" class="tend-cab__nav" aria-label="Volver a Tendencias" title="Volver a Tendencias" @click="pestana = 'opina'"><Icono nombre="izq" :tam="18" /></button>
+          <h2 class="titulo"><Icono :nombre="pestana === 'consulta' ? 'megafono' : 'tendencia'" :tam="17" /> {{ pestana === 'consulta' ? 'Consultas públicas' : 'Tendencias' }}<template v-if="catFiltro || buscando"> · <span class="titulo__q">{{ catFiltro ? catFiltro.nombre : consulta }}</span></template> en <button type="button" class="titulo__lugar" title="Cambiar ubicación" @click="abrirUbicacion">{{ lugarTxt || 'Perú' }}</button></h2>
+          <button v-if="pestana === 'opina'" type="button" class="tend-cab__nav" aria-label="Ver tendencias de Consultas públicas" title="Consultas públicas" @click="pestana = 'consulta'"><Icono nombre="der" :tam="18" /></button>
         </div>
+        <p v-if="!lista.length" class="tend-vacio">Aún no hay {{ pestana === 'consulta' ? 'consultas' : 'opiniones' }}<template v-if="catFiltro || buscando"> de «{{ catFiltro ? catFiltro.nombre : consulta }}»</template>.</p>
         <Transition name="cambio" mode="out-in">
-        <div class="tend-card">
-        <div v-if="conPestanas" class="tend-tabs" role="tablist" aria-label="Tendencias">
-          <button role="tab" :aria-selected="pestana === 'opina'" :class="{ on: pestana === 'opina' }" @click="pestana = 'opina'"><Icono nombre="estrella" :tam="17" /> Opina</button>
-          <button role="tab" :aria-selected="pestana === 'consulta'" :class="{ on: pestana === 'consulta' }" @click="pestana = 'consulta'"><Icono nombre="comentarios" :tam="17" /> Consulta</button>
-        </div>
-        <p v-if="!lista.length" class="tend-vacio tend-vacio--tab">Aún no hay {{ pestana === 'consulta' ? 'consultas' : 'opiniones' }}<template v-if="catFiltro || buscando"> de «{{ catFiltro ? catFiltro.nombre : consulta }}»</template>.</p>
         <ol :key="(catFiltro ? 'cat' + catFiltro.key : buscando ? 'res' : 'tend') + pestana" class="tend">
           <li v-for="(t, k) in lista" :key="t.id" class="tend__item">
             <RouterLink :to="`/negocio/${t.id}`" class="tend__link">
               <span class="tend__n">{{ k + 1 }}</span>
               <span class="tend__t">
                 <strong>{{ t.n.nombre }}</strong>
-                <span v-if="t.n.comunidad" class="tend__cat">{{ tipoDe(t.n) }} <span class="tend__hace">· {{ haceCuanto(actividadDe(t.n)) }}</span></span>
-                <!-- Categoría y cantidad en la misma línea, bien separadas: «Vida digital · 03 opiniones» -->
-                <span v-else class="tend__cat">{{ tipoDe(t.n) }} <span class="tend__hace">· {{ dosCifras(resumen(t.n).total) }} {{ resumen(t.n).vs ? (resumen(t.n).total === 1 ? 'voto' : 'votos') : (resumen(t.n).total === 1 ? 'opinión' : 'opiniones') }}</span></span>
+                <small>{{ tipoDe(t.n) }}</small>
               </span>
-              <!-- Comunidad: cuántos comentarios tiene -->
-              <span v-if="t.n.comunidad" class="tend__com"><b>{{ resumen(t.n).total.toLocaleString('es-PE') }}</b><Icono nombre="comentarios" :tam="16" /></span>
-              <!-- Debate VS: porcentaje de la opción que va ganando -->
-              <span v-else-if="resumen(t.n).vs" class="tend__vs"><b>{{ Math.max(...resumen(t.n).vs.pct) }}%</b><small>{{ t.n.opciones[resumen(t.n).vs.pct[0] >= resumen(t.n).vs.pct[1] ? 0 : 1] }}</small></span>
-              <Nota v-else :valor="resumen(t.n).promedio" :decimales="1" tam="sm" />
+              <!-- A la derecha: nota (opiniones), % de la opción que gana (debates) o respuestas (consultas) -->
+              <span v-if="t.n.comunidad" class="tend__der">{{ resumen(t.n).total.toLocaleString('es-PE') }} <Icono nombre="chat" :tam="16" /></span>
+              <span v-else-if="resumen(t.n).vs" class="tend__der">{{ Math.max(...resumen(t.n).vs.pct) }}%</span>
+              <span v-else-if="resumen(t.n).promedio > 0" class="tend__der">{{ resumen(t.n).promedio.toFixed(1) }} <Icono nombre="estrella" :tam="17" :relleno="true" class="tend__est" /></span>
             </RouterLink>
           </li>
         </ol>
-        </div>
         </Transition>
         <div v-if="hayMas" ref="finEl" class="cargando" aria-hidden="true"><span></span><span></span><span></span></div>
       </div>
@@ -211,7 +205,7 @@ const hayEnOtraPestana = computed(() => (catFiltro.value || buscando.value) && (
     <!-- Ubicación sin nada todavía (p. ej. Moquegua): se avisa en vez de mostrar lugares de otra ciudad -->
     <section v-else-if="lugarTxt && !desplegado" class="seccion tend-sec">
       <div class="contenedor">
-        <h2 class="titulo"><Icono nombre="tendencia" :tam="17" /> Tendencias<span class="titulo__q"> · {{ lugarTxt }}</span></h2>
+        <h2 class="titulo"><Icono nombre="tendencia" :tam="17" /> Tendencias en <button type="button" class="titulo__lugar" @click="abrirUbicacion">{{ lugarTxt }}</button></h2>
         <p class="tend-vacio">Aún no hay opiniones<template v-if="catFiltro || buscando"> de «{{ catFiltro ? catFiltro.nombre : consulta }}»</template> en {{ lugarTxt }}. ¡Sé la primera persona en opinar!</p>
       </div>
     </section>
@@ -362,4 +356,26 @@ button.tend__link { width: 100%; border: 0; background: none; font: inherit; tex
 .tend__com { flex: none; display: inline-flex; align-items: center; gap: 5px; font-size: 15px; color: var(--tinta); }
 .tend__com b { font-weight: 700; }
 .tend__com svg { color: var(--tinta); }
+/* Inicio estilo mockup: buscador gris tipo píldora y Tendencias como lista limpia */
+.hero__cta.op-campo:not(.activo) { height: 56px; border: 0; border-radius: 99px; background: #f4f4f7; box-shadow: none !important; }
+@media (hover: hover) { .hero__cta.op-campo:not(.activo):hover { background: #efeff3; } }
+.op-campo__in { font-weight: 500; }
+.hero__frase { font-size: 14px; color: var(--suave); }
+.hero__frase b { color: var(--primario); font-weight: 700; }
+.tend-cont { max-width: 560px; }
+.tend-cab { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.tend-cab .titulo { flex: 1; min-width: 0; margin: 0; font-size: 14px; font-weight: 500; color: var(--suave); }
+.titulo__lugar { border: 0; background: none; padding: 0; margin: 0 0 0 -3px; font: inherit; font-weight: 700; color: var(--primario); cursor: pointer; }
+.tend-cab__nav { flex: none; width: 34px; height: 34px; border: 0; border-radius: 50%; background: none; color: var(--suave); display: grid; place-items: center; cursor: pointer; }
+.tend-cab__nav:hover { background: var(--linea-suave); color: var(--tinta); }
+.tend-cab__nav:first-child { margin-left: -8px; }
+.tend { background: none; box-shadow: none; border-radius: 0; padding: 0; }
+.tend__item + .tend__item { border-top: 0; }
+.tend__link { gap: 16px; padding: 12px 4px; }
+.tend__n { width: 18px; font-size: 16px; font-weight: 500; color: var(--suave); }
+.tend__t strong { font-size: 16px; font-weight: 500; }
+.tend__t small { font-size: 14px; color: var(--suave); }
+.tend__der { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 700; color: var(--tinta); }
+.tend__der svg { color: var(--primario); }
+.tend__est { color: var(--primario); }
 </style>

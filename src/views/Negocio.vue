@@ -149,7 +149,7 @@ async function compartir() {
 
     <!-- Comunidad: tarjeta con la pregunta, su descripción y el botón para comentar -->
     <section v-if="esComunidad" class="com-cab">
-      <span class="com-cab__pill"><Icono nombre="chat" :tam="17" /> Consulta pública</span>
+      <span class="com-cab__pill"><Icono nombre="megafono" :tam="17" /> Consulta pública</span>
       <h1>{{ n.nombre }}</h1>
       <p v-if="n.descripcion" class="com-cab__desc">{{ n.descripcion }}</p>
       <p class="com-cab__meta">
