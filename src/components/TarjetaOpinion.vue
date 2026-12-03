@@ -170,7 +170,7 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
     <div v-if="listaFotos.length" class="op__fotos">
       <!-- Las fotos se ven en miniatura, sin abrir vista previa -->
       <span v-for="(f, k) in listaFotos.slice(0, 3)" :key="k" class="op__mini">
-        <img :src="f" :alt="`Foto ${k + 1} de ${listaFotos.length}`" loading="lazy" />
+        <img :src="f" :alt="`Foto ${k + 1} de ${listaFotos.length}`" loading="lazy" draggable="false" @contextmenu.prevent />
         <span v-if="k === 2 && listaFotos.length > 3" class="op__mas-fotos">+{{ listaFotos.length - 3 }}</span>
       </span>
     </div>
@@ -342,6 +342,9 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
 .op__fotos { display: flex; gap: 6px; margin-top: 2px; }
 .op__mini { position: relative; width: 72px; height: 72px; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: var(--linea-suave); flex: none; }
 .op__mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* Sin vista previa: ni al tocar ni al mantener presionado (iPhone muestra la imagen en grande o el menú «Guardar imagen») */
+.op__mini { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.op__mini img { pointer-events: none; -webkit-user-drag: none; }
 .op__mas-fotos { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(8, 8, 17, .45); color: #fff; font-weight: 700; font-size: 15px; }
 .op__verfoto { justify-self: start; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--linea); background: #fff; color: var(--texto); font-weight: 600; font-size: 14px; cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
 /* Gris neutro (no deshabilitado); al tocarlo se pinta morado */

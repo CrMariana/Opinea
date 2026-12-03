@@ -177,9 +177,10 @@ const hayEnOtraPestana = computed(() => (catFiltro.value || buscando.value) && (
     <section v-if="(lista.length || hayEnOtraPestana) && !desplegado" class="seccion tend-sec">
       <div class="contenedor tend-cont">
         <div class="tend-cab">
-          <button v-if="pestana === 'consulta'" type="button" class="tend-cab__nav" aria-label="Volver a Tendencias" title="Volver a Tendencias" @click="pestana = 'opina'"><Icono nombre="izq" :tam="18" /></button>
           <h2 class="titulo"><Icono :nombre="pestana === 'consulta' ? 'megafono' : 'tendencia'" :tam="17" /> {{ pestana === 'consulta' ? 'Consultas públicas' : 'Tendencias' }}<template v-if="catFiltro || buscando"> · <span class="titulo__q">{{ catFiltro ? catFiltro.nombre : consulta }}</span></template> en <button type="button" class="titulo__lugar" title="Cambiar ubicación" @click="abrirUbicacion">{{ lugarTxt || 'Perú' }}</button></h2>
+          <!-- Mismo lugar a la derecha: «>» va a Consultas públicas y «<» regresa a Tendencias -->
           <button v-if="pestana === 'opina'" type="button" class="tend-cab__nav" aria-label="Ver tendencias de Consultas públicas" title="Consultas públicas" @click="pestana = 'consulta'"><Icono nombre="der" :tam="18" /></button>
+          <button v-else type="button" class="tend-cab__nav" aria-label="Volver a Tendencias" title="Volver a Tendencias" @click="pestana = 'opina'"><Icono nombre="izq" :tam="18" /></button>
         </div>
         <p v-if="!lista.length" class="tend-vacio">Aún no hay {{ pestana === 'consulta' ? 'consultas' : 'opiniones' }}<template v-if="catFiltro || buscando"> de «{{ catFiltro ? catFiltro.nombre : consulta }}»</template>.</p>
         <Transition name="cambio" mode="out-in">
@@ -368,7 +369,6 @@ button.tend__link { width: 100%; border: 0; background: none; font: inherit; tex
 .titulo__lugar { border: 0; background: none; padding: 0; margin: 0 0 0 -3px; font: inherit; font-weight: 700; color: var(--primario); cursor: pointer; }
 .tend-cab__nav { flex: none; width: 34px; height: 34px; border: 0; border-radius: 50%; background: none; color: var(--suave); display: grid; place-items: center; cursor: pointer; }
 .tend-cab__nav:hover { background: var(--linea-suave); color: var(--tinta); }
-.tend-cab__nav:first-child { margin-left: -8px; }
 .tend { background: none; box-shadow: none; border-radius: 0; padding: 0; }
 .tend__item + .tend__item { border-top: 0; }
 .tend__link { gap: 16px; padding: 12px 4px; }

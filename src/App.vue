@@ -31,6 +31,8 @@ function abrirBuscador() {
   if (enInicio.value) enfocar(); else router.push('/').then(() => setTimeout(enfocar, 350))
 }
 const enInicio = computed(() => route.name === 'inicio')
+// En el inicio el fondo de la página es blanco (como el mockup); en el resto sigue el gris claro
+watch(enInicio, v => document.documentElement.classList.toggle('en-inicio', v), { immediate: true })
 
 // Barra inferior tipo Facebook: se oculta al bajar y reaparece al subir
 const barraOculta = ref(false)
@@ -141,7 +143,7 @@ const nav = [
 
 <style scoped>
 .cab { position: sticky; top: 0; z-index: 50; background: rgba(246, 249, 247, .86); backdrop-filter: saturate(160%) blur(14px); border-bottom: 1px solid var(--linea); padding-top: env(safe-area-inset-top); }
-.cab--inicio { background: rgba(255, 255, 255, .9); }
+.cab--inicio { background: rgba(255, 255, 255, .9); border-bottom-color: transparent; }
 .cab__fila { height: 68px; display: flex; align-items: center; gap: 20px; }
 .logo { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 21px; color: var(--tinta); letter-spacing: -.02em; flex: none; }
 .logo__img { height: 28px; width: auto; }
