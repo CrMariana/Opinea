@@ -7,7 +7,7 @@ import Carrusel from '../components/Carrusel.vue'
 import TextoMenciones from '../components/TextoMenciones.vue'
 import { tipoDe, iconoDe } from '../data/categorias.js'
 import { conPunto, textoReal } from '../lib/texto.js'
-import { estado, compartidosDe, buscarOpinion, usuarioDe, personaPorUsuario, avisar, sinRepetir, alternarCompartido, alternarGuardado } from '../store.js'
+import { estado, compartidosDe, buscarOpinion, usuarioDe, personaPorUsuario, avisar, sinRepetir, alternarCompartido, alternarGuardado, esVS } from '../store.js'
 import { notisPersonaActivas, alternarNotisPersona } from '../lib/notificaciones.js'
 
 const props = defineProps({ usuario: String })
@@ -17,8 +17,8 @@ const persona = computed(() => personaPorUsuario(u.value))
 // Mi propio enlace (el que comparto): se ve como me ven los demás
 const soyYo = computed(() => !!estado.usuario?.usuario && u.value === estado.usuario.usuario)
 const nombre = computed(() => soyYo.value ? [estado.usuario.nombre, estado.usuario.apellido].filter(Boolean).join(' ') : persona.value?.nombre || '')
-// Las respuestas a consultas no se muestran en el perfil
-const opiniones = computed(() => estado.negocios.filter(n => !n.comunidad)
+// Pestaña Opiniones: solo calificaciones (sin respuestas a consultas ni votos de debates VS)
+const opiniones = computed(() => estado.negocios.filter(n => !n.comunidad && !esVS(n))
   .flatMap(n => n.resenas.filter(r => (soyYo.value ? r.propia : !r.propia && usuarioDe(r) === u.value) && r.enPerfil !== false).map(r => ({ r, n })))
   .sort((a, b) => b.r.fecha.localeCompare(a.r.fecha)))
 // Promedio solo de las opiniones con estrellas (las de debates VS eligen una opción)
@@ -57,7 +57,7 @@ function volver() { window.history.length > 1 ? router.back() : router.push('/')
 
 <template>
   <div class="persona contenedor">
-    <button class="volver" @click="volver"><Icono nombre="izq" :tam="22" /> Volver</button>
+    <button class="volver" aria-label="Volver" @click="volver"><Icono nombre="izq" :tam="22" /></button>
     <!-- @usuario que no existe -->
     <div v-if="!persona && !soyYo" class="no-existe">
       <Icono nombre="usuario" :tam="34" />
@@ -92,7 +92,7 @@ function volver() { window.history.length > 1 ? router.back() : router.push('/')
     <!-- Pestañas solo con íconos, como en mi perfil -->
     <div class="tabs" role="tablist">
       <button type="button" role="tab" class="tab" :class="{ on: tab === 'opiniones' }" :aria-selected="tab === 'opiniones'" aria-label="Opiniones" title="Opiniones" @click="tab = 'opiniones'"><Icono nombre="chat" :tam="22" /></button>
-      <button type="button" role="tab" class="tab" :class="{ on: tab === 'compartidos' }" :aria-selected="tab === 'compartidos'" aria-label="Compartidos" title="Compartidos" @click="tab = 'compartidos'"><Icono nombre="reenviar" :tam="22" /><span v-if="compartidos.length" class="tab__n">{{ compartidos.length }}</span></button>
+      <button type="button" role="tab" class="tab" :class="{ on: tab === 'compartidos' }" :aria-selected="tab === 'compartidos'" aria-label="Compartidos" title="Compartidos" @click="tab = 'compartidos'"><Icono nombre="reenviar" :tam="22" /></button>
     </div>
     <template v-if="tab === 'opiniones'">
       <div v-if="lista.length" class="pubs">
@@ -192,7 +192,7 @@ function volver() { window.history.length > 1 ? router.back() : router.push('/')
 .cifra__sep { width: 1px; align-self: stretch; background: var(--linea); }
 /* Celular: tres cifras (opiniones, promedio y avales) sin salirse de la pantalla */
 @media (max-width: 480px) { .cifras { gap: 12px; } .cifra__v { font-size: 19px; gap: 5px; } .cifra__v svg { width: 19px; height: 19px; } .cifra small { font-size: 12px; } }
-.tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--linea-suave); margin-bottom: 18px; }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 18px; }
 .tab { position: relative; height: 46px; border: 0; background: none; font: inherit; font-size: 14.5px; font-weight: 500; color: var(--suave); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .tab.on { color: var(--tinta); font-weight: 600; }
 .tab.on::after { content: ''; position: absolute; left: 22%; right: 22%; bottom: -1px; height: 2px; border-radius: 2px; background: #c9c3d9; }
@@ -221,7 +221,7 @@ function volver() { window.history.length > 1 ? router.back() : router.push('/')
 .pub__cuerpo { min-height: 118px; grid-template-rows: auto auto auto auto auto 1fr; }
 .pub__acc { align-self: end; }
 .pub__cab { display: flex; align-items: flex-start; gap: 8px; }
-.pub__nombre { flex: 1; min-width: 0; font-weight: 700; font-size: 16.5px; color: var(--tinta); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
+.pub__nombre { flex: 1; min-width: 0; font-weight: 700; font-size: 16.5px; color: var(--tinta); overflow-wrap: anywhere; line-height: 1.3; } /* el título completo (las preguntas largas no se cortan) */
 .pub__meta { color: var(--suave); font-size: 13px; margin-top: -6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pub__lugar { display: inline-flex; align-items: center; gap: 3px; color: var(--texto); }
 .pub__lugar svg { color: var(--suave); }

@@ -33,6 +33,9 @@ function abrirBuscador() {
 const enInicio = computed(() => route.name === 'inicio')
 // En el inicio el fondo de la página es blanco (como el mockup); en el resto sigue el gris claro
 watch(enInicio, v => document.documentElement.classList.toggle('en-inicio', v), { immediate: true })
+// Perfiles (el mío y el público): fondo blanco también
+const enPerfil = computed(() => route.name === 'perfil' || route.name === 'persona')
+watch(enPerfil, v => document.documentElement.classList.toggle('en-perfil', v), { immediate: true })
 
 // Barra inferior tipo Facebook: se oculta al bajar y reaparece al subir
 const barraOculta = ref(false)

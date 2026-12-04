@@ -142,6 +142,7 @@ async function copiarEnlace() {
   const url = `${location.origin}/negocio/${negocio.value?.id || ''}#op-${o.value.id}`
   try { await navigator.clipboard.writeText(url); avisar('Enlace copiado') } catch { avisar('No se pudo copiar el enlace') }
 }
+const conContenido = computed(() => !!(textoFinal.value || listaFotos.value.length))
 function intentarReaccion() { if (reaccionesCerradas.value) avisar('El autor cerró las reacciones en esta opinión') }
 function intentarComentar() { if (comentariosCerrados.value) avisar('El autor cerró los comentarios en esta opinión'); else verComentarios.value = true }
 </script>
@@ -166,16 +167,11 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
     <div v-if="textoFinal && (desborda || expandido)" class="op__masw">
       <button class="op__mas" :aria-expanded="expandido" @click="verMas">{{ expandido ? 'Ver menos' : 'Ver más' }}</button>
     </div>
-    <!-- Fotos: miniaturas reales (hasta 3; si hay más, «+N»). Al tocar, se abren en grande -->
-    <div v-if="listaFotos.length" class="op__fotos">
-      <!-- Las fotos se ven en miniatura, sin abrir vista previa -->
-      <span v-for="(f, k) in listaFotos.slice(0, 3)" :key="k" class="op__mini">
-        <img :src="f" :alt="`Foto ${k + 1} de ${listaFotos.length}`" loading="lazy" draggable="false" @contextmenu.prevent />
-        <span v-if="k === 2 && listaFotos.length > 3" class="op__mas-fotos">+{{ listaFotos.length - 3 }}</span>
-      </span>
-    </div>
+    <!-- Las fotos no se muestran en las tarjetas de opinión de las páginas (pedido de David) -->
 
     <div class="op__acc">
+      <!-- Solo puntuación (sin texto ni fotos): no hay nada que avalar, comentar, compartir ni guardar; queda solo el «⋯» -->
+      <template v-if="conContenido">
       <button :class="{ on: util, apagado: reaccionesCerradas }" :aria-pressed="util" :aria-label="enComunidad ? 'Avalar esta respuesta' : 'Avalar esta opinión'" title="Avalar" @click="reaccionesCerradas ? intentarReaccion() : alternarMeGusta(o)">
         <Icono nombre="verificado" :tam="19" /> {{ o.likes }}
       </button>
@@ -189,14 +185,16 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
       <button v-else-if="negocio" class="op__img" :class="{ 'op__img--on': compartida }" :aria-pressed="compartida" :aria-label="compartida ? 'Quitar de mi perfil' : 'Compartir en mi perfil'" :title="compartida ? 'Quitar de mi perfil' : 'Compartir en mi perfil'" @click="compartirDirecto"><Icono nombre="reenviar" :tam="19" /></button>
       <!-- Guardar (marcador, privado): opiniones de otras personas; se ven en Perfil › Guardados -->
       <button class="op__guardar" :class="{ on: guardada }" :aria-pressed="guardada" :aria-label="guardada ? 'Quitar de Guardados' : 'Guardar'" :title="guardada ? 'Quitar de Guardados' : 'Guardar'" @click="guardar"><Icono nombre="marcador" :tam="19" :relleno="guardada" /></button>
+      </template>
       <div v-if="o.propia || (negocio && !enDebate)" class="op__menu">
         <button class="op__puntos" aria-label="Opciones de la opinión" :aria-expanded="menuAbierto" @click="menuAbierto = !menuAbierto"><Icono nombre="puntos" :tam="19" /></button>
         <template v-if="menuAbierto">
           <div class="op__fondo" @click="menuAbierto = false"></div>
           <div class="op__menu-lista" role="menu">
-            <button v-if="negocio" role="menuitem" @click="menuAbierto = false; copiarEnlace()"><Icono nombre="enlace" :tam="16" /> Compartir enlace</button>
-            <button v-if="negocio && !enDebate" role="menuitem" @click="menuAbierto = false; verListas = true"><Icono nombre="mas" :tam="16" /> Agregar a lista</button>
-            <button v-if="negocio && !o.propia" role="menuitem" @click="menuAbierto = false; compartirEnPerfil()"><Icono nombre="usuario" :tam="16" /> {{ compartida ? 'Quitar de mi perfil' : 'Compartir en mi perfil' }}</button>
+            <!-- Opiniones de otras personas: solo copiar el enlace y reportar (para compartir está la flecha; las listas son de mis opiniones) -->
+            <button v-if="negocio" role="menuitem" @click="menuAbierto = false; copiarEnlace()"><Icono nombre="enlace" :tam="16" /> Copiar enlace</button>
+            <button v-if="negocio && !enDebate && o.propia" role="menuitem" @click="menuAbierto = false; verListas = true"><Icono nombre="mas" :tam="16" /> Agregar a lista</button>
+            <button v-if="!o.propia" role="menuitem" @click="menuAbierto = false; avisar('Gracias, revisaremos este comentario')"><Icono nombre="escudo" :tam="16" /> Reportar comentario</button>
             <button v-if="o.propia && misDelLugar.length > 1" role="menuitem" @click="menuAbierto = false; verHistorial = true"><Icono nombre="reloj" :tam="16" /> Mis opiniones aquí ({{ misDelLugar.length }})</button>
             <button v-if="o.propia" role="menuitem" @click="alternarMenuPropio(alternarEnPerfil)">
               <Icono :nombre="o.enPerfil === false ? 'ojo' : 'ojoOff'" :tam="16" /> {{ o.enPerfil === false ? 'Mostrar en mi perfil' : 'Ocultar de mi perfil' }}
@@ -339,13 +337,7 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
 .op__txt { min-height: calc(2 * 1.45em); margin: 0; }
 .op__txt.clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .op__masw { margin-top: -4px; }
-.op__fotos { display: flex; gap: 6px; margin-top: 2px; }
-.op__mini { position: relative; width: 72px; height: 72px; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: var(--linea-suave); flex: none; }
-.op__mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
 /* Sin vista previa: ni al tocar ni al mantener presionado (iPhone muestra la imagen en grande o el menú «Guardar imagen») */
-.op__mini { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
-.op__mini img { pointer-events: none; -webkit-user-drag: none; }
-.op__mas-fotos { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(8, 8, 17, .45); color: #fff; font-weight: 700; font-size: 15px; }
 .op__verfoto { justify-self: start; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--linea); background: #fff; color: var(--texto); font-weight: 600; font-size: 14px; cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
 /* Gris neutro (no deshabilitado); al tocarlo se pinta morado */
 .op__verfoto svg { color: var(--suave); transition: color .15s; }

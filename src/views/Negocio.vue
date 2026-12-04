@@ -121,7 +121,7 @@ async function compartir() {
   <div v-if="n" class="det contenedor">
     <!-- Barra superior -->
     <div class="det__barra">
-      <button class="det__volver" @click="volver"><Icono nombre="izq" :tam="22" /> Volver</button>
+      <button class="det__volver" aria-label="Volver" @click="volver"><Icono nombre="izq" :tam="22" /></button>
       <div class="det__iconos">
         <div class="menu-wrap">
           <button class="det__ic" aria-label="Más opciones" @click="verMenu = !verMenu"><Icono nombre="puntos" :tam="22" /></button>

@@ -474,9 +474,9 @@ const bonito = t => {
 .listas { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: -6px 0 16px; padding-bottom: 2px; }
 .pill { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; flex: none; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border: 1px solid var(--linea); border-radius: 99px; background: #fff; font: inherit; font-size: 14px; font-weight: 500; color: var(--texto); cursor: pointer; white-space: nowrap; }
 .pill span { font-size: 12.5px; color: var(--suave); }
-.pill.on { background: #4a4a57; border-color: #4a4a57; color: #fff; }
-.pill.on span { color: rgba(255, 255, 255, .7); }
-.tabs { display: grid; grid-template-columns: repeat(4, 1fr); overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--linea-suave); margin-bottom: 18px; }
+.pill.on { background: #ececf1; border-color: #ececf1; color: var(--tinta); font-weight: 600; }
+.pill.on span { color: var(--suave); }
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); overflow-x: auto; scrollbar-width: none; margin-bottom: 18px; } /* sin línea debajo: solo la pestaña elegida lleva su subrayado */
 .tab { position: relative; height: 46px; border: 0; background: none; font: inherit; font-size: 14.5px; padding: 0 6px; white-space: nowrap; font-weight: 500; color: var(--suave); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .solo-corto { display: none; }
 /* Celular: 4 pestañas en una fila; sin contadores para que entren */
@@ -578,7 +578,7 @@ const bonito = t => {
 .pub__cuerpo { min-height: 118px; grid-template-rows: auto auto auto auto auto 1fr; }
 .pub__acc { align-self: end; }
 .pub__cab { display: flex; align-items: flex-start; gap: 8px; }
-.pub__nombre { flex: 1; min-width: 0; font-weight: 700; font-size: 16.5px; color: var(--tinta); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
+.pub__nombre { flex: 1; min-width: 0; font-weight: 700; font-size: 16.5px; color: var(--tinta); overflow-wrap: anywhere; line-height: 1.3; } /* el título completo (las preguntas largas no se cortan) */
 .pub__meta { color: var(--suave); font-size: 13px; margin-top: -6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pub__lugar { display: inline-flex; align-items: center; gap: 3px; color: var(--texto); }
 .pub__lugar svg { color: var(--suave); }
