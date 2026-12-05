@@ -164,7 +164,6 @@ const hayEnOtraPestana = computed(() => (catFiltro.value || buscando.value) && (
             </template>
             <p class="op-vacio__tit"><Icono nombre="tendencia" :tam="16" /> Tendencias en {{ lugarTxt || 'Perú' }}</p>
             <button v-for="(t, k) in tendVacio" :key="t.id" type="button" class="op-vacio__item" @click="irAPagina(t.n)">
-              <span class="op-vacio__n">{{ k + 1 }}</span>
               <span class="op-vacio__t"><strong>{{ t.n.nombre }}</strong><small>{{ tipoDe(t.n) }}</small></span>
             </button>
           </div>
@@ -187,7 +186,6 @@ const hayEnOtraPestana = computed(() => (catFiltro.value || buscando.value) && (
         <ol :key="(catFiltro ? 'cat' + catFiltro.key : buscando ? 'res' : 'tend') + pestana" class="tend">
           <li v-for="(t, k) in lista" :key="t.id" class="tend__item">
             <RouterLink :to="`/negocio/${t.id}`" class="tend__link">
-              <span class="tend__n">{{ k + 1 }}</span>
               <span class="tend__t">
                 <strong>{{ t.n.nombre }}</strong>
                 <small>{{ tipoDe(t.n) }}</small>
