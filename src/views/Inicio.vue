@@ -369,7 +369,7 @@ button.tend__link { width: 100%; border: 0; background: none; font: inherit; tex
 .tend-cab__nav:hover { background: var(--linea-suave); color: var(--tinta); }
 .tend { background: none; box-shadow: none; border-radius: 0; padding: 0; }
 .tend__item + .tend__item { border-top: 0; }
-.tend__link { gap: 16px; padding: 12px 4px; }
+.tend__link { gap: 16px; padding: 12px 4px 12px 24px; } /* el texto empieza bajo la «T» de Tendencias (ícono 17px + 7px) */
 .tend__n { width: 18px; font-size: 16px; font-weight: 500; color: var(--suave); }
 .tend__t strong { font-size: 16px; font-weight: 500; }
 .tend__t small { font-size: 14px; color: var(--suave); }
