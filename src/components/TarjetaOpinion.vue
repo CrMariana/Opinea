@@ -66,7 +66,7 @@ const resumido = computed(() => {
 // Foto: se ve con «Ver foto» en un popup, no ocupa espacio en el feed (pedido del CEO)
 const verFoto = ref(false)
 // Opinión dentro de un debate (votación): barra de acciones sin «⋯» (enlace y guardar)
-const enDebate = computed(() => Array.isArray(negocio.value?.opciones) && negocio.value.opciones.length === 2)
+const enDebate = computed(() => !negocio.value?.comunidad && Array.isArray(negocio.value?.opciones) && negocio.value.opciones.length === 2) // (ya no hay debates sueltos: son consultas con encuesta)
 const fotoInicio = ref(0)
 // Fotos de la opinión (las antiguas solo tenían una)
 const listaFotos = computed(() => o.value.fotos?.length ? o.value.fotos : (o.value.foto ? [o.value.foto] : []))
@@ -167,7 +167,8 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
     <div v-if="textoFinal && (desborda || expandido)" class="op__masw">
       <button class="op__mas" :aria-expanded="expandido" @click="verMas">{{ expandido ? 'Ver menos' : 'Ver más' }}</button>
     </div>
-    <!-- Las fotos no se muestran en las tarjetas de opinión de las páginas (pedido de David) -->
+    <!-- Fotos: sin miniaturas; solo el enlace «Ver imagen (03)», que abre el visor (pedido de David) -->
+    <button v-if="listaFotos.length" type="button" class="op__verimg" @click="fotoInicio = 0; verFoto = true"><Icono nombre="imagen" :tam="16" /> Ver imagen ({{ String(listaFotos.length).padStart(2, '0') }})</button>
 
     <div class="op__acc">
       <!-- Solo puntuación (sin texto ni fotos): no hay nada que avalar, comentar, compartir ni guardar; queda solo el «⋯» -->
@@ -326,7 +327,7 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
 .op__av img { width: 100%; height: 100%; object-fit: cover; }
 .op__av { padding: 0; border: 0; cursor: pointer; overflow: hidden; width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--linea-suave); color: var(--suave); font-weight: 600; font-size: 15px; }
 .op__quien { flex: 1; display: grid; min-width: 0; }
-.op__quien strong { font-size: 16px; color: var(--tinta); display: flex; align-items: center; gap: 6px; min-width: 0; }
+.op__quien strong { font-size: 16px; font-weight: 500; color: var(--tinta); display: flex; align-items: center; gap: 6px; min-width: 0; }
 /* Nombres largos o compuestos: una sola línea con «…» (el nombre completo se ve al pasar el cursor) */
 .op__quien small { color: var(--suave); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .op__tu { flex: none; font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 5px; background: var(--primario-50); color: var(--primario); }
@@ -353,7 +354,7 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
 .op__acc button.on { color: var(--primario); }
 .op__sep { width: 1px; height: 20px; background: var(--linea); margin: 0 10px 0 6px; }
 .op__acc .apagado { opacity: .45; }
-.op__autor { min-width: 0; border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--tinta); cursor: pointer; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.op__autor { min-width: 0; border: 0; background: none; padding: 0; font: inherit; font-weight: 500; color: var(--tinta); cursor: pointer; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .op__autor:hover { text-decoration: underline; color: var(--primario-700); }
 .op__menu { position: relative; margin-left: auto; }
 .op__puntos { border: 0; background: none; padding: 6px; border-radius: 8px; color: var(--tenue); cursor: pointer; display: grid; place-items: center; }
@@ -375,6 +376,8 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
 .op__guardar { margin-left: 0 !important; color: var(--suave) !important; }
 .op__guardar.on { color: var(--primario) !important; }
 /* «Ver más / Ver menos»: sutil, en gris y un poco más pequeño, para no cargar la tarjeta */
+.op__verimg { justify-self: start; display: inline-flex; align-items: center; gap: 6px; width: fit-content; border: 0; background: none; padding: 2px 0; font: inherit; font-size: 14.5px; font-weight: 600; color: var(--primario-700); cursor: pointer; }
+.op__verimg:hover { text-decoration: underline; }
 .op__mas { display: inline; border: 0; background: none; padding: 0; font: inherit; font-size: .9em; font-weight: 500; color: var(--suave); cursor: pointer; }
 .op__mas:hover { text-decoration: underline; }
 .larga { display: grid; gap: 10px; max-width: 560px; max-height: min(82dvh, 680px); grid-template-rows: auto auto 1fr; }

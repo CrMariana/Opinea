@@ -210,7 +210,8 @@ const etiquetas = computed(() => esLugar.value
 const encuesta = ref(false)
 const opA = ref('')
 const opB = ref('')
-const esDebate = computed(() => negocio.value?.categoria === 'ideas' && negocio.value?.sub === 'debates' && negocio.value?.categoriaElegida !== false)
+// Debate y consulta se fusionaron: las encuestas se crean solo desde «Consulta pública» (ya no al opinar)
+const esDebate = computed(() => false)
 watch(() => negocio.value?.id, () => { const o = negocio.value?.opciones; opA.value = o?.[0] || ''; opB.value = o?.[1] || '' }, { immediate: true })
 watch(() => negocio.value?.nombre, nom => {
   if (!puedeEditar.value) return
@@ -243,7 +244,7 @@ function invitarComunidad(debate = false, escrito = '') {
   modo.value = 'comunidad'
 }
 function comunidadCreada(c) {
-  avisar(c.opciones ? '¡Listo! Tu debate está publicado' : '¡Listo! Tu consulta está publicada')
+  avisar('¡Listo! Tu consulta pública está publicada')
   cerrarCalificar()
   router.push(`/negocio/${c.id}`)
 }
@@ -336,12 +337,12 @@ function terminar() {
     <CrearComunidad v-if="modo === 'comunidad' && !publicado" v-bind="preComunidad" @volver="modo = 'opinar'" @tipo="(d, t) => invitarComunidad(d, t)" @creada="comunidadCreada" />
     <div v-else-if="!publicado" class="hoja cal" role="dialog" aria-modal="true" aria-labelledby="calTitulo">
       <div class="cal__cab">
-        <h2 id="calTitulo">{{ esComunidad ? 'Tu respuesta' : 'Tu opinión' }}</h2>
-        <!-- Pestañas solo con íconos: Opina (preseleccionada) y Consulta (plantilla para generar un debate) -->
+        <!-- Diseño de David: «Crear Calificación» al crear (o elegir dónde opinar); en una página ya abierta, «Tu opinión» -->
+        <h2 id="calTitulo"><template v-if="esComunidad">Tu respuesta</template><template v-else-if="negocio && !puedeEditar">Tu opinión</template><template v-else><span>Crear</span> Calificación</template></h2>
+        <!-- Pestañas solo con íconos: Opina (preseleccionada) y Consulta pública (con encuesta opcional) -->
         <div v-if="!esComunidad && !(negocio && !puedeEditar)" class="modo" role="tablist" aria-label="Qué quieres hacer">
-          <button type="button" role="tab" aria-selected="true" aria-label="Opina" title="Opina" class="modo__b on"><Icono nombre="estrella" :tam="18" /></button>
-          <button type="button" role="tab" aria-selected="false" aria-label="Consulta" title="Consulta" class="modo__b" @click="invitarComunidad(false)"><Icono nombre="megafono" :tam="18" /></button>
-          <button type="button" role="tab" aria-selected="false" aria-label="Debate" title="Debate" class="modo__b" @click="invitarComunidad(true)"><Icono nombre="grafico" :tam="18" /></button>
+          <button type="button" role="tab" aria-selected="true" aria-label="Calificación" title="Calificación" class="modo__b on"><Icono nombre="estrella" :tam="21" /></button>
+          <button type="button" role="tab" aria-selected="false" aria-label="Consulta pública" title="Consulta pública" class="modo__b" @click="invitarComunidad(false)"><Icono nombre="megafono" :tam="21" /></button>
         </div>
       </div>
 
@@ -394,7 +395,7 @@ function terminar() {
 
       <!-- Categoría y ciudad (aparecen al elegir el lugar) -->
       <!-- Fila: categoría (izquierda) y ubicación online (derecha). Con online activo, la categoría se bloquea -->
-      <div v-if="negocio && puedeEditar" class="fila-cat">
+      <div v-if="negocio && puedeEditar" class="fila-cat" :class="{ par: pideUbicacion && !negocio.online }">
         <div class="sel fila-cat__cat">
           <!-- Un solo campo: al abrirlo, el mismo botón se convierte en el buscador -->
           <div v-if="abierto === 'cat'" class="sel__btn sel__btn--busca">
@@ -403,7 +404,7 @@ function terminar() {
             <button type="button" class="sel__cerrar" aria-label="Cerrar lista" @click="abierto = null"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 15l6-6 6 6" /></svg></button>
           </div>
           <button v-else class="sel__btn" :disabled="!puedeEditar" @click="abrir('cat')">
-            <Icono v-if="negocio.categoriaElegida === false" nombre="buscar" :tam="16" /> <span>{{ negocio.categoriaElegida === false ? 'Buscar categoría' : (subSel?.nombre || catSel.nombre) }}</span>
+            <Icono nombre="cuadricula" :tam="17" class="sel__ic" /> <span :class="{ vacio: negocio.categoriaElegida === false }">{{ negocio.categoriaElegida === false ? 'Categoría' : (subSel?.nombre || catSel.nombre) }}</span>
             <svg v-if="puedeEditar" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6" /></svg>
           </button>
           <ul v-if="abierto === 'cat'" class="sel__lista">
@@ -415,8 +416,7 @@ function terminar() {
         </div>
       </div>
       <!-- Ubicación: al crear algo nuevo con local físico. Si solo atiende online, no se pide -->
-      <div v-if="negocio && puedeEditar && pideUbicacion && !negocio.online" class="campo campo--ancho">
-        <span class="etiq">Ubicación</span>
+      <div v-if="negocio && puedeEditar && pideUbicacion && !negocio.online" class="campo ubic-par">
         <div class="sel">
           <div v-if="abierto === 'ciudad'" class="sel__btn sel__btn--busca">
             <Icono nombre="buscar" :tam="16" />
@@ -424,7 +424,7 @@ function terminar() {
             <button type="button" class="sel__cerrar" aria-label="Cerrar lista" @click="abierto = null"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 15l6-6 6 6" /></svg></button>
           </div>
           <button v-else class="sel__btn" :class="{ 'sel__btn--vacio': !negocio.ciudad }" :disabled="!puedeEditar" @click="abrir('ciudad')">
-            <Icono v-if="!negocio.ciudad" nombre="buscar" :tam="16" /> <span>{{ ubicacionTxt || 'Buscar ubicación' }}</span>
+            <Icono nombre="ubicacion" :tam="17" class="sel__ic" /> <span :class="{ vacio: !negocio.ciudad }">{{ ubicacionTxt || 'Ubicación' }}</span>
             <svg v-if="puedeEditar" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6" /></svg>
           </button>
           <ul v-if="abierto === 'ciudad'" class="sel__lista">
@@ -437,8 +437,7 @@ function terminar() {
       <label v-if="negocio && puedeEditar && pideUbicacion" class="sin-local">
         <input type="checkbox" class="sr" :checked="!!negocio.online" @change="toggleOnline" />
         <span class="sin-local__caja" aria-hidden="true"><Icono nombre="check" :tam="13" :grosor="3" /></span>
-        <span v-if="esLugar">Solo atiende online <small class="opc">(sin local físico)</small></span>
-        <span v-else>Online <small class="opc">(no es de una ciudad)</small></span>
+        <span>Ubicación Online</span>
       </label>
 
       <!-- Solo en Debate: «Crear encuesta» (opcional). Con el nombre «Chejo VS Abraham» se activa y se llena sola -->
@@ -470,7 +469,7 @@ function terminar() {
       <div v-if="negocio" class="campo campo--txt">
         <span v-if="esComunidad" class="etiq">Respuesta</span>
         <span v-else-if="esDebateVS" class="etiq">Opinión</span>
-        <span v-else class="etiq">Opinión <small>(opcional)</small></span>
+        <span v-else class="etiq">Tu Opinión <small>(opcional)</small></span>
         <div class="txt-wrap">
         <textarea ref="campoTxt" :value="texto" class="input" :maxlength="MAX_OPINION" rows="4" :placeholder="esComunidad ? 'Escribe tu respuesta. Usa @ para etiquetar un lugar y se verá su calificación.' : 'Tu opinión ayuda a otros a tomar mejores decisiones. Usa @ para etiquetar.'"
           @input="menc.alEscribir" @click="menc.detectar" @keyup.left="menc.detectar" @keyup.right="menc.detectar" @keydown="menc.tecla" @blur="menc.cerrar"></textarea>
@@ -494,7 +493,7 @@ function terminar() {
 
       <!-- Lugar nuevo sin categoría: el botón se habilita al elegirla -->
       <p v-if="negocio && !esComunidad && negocio.categoriaElegida === false && !puedePublicar" class="cal__falta">Elige una categoría para publicar.</p>
-      <button v-if="negocio" class="btn btn-primario btn-lg btn-bloque" :disabled="!puedePublicar" @click="publicar">{{ esComunidad ? 'Responder' : 'Publicar opinión' }}</button>
+      <button v-if="negocio" class="cal__publicar" :class="{ listo: puedePublicar }" :disabled="!puedePublicar" @click="publicar"><template v-if="esComunidad">Responder</template><template v-else><span>Publicar</span> Calificación</template></button>
     </div>
     </Transition>
     <!-- Elegir ícono (Lucide) de la página nueva -->
@@ -510,7 +509,30 @@ function terminar() {
 .cal { position: relative; max-width: 460px; max-height: min(90dvh, 680px); overflow-y: auto; padding: 22px; display: grid; gap: 14px; align-content: start; }
 .cal__cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .cal__falta { margin: -4px 0 0; font-size: 13px; font-weight: 600; color: #b26a00; text-align: center; }
-.cal__cab h2 { font-size: 22px; font-weight: 800; }
+.cal__cab h2 { font-size: 21px; font-weight: 800; letter-spacing: -.02em; }
+.cal__cab h2 span { font-size: .78em; font-weight: 500; color: #77777e; }
+/* Diseño de David: nombre en morado suave, campos más altos, estrellas en un recuadro gris y «Publicar» gris → morado */
+.cal { border-radius: 21px; grid-template-columns: 1fr 1fr; }
+.cal > * { grid-column: 1 / -1; min-width: 0; }
+/* Categoría y Ubicación lado a lado (como en el diseño) */
+.cal > .fila-cat.par, .cal > .ubic-par { grid-column: auto; }
+.sel__ic { flex: none; color: #77777e; }
+/* Con los dos campos a media anchura, la lista ocupa el ancho de ambos */
+.fila-cat.par .sel__lista { right: auto; width: calc(200% + 14px); }
+.ubic-par .sel__lista { left: auto; right: 0; width: calc(200% + 14px); }
+.sel__btn .vacio { color: #77777e; font-weight: 500; }
+.sel__btn span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.cal__campoq .input, .campo > input.input { height: 52px; border: 1px solid #e5d8fb; border-radius: 13px; background: #f3edff; color: #4b16a6; caret-color: #4b16a6; font-size: 16px; font-weight: 700; }
+.cal__campoq .input::placeholder, .campo > input.input::placeholder { color: #8d6fd0; font-weight: 700; }
+.cal__textoq { min-height: 52px !important; border-color: #e5d8fb !important; border-radius: 13px !important; background: #f3edff !important; color: #4b16a6 !important; font-weight: 700 !important; }
+.cal__textoq svg { color: #8b5bd6 !important; }
+.sel__btn { height: 52px !important; border-color: #dedee3 !important; font-weight: 500 !important; }
+.estrellas-bloque { background: #f7f6fa !important; border-color: #f0eef4 !important; }
+.sin-local input:checked + .sin-local__caja { background: #a77ae9 !important; border-color: #a77ae9 !important; }
+.cal__publicar { width: 100%; height: 58px; border: 0; border-radius: 12px; background: #dedee3; color: #fff; font: inherit; font-size: 16px; font-weight: 700; cursor: not-allowed; }
+.cal__publicar span { font-weight: 500; opacity: .9; }
+.cal__publicar.listo { background: #6115f0; cursor: pointer; }
+.cal__publicar.listo:hover { background: #510fd0; }
 .cal__x { flex: none; width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--linea-suave); color: var(--texto); display: grid; place-items: center; cursor: pointer; }
 .cal__x:hover { background: var(--linea); }
 .campo { display: grid; gap: 6px; }
@@ -555,10 +577,10 @@ function terminar() {
 .encuesta-btn__sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform .15s; }
 .encuesta-btn.on .encuesta-btn__sw { background: var(--primario); }
 .encuesta-btn.on .encuesta-btn__sw::after { transform: translateX(16px); }
-.modo { display: flex; gap: 4px; padding: 3px; border-radius: 12px; background: #f4f3f8; }
-.modo__b { width: 44px; height: 34px; display: inline-grid; place-items: center; padding: 0; border: 0; border-radius: 9px; background: none; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--suave); cursor: pointer; white-space: nowrap; }
-.modo__b:hover { color: var(--primario-700); }
-.modo__b.on { background: #fff; color: var(--tinta); box-shadow: 0 1px 3px rgba(20, 10, 60, .12); }
+/* Pestañas: solo íconos, la elegida en morado (diseño de David) */
+.modo { display: flex; gap: 8px; }
+.modo__b { width: 46px; height: 40px; display: inline-grid; place-items: center; padding: 0; border: 0; border-radius: 12px; background: none; color: #777780; cursor: pointer; }
+.modo__b:hover, .modo__b.on { color: #8b5bd6; }
 .modo-cambio-enter-active, .modo-cambio-leave-active { transition: opacity .14s ease, transform .14s ease; }
 .modo-cambio-enter-from, .modo-cambio-leave-to { opacity: 0; transform: translateY(6px); }
 .invita { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px dashed var(--primario-200); border-radius: 12px; background: #fff; color: var(--tinta); text-align: left; cursor: pointer; }

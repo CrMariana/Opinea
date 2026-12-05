@@ -48,26 +48,16 @@ const pestana = ref('opiniones')
 const ruta = useRoute()
 const configurando = ref(!estado.usuario || ruta.query.config === '1' || ruta.query.verificar === '1')
 // Al configurar: oferta de verificación del perfil por 1 año; al tocarla se abre el flyer en un popup
-const verVerificar = ref(false)
-const alTeclaVerif = e => { if (e.key === 'Escape') verVerificar.value = false }
-watch(verVerificar, v => {
-  document.documentElement.style.overflow = v ? 'hidden' : ''
-  window[v ? 'addEventListener' : 'removeEventListener']('keydown', alTeclaVerif)
-})
-onUnmounted(() => { document.documentElement.style.overflow = ''; window.removeEventListener('keydown', alTeclaVerif) })
-// «Verificar mi perfil» del pie de página (?verificar=1): abre Configurar con el popup del flyer
+// «Verificar mi perfil» del pie de página (?verificar=1): abre Configurar
 watch(() => ruta.query.verificar, async v => {
   if (v !== '1' || !estado.usuario) return
   configurando.value = true
-  verVerificar.value = true
   await nextTick()
   router.replace({ path: '/perfil', query: { config: '1' } })
 }, { immediate: true })
-const flyerFalta = ref(false)
-const FLYER = '/flyer-verificacion.jpg'
-// WhatsApp para «Obtener oferta AHORA» (solo números, con código de país, p. ej. '51987654321'). Vacío = el flyer no es un enlace
+// WhatsApp de «¿Te gustaría verificar la página de tu negocio?» (solo números, con código de país, p. ej. '51987654321'). Vacío = el texto no lleva a ningún lado
 const WA_VERIFICAR = ''
-const enlaceVerificar = computed(() => WA_VERIFICAR ? `https://wa.me/${WA_VERIFICAR}?text=${encodeURIComponent(`Hola, quiero verificar mi perfil de Opinea por 1 año (S/ 25). Mi nombre: ${[estado.usuario?.nombre, estado.usuario?.apellido].filter(Boolean).join(' ')}`)}` : '')
+const enlaceVerificar = computed(() => WA_VERIFICAR ? `https://wa.me/${WA_VERIFICAR}?text=${encodeURIComponent(`Hola, quiero verificar la página de mi negocio en Opinea. Mi nombre: ${[estado.usuario?.nombre, estado.usuario?.apellido].filter(Boolean).join(' ')}`)}` : '')
 const nombre = ref(estado.usuario?.nombre || '')
 const apellido = ref(estado.usuario?.apellido || '')
 // @usuario: único, 3–20 caracteres (minúsculas, números, punto y guion bajo). Mientras no lo toques, se sugiere solo con tu nombre
@@ -277,27 +267,13 @@ const bonito = t => {
       </div>
     </section>
 
-    <!-- Verificación del perfil (solo en Configurar perfil) -->
+    <!-- Verificar la página de tu negocio (solo en Configurar perfil): un texto que lleva a WhatsApp, sin flyer -->
     <div v-if="estado.usuario && configurando" class="verif">
-      <button type="button" class="verif__btn" aria-haspopup="dialog" @click="verVerificar = true">
+      <a class="verif__btn" :href="enlaceVerificar || undefined" :target="enlaceVerificar ? '_blank' : undefined" rel="noopener">
         <Icono nombre="verificado" :tam="22" />
-        <span>¿Te gustaría verificar tu perfil por 01 año?</span>
+        <span>¿Te gustaría verificar la página de tu negocio?</span>
         <Icono nombre="der" :tam="18" />
-      </button>
-      <Teleport to="body">
-        <Transition name="velo">
-          <div v-if="verVerificar" class="velo" @click.self="verVerificar = false">
-            <div class="verif__pop" role="dialog" aria-modal="true" aria-label="Verifica tu perfil">
-              <button type="button" class="verif__x" aria-label="Cerrar" @click="verVerificar = false"><Icono nombre="cerrar" :tam="16" /></button>
-              <template v-if="!flyerFalta">
-                <a v-if="enlaceVerificar" :href="enlaceVerificar" target="_blank" rel="noopener" aria-label="Obtener oferta por WhatsApp"><img :src="FLYER" alt="Verifica tu perfil en Opinea: S/ 25 por 1 año (90% de descuento por lanzamiento)" @error="flyerFalta = true" /></a>
-                <img v-else :src="FLYER" alt="Verifica tu perfil en Opinea: S/ 25 por 1 año (90% de descuento por lanzamiento)" @error="flyerFalta = true" />
-              </template>
-              <p v-else class="verif__vacio">Aquí va el flyer de verificación.</p>
-            </div>
-          </div>
-        </Transition>
-      </Teleport>
+      </a>
     </div>
 
     <!-- Solo cuando se lo ganó (5 opiniones por semana en promedio); si no, no aparece nada -->
@@ -427,10 +403,6 @@ const bonito = t => {
 .verif { margin-bottom: 18px; }
 .verif__btn { width: 100%; display: flex; align-items: center; gap: 12px; padding: 16px 18px; border: 1px solid var(--primario-200); border-radius: 18px; background: var(--primario-50); color: var(--primario-700); font-size: 15.5px; font-weight: 700; text-align: left; cursor: pointer; }
 .verif__btn span { flex: 1; }
-.verif__pop { position: relative; width: min(400px, 100%); max-height: calc(100dvh - 40px); overflow-y: auto; border-radius: 20px; background: #fff; box-shadow: var(--sombra-lg); }
-.verif__pop img { display: block; width: 100%; height: auto; }
-.verif__x { position: absolute; top: 10px; right: 10px; z-index: 1; width: 34px; height: 34px; border: 0; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .92); box-shadow: var(--sombra-sm); color: var(--tinta); cursor: pointer; }
-.verif__vacio { padding: 40px 18px; border: 1px dashed var(--linea); border-radius: 18px; text-align: center; color: var(--suave); }
 .perfil { padding-top: 26px; padding-bottom: 40px; max-width: 900px; }
 .cab { display: flex; align-items: center; gap: 20px; margin-bottom: 26px; position: relative; padding: 4px 0; }
 .cab--form { background: #fff; border-radius: 20px; border: 1px solid var(--linea-suave); box-shadow: var(--sombra-md); padding: 22px 24px; }

@@ -71,8 +71,16 @@ export const estado = reactive({
   permisoUbicacion: guardado?.permisoUbicacion || 'pendiente', // pendiente | concedido | denegado | despues
   ciudadPreferida: guardado?.ciudadPreferida || '',
   mostrarEnPerfilPorDefecto: guardado?.mostrarEnPerfilPorDefecto ?? true, // preferencia para nuevas opiniones
-  votos: guardado?.votos || {}                       // debates VS: id → opción que voté (0 o 1)
+  votos: guardado?.votos || {}                       // encuestas: id → opción que voté (0 o 1)
 })
+// Los debates de antes pasan a ser consultas públicas con encuesta (sus dos opciones, votos y respuestas se conservan)
+function aConsulta(n) {
+  if (n.comunidad || !Array.isArray(n.opciones) || n.opciones.length !== 2) return
+  n.comunidad = true; n.tipo = 'comunidad'
+  if (n.sub === 'debates') n.sub = '' // ya no se muestra «Debate» como subcategoría
+  if (!n.creada) n.creada = (n.resenas || []).map(r => r.fecha).sort()[0] || new Date().toISOString()
+}
+estado.negocios.forEach(aConsulta)
 
 // Datos guardados de antes: se suman los temas de ejemplo nuevos y los debates que ahora son VS
 for (const ini of iniciales) {
@@ -141,27 +149,33 @@ export const conEstrellas = r => typeof r.estrellas === 'number' && r.estrellas 
 
 // ---------- Debates VS ----------
 // Dos opciones (p. ej. «Chejo VS Abraham»). UNA PERSONA = UN VOTO: si cambia de opinión, su voto se mueve, no se suma.
-export const esVS = n => Array.isArray(n?.opciones) && n.opciones.length === 2
+// Debates y consultas se fusionaron: todo es «Consulta pública». Una consulta puede llevar una encuesta de dos opciones (opcional)
+export const tieneEncuesta = n => !!n?.comunidad && Array.isArray(n.opciones) && n.opciones.length >= 2 // de 2 a 4 opciones
+// (Queda por compatibilidad: ya no hay debates sueltos, todos pasaron a ser consultas con encuesta)
+export const esVS = n => !n?.comunidad && Array.isArray(n?.opciones) && n.opciones.length === 2
 // Mi voto: el que marqué en la página; si no, la opción de mi última opinión
 export function miVoto(n) {
   const v = estado.votos[n.id]
-  if (v === 0 || v === 1) return v
-  const ultima = n.resenas.filter(r => r.propia && (r.opcion === 0 || r.opcion === 1)).sort((a, b) => b.fecha.localeCompare(a.fecha))[0]
+  if (Number.isInteger(v)) return v
+  const ultima = n.resenas.filter(r => r.propia && Number.isInteger(r.opcion)).sort((a, b) => b.fecha.localeCompare(a.fecha))[0]
   return ultima ? ultima.opcion : null
 }
 export function votosDe(n) {
-  const votos = [...(n.votosBase || [0, 0])]
+  const k = n.opciones?.length || 2
+  const votos = n.votosBase?.length === k ? [...n.votosBase] : Array(k).fill(0)
   const porPersona = new Map() // la última elección de cada persona
-  for (const r of [...n.resenas].sort((a, b) => a.fecha.localeCompare(b.fecha))) if (!r.propia && (r.opcion === 0 || r.opcion === 1)) porPersona.set(personaDe(r), r.opcion)
+  for (const r of [...n.resenas].sort((a, b) => a.fecha.localeCompare(b.fecha))) if (!r.propia && Number.isInteger(r.opcion) && r.opcion < k) porPersona.set(personaDe(r), r.opcion)
   for (const o of porPersona.values()) votos[o]++
   const mio = miVoto(n)
   if (mio !== null) votos[mio]++
-  const total = votos[0] + votos[1]
-  const p0 = total ? Math.round(votos[0] * 100 / total) : 0
-  return { votos, total, pct: total ? [p0, 100 - p0] : [0, 0], mio, opiniones: (n.opinionesBase || 0) + n.resenas.length }
+  const total = votos.reduce((a, b) => a + b, 0)
+  // Porcentajes enteros que suman 100 (el redondeo que falta va a la opción con más votos)
+  const pct = votos.map(x => total ? Math.round(x * 100 / total) : 0)
+  if (total) pct[votos.indexOf(Math.max(...votos))] += 100 - pct.reduce((a, b) => a + b, 0)
+  return { votos, total, pct, mio, opiniones: (n.opinionesBase || 0) + n.resenas.length }
 }
 // El voto es único: una vez que votas en un debate, no se puede cambiar
-export function votar(n, i) { const v = estado.votos[n.id]; if (v === 0 || v === 1) return; estado.votos[n.id] = i }
+export function votar(n, i) { if (Number.isInteger(estado.votos[n.id])) return; estado.votos[n.id] = i }
 
 export function resumen(n) {
   const resenas = (n.resenas || []).filter(conEstrellas)
@@ -327,22 +341,13 @@ export function crearNegocio({ nombre, categoria, sub, ciudad, distrito }) {
 // ---------- Comunidades ----------
 // Una pregunta abierta para conversar («¿Qué restobares en Lima recomiendan?»). Los comentarios no llevan estrellas.
 export function crearComunidad({ pregunta, descripcion = '', categoria = 'vida', ciudad = '', distrito = '', online = false, opciones = null }) {
-  // Consulta convertida en debate: página de votación con sus dos opciones
-  if (opciones) {
-    const n = {
-      id: 'n' + Date.now().toString(36), tipo: 'tema', nombre: pregunta.trim(), descripcion: descripcion.trim(),
-      categoria, sub: '', ciudad: online ? '' : ciudad, distrito: online ? '' : distrito, online,
-      precio: 0, atributos: [], foto: categoriaPorId[categoria]?.fotos?.[0] || '', verificado: false, historico: [0, 0, 0, 0, 0], seguidores: 0, coords: null,
-      opciones: opciones.map(o => o.trim()), votosBase: [0, 0], opinionesBase: 0, resenas: [], creadoPorMi: true
-    }
-    estado.negocios.push(n)
-    return n
-  }
   const n = {
     id: 'k' + Date.now().toString(36), tipo: 'comunidad', comunidad: true, nombre: pregunta.trim(), descripcion: descripcion.trim(),
     categoria, sub: '', ciudad: online ? '' : ciudad, distrito: online ? '' : distrito, online,
     precio: 0, atributos: [], foto: '', verificado: false, historico: [0, 0, 0, 0, 0], seguidores: 0, coords: null,
-    creada: new Date().toISOString(), resenas: [], creadoPorMi: true
+    creada: new Date().toISOString(), resenas: [], creadoPorMi: true,
+    // Encuesta (opcional): dos opciones para votar
+    ...(opciones ? { opciones: opciones.map(o => o.trim()), votosBase: opciones.map(() => 0) } : {})
   }
   estado.negocios.push(n)
   return n

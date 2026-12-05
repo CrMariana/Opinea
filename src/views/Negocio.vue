@@ -10,7 +10,7 @@ import ConfirmarVoto from '../components/ConfirmarVoto.vue'
 import CompartirQR from '../components/CompartirQR.vue'
 const verQR = ref(false)
 const origen = location.origin
-import { negocioPorId, resumen, avisar, abrirCalificar, sinRepetir, esVS, votosDe, votar, personaDe, ciudadActual } from '../store.js'
+import { negocioPorId, resumen, avisar, abrirCalificar, sinRepetir, tieneEncuesta, votosDe, votar, personaDe, ciudadActual } from '../store.js'
 import { CIUDAD_TEMA } from '../data/temas.js'
 import { notisPaginaActivas, alternarNotisPagina } from '../lib/notificaciones.js'
 import { categoriaPorId, subcategoria, iconoDe } from '../data/categorias.js'
@@ -34,8 +34,8 @@ const ciudadTema = computed(() => {
   return c ? sinRepetir(`${c}, Perú`) : 'Perú'
 })
 
-// Debate VS: dos opciones con su porcentaje; tocar una es votar (una persona = un voto, se puede cambiar)
-const vs = computed(() => n.value && esVS(n.value) ? votosDe(n.value) : null)
+// Encuesta de la consulta (opcional): dos opciones con su porcentaje; tocar una es votar (una persona = un voto, no se cambia)
+const vs = computed(() => n.value && tieneEncuesta(n.value) ? votosDe(n.value) : null)
 const verInfoVotos = ref(false)
 const fmt = x => x.toLocaleString('en-US') // 2,348 (como en el diseño)
 // Votar no es un simple toque: se abre un popup con «No soy un robot» y el deslizador
@@ -60,7 +60,11 @@ function confirmarVoto() {
 
 // Comunidad: los comentarios con más «me gusta» primero
 const esComunidad = computed(() => !!n.value?.comunidad)
-const lugarComunidad = computed(() => n.value?.online ? 'Online' : n.value?.ciudad ? [n.value.distrito, n.value.ciudad, 'Perú'].filter(Boolean).join(', ') : 'Todo el Perú')
+const participan = computed(() => n.value?.online ? 'Todos participan (online)' : `Solo participan: ${n.value?.ciudad ? [n.value.distrito, n.value.ciudad].filter(Boolean).join(', ') : 'Todo el Perú'}`)
+const MESES = ['Ene.', 'Feb.', 'Mar.', 'Abr.', 'May.', 'Jun.', 'Jul.', 'Ago.', 'Set.', 'Oct.', 'Nov.', 'Dic.']
+const creada = computed(() => { const f = new Date(n.value?.creada || Date.now()); return `${f.getDate()} ${MESES[f.getMonth()]} ${f.getFullYear()}` })
+// Puesto de cada opción (0 = la que más votos tiene): después de votar se ordenan así
+const puesto = computed(() => vs.value ? vs.value.votos.map((v, i) => vs.value.votos.filter((w, j) => w > v || (w === v && j < i)).length) : [])
 
 // Orden de opiniones (botón ↑↓)
 // Solo dos órdenes: de mayor a menor y de menor a mayor (por estrellas)
@@ -147,50 +151,28 @@ async function compartir() {
       </div>
     </Teleport>
 
-    <!-- Comunidad: tarjeta con la pregunta, su descripción y el botón para comentar -->
+    <!-- Consulta pública (diseño de David): pregunta, contexto, encuesta opcional, datos y «Responder» -->
     <section v-if="esComunidad" class="com-cab">
-      <span class="com-cab__pill"><Icono nombre="megafono" :tam="17" /> Consulta pública</span>
+      <span class="com-cab__pill"><Icono nombre="megafono" :tam="18" /> Consulta pública</span>
       <h1>{{ n.nombre }}</h1>
       <p v-if="n.descripcion" class="com-cab__desc">{{ n.descripcion }}</p>
-      <p class="com-cab__meta">
-        <span><Icono nombre="chat" :tam="18" /> <b>Respuestas</b> · {{ r.total.toLocaleString('es-PE') }}</span>
-        <span class="vs__div" aria-hidden="true"></span>
-        <span><Icono :nombre="n.online ? 'globo' : 'ubicacion'" :tam="18" /> {{ lugarComunidad }}</span>
-      </p>
+      <!-- Encuesta (opcional, de 2 a 4 opciones). Después de votar: porcentajes y la ganadora primero -->
+      <div v-if="vs" class="enc" :class="{ votado: verResultados, dos: n.opciones.length === 2 }" role="radiogroup" :aria-label="`Vota: ${n.opciones.join(', ')}`">
+        <button v-for="(op, i) in n.opciones" :key="i" role="radio" :aria-checked="vs.mio === i" class="enc__op" :class="{ on: vs.mio === i }" :style="verResultados ? { order: puesto[i] } : null" @click="elegirOpcion(i)">
+          <span class="enc__cab"><span class="enc__radio" aria-hidden="true"></span><strong>{{ op }}</strong><span v-if="verResultados" class="enc__pct" :title="`${fmt(vs.votos[i])} ${vs.votos[i] === 1 ? 'voto' : 'votos'}`">{{ vs.pct[i] }}%</span></span>
+          <span v-if="verResultados" class="enc__barra" aria-hidden="true"><span :style="{ width: vs.pct[i] + '%' }"></span></span>
+        </button>
+      </div>
+      <!-- Datos en gris: respuestas | quiénes participan; votos | fecha de creación -->
+      <div class="com-cab__meta">
+        <p><span><Icono nombre="chat" :tam="19" /> Respuestas · {{ r.total.toLocaleString('en-US') }}</span><i aria-hidden="true"></i><span><Icono :nombre="n.online ? 'globo' : 'ubicacion'" :tam="19" /> {{ participan }}</span></p>
+        <p><span v-if="vs"><Icono nombre="grafico" :tam="19" /> Votos: {{ fmt(vs.total) }}</span><i v-if="vs" aria-hidden="true"></i><span class="com-cab__fecha"><Icono nombre="calendario" :tam="16" /> Creada el {{ creada }}</span></p>
+      </div>
       <button class="btn btn-primario btn-lg btn-bloque com-cab__btn" @click="abrirCalificar(n.id)"><Icono nombre="chat" :tam="20" /> Responder la consulta</button>
     </section>
 
-    <!-- Debate VS: cabecera con votos y opiniones, sello de votos verificados y las dos opciones -->
-    <template v-if="esComunidad"></template>
-    <template v-else-if="vs">
-      <header class="det__cab vs__cab">
-        <!-- Los debates de dos opciones siempre llevan el ícono de estadística -->
-        <span class="det__icono"><Icono nombre="grafico" :tam="30" /></span>
-        <div class="det__info">
-          <h1>{{ n.nombre }}</h1>
-          <p class="vs__linea"><span class="det__cat">{{ sub?.nombre || cat.nombre }}</span><span class="vs__div" aria-hidden="true"></span><span class="vs__lugar"><Icono :nombre="n.online ? 'globo' : 'ubicacion'" :tam="16" /> {{ ciudadTema.replace(/, Perú$/, '') }}</span></p>
-          <!-- Al costado de los votos: escudo que explica que los votos son verificados y anónimos -->
-          <!-- Antes de votar no se ve cuántos votos hay (ni porcentajes) -->
-          <p class="vs__cifras"><template v-if="verResultados">{{ fmt(vs.total) }} {{ vs.total === 1 ? 'voto' : 'votos' }} · </template>{{ fmt(vs.opiniones) }} {{ vs.opiniones === 1 ? 'opinión' : 'opiniones' }}
-            <span class="vs__sello-w" @focusout="e => !e.currentTarget.contains(e.relatedTarget) && (verInfoVotos = false)">
-              <button class="vs__sello" aria-label="Votos verificados y anónimos" title="Votos verificados y anónimos" :aria-expanded="verInfoVotos" @click="verInfoVotos = !verInfoVotos"><Icono nombre="escudo" :tam="17" /></button>
-              <span v-if="verInfoVotos" class="vs__info" role="tooltip"><b>Votos verificados y anónimos.</b> Cada persona vota una sola vez, el voto no se puede cambiar y nadie ve por quién votaste.<template v-if="restringido"><br><br>Solo pueden votar personas de <b>{{ n.ciudad }}</b>. {{ puedeVotar ? 'Como estás ahí, puedes votar.' : 'Tu ubicación actual no es esa, por eso no puedes votar, pero sí ver los resultados.' }}</template></span>
-            </span>
-          </p>
-        </div>
-      </header>
-      <!-- Antes de votar: opciones lado a lado. Después: una debajo de otra, con la ganadora arriba -->
-      <div class="vs__ops" :class="{ votado: verResultados }" role="radiogroup" :aria-label="`Vota: ${n.opciones.join(' o ')}`">
-        <button v-for="(op, i) in n.opciones" :key="i" role="radio" :aria-checked="vs.mio === i" class="vs__op" :class="{ on: vs.mio === i, lider: vs.mio === null ? false : vs.mio === i }" :style="verResultados && vs.votos[i] < Math.max(...vs.votos) ? { order: 1 } : null" @click="elegirOpcion(i)">
-          <span class="vs__op-cab"><span class="vs__radio" aria-hidden="true"></span><strong>{{ op }}</strong><span v-if="verResultados" class="vs__pct" :title="`${fmt(vs.votos[i])} ${vs.votos[i] === 1 ? 'voto' : 'votos'}`">{{ vs.pct[i] }}%</span></span>
-          <!-- Los resultados se ven solo después de votar -->
-          <span v-if="verResultados" class="vs__barra" aria-hidden="true"><span :style="{ width: vs.pct[i] + '%' }"></span></span>
-        </button>
-      </div>
-    </template>
-
     <!-- Cabecera -->
-    <header v-else class="det__cab">
+    <header v-if="!esComunidad" class="det__cab">
       <span class="det__icono"><Icono :nombre="iconoDe(n)" :tam="30" /></span>
       <div class="det__info">
         <h1>{{ n.nombre }}</h1>
@@ -270,29 +252,46 @@ async function compartir() {
 .det__espacio { flex: 1; }
 .det__lista-cab .det__ic { color: var(--suave); }
 .det__ops { display: grid; gap: 12px; }
-/* Comunidad */
-.com-cab { display: grid; gap: 10px; padding: 20px; margin-bottom: 14px; background: #fff; border-radius: 18px; box-shadow: var(--sombra-sm); }
-.com-cab__pill { justify-self: start; display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px; border-radius: 99px; background: var(--primario-50); color: var(--primario-700); font-size: 14.5px; font-weight: 700; }
-.com-cab h1 { font-size: clamp(23px, 4vw, 30px); font-weight: 800; line-height: 1.2; }
-.com-cab__desc { font-size: 16px; line-height: 1.45; color: var(--texto); }
-.com-cab__meta { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: 15px; color: var(--texto); margin: 2px 0 4px; }
-.com-cab__meta > span:not(.vs__div) { display: inline-flex; align-items: center; gap: 7px; }
-.com-cab__meta svg { color: var(--texto); }
-.com-cab__meta b { font-weight: 700; color: var(--tinta); }
-.com-cab__btn { border-radius: 14px; font-size: 16.5px; }
+/* Consulta pública (diseño de David) */
+.com-cab { display: grid; gap: 0; padding: 22px 20px; margin-bottom: 16px; background: #fff; border-radius: 22px; box-shadow: 0 2px 3px rgba(16, 16, 24, .045); }
+.com-cab__pill { justify-self: start; display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 15px; border-radius: 99px; background: #f1ebfb; color: #5516df; font-size: 16px; font-weight: 700; margin-bottom: 14px; }
+.com-cab h1 { font-size: clamp(25px, 4.4vw, 32px); font-weight: 800; line-height: 1.22; letter-spacing: -.02em; margin-bottom: 12px; }
+.com-cab__desc { font-size: 17px; line-height: 1.5; color: #34343b; margin-bottom: 16px; }
+.com-cab__meta { display: grid; gap: 6px; margin: 0 0 18px; color: #85858d; font-size: 15px; }
+.com-cab__meta p { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.com-cab__meta p > span { display: inline-flex; align-items: center; gap: 6px; }
+.com-cab__meta i { width: 1px; height: 22px; background: #dedee3; }
+.com-cab__fecha { font-size: 13px; }
+.com-cab__btn { border-radius: 18px; min-height: 60px; font-size: 18px; }
+/* Encuesta: opciones en blanco entre dos líneas finas; con dos opciones, una raya al medio */
+.enc { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; padding: 10px 0; margin: 2px 0 18px; border-top: 1px solid #e6e6ea; border-bottom: 1px solid #e6e6ea; }
+.enc.dos:not(.votado)::after { content: ''; position: absolute; left: 50%; top: 16%; bottom: 16%; width: 1px; background: #e6e6ea; pointer-events: none; }
+.enc.votado { grid-template-columns: 1fr; }
+.enc__op { display: grid; gap: 8px; min-height: 58px; align-content: center; padding: 10px 12px; border: 0; border-radius: 14px; background: #fff; text-align: left; cursor: pointer; transition: background .15s; }
+.enc__op:hover { background: #faf9fd; }
+.enc__op.on { background: #f5f0fe; }
+.enc__cab { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.enc__cab strong { flex: 1; min-width: 0; font-size: 17px; font-weight: 700; color: #17171c; overflow-wrap: anywhere; }
+.enc__radio { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 2px solid #c9c9ce; background: #fff; }
+.enc__op.on .enc__radio { border-color: #5516df; background: radial-gradient(circle, #5516df 0 5px, #fff 5.5px); }
+.enc__pct { flex: none; font-size: 15px; font-weight: 600; color: #85858d; font-variant-numeric: tabular-nums; }
+.enc__op.on .enc__pct { color: #5516df; }
+.enc__barra { display: block; height: 4px; border-radius: 99px; background: #ececf0; overflow: hidden; }
+.enc__barra span { display: block; height: 100%; border-radius: 99px; background: #b4b1c2; transition: width .4s ease; }
+.enc__op.on .enc__barra span { background: #5516df; }
 /* Debate VS */
 .vs__cab { align-items: flex-start; margin-bottom: 16px; }
 .vs__linea { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .vs__div { width: 1px; height: 20px; background: var(--linea); }
 .vs__lugar { display: inline-flex; align-items: center; gap: 5px; font-size: 16px; color: var(--texto); }
 .vs__lugar svg { color: var(--suave); }
-.vs__cifras { font-size: 16px; color: var(--tinta); }
+.vs__cifras { font-size: 15px; color: var(--texto); margin-top: -4px; }
 .vs__sello-w { position: relative; display: inline-flex; vertical-align: middle; margin-left: 4px; }
 .vs__sello { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 50%; background: none; color: var(--suave); cursor: pointer; }
 .vs__sello:hover, .vs__sello[aria-expanded="true"] { color: var(--primario); }
 .vs__info { position: absolute; z-index: 20; top: calc(100% + 6px); right: -8px; width: min(260px, 80vw); padding: 10px 12px; background: var(--tinta); color: #fff; border-radius: 10px; font-size: 13px; font-weight: 400; line-height: 1.45; text-align: left; box-shadow: var(--sombra-md); animation: aparecer .15s ease both; }
 .vs__info b { font-weight: 600; }
-.vs__ops { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+.vs__ops { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .vs__ops.votado { grid-template-columns: 1fr; }
 .vs__quien { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 18px; font-size: 13.5px; line-height: 1.45; color: var(--suave); }
 .vs__quien svg { flex: none; margin-top: 2px; color: var(--primario); }
@@ -303,8 +302,8 @@ async function compartir() {
 .conf__txt { color: var(--suave); font-size: 14.5px; margin-top: -6px; }
 .conf__x { position: absolute; top: 14px; right: 14px; width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--linea-suave); color: var(--texto); display: grid; place-items: center; cursor: pointer; }
 /* Opciones una al costado de la otra, minimalistas: sin borde, fondo suave, porcentaje a la derecha y barra fina */
-.vs__op { display: grid; align-content: start; gap: 10px; padding: 16px 14px; border: 0; border-radius: 12px; background: #fff; text-align: left; cursor: pointer; transition: background .15s; }
-.vs__op:hover { background: #fbfaff; }
+.vs__op { display: grid; align-content: start; gap: 10px; padding: 16px 14px; border: 0; border-radius: 12px; background: #f6f5fa; text-align: left; cursor: pointer; transition: background .15s; }
+.vs__op:hover { background: #f0eef7; }
 .vs__op.on { background: var(--primario-50); }
 .vs__op-cab { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .vs__op-cab strong { flex: 1; font-size: 15.5px; font-weight: 600; color: var(--tinta); min-width: 0; overflow-wrap: anywhere; }

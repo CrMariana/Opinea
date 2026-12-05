@@ -109,18 +109,19 @@ const ciudadesVisibles = computed(() => CIUDADES.filter(c => base.value.lista.so
   <div class="contenedor bus-pag">
     <div class="solo-movil" style="padding-top:14px"><Buscador :inicial="q" /></div>
 
+    <!-- Ocultos a pedido: tarjeta de la categoría, pastillas de subcategoría, fila de filtros/orden y «Mostrando X–Y de Z» -->
     <!-- Intención detectada -->
-    <div v-if="categoria" class="intencion aparecer" :style="{ '--c': categoria.color }">
+    <div v-if="false && categoria" class="intencion aparecer" :style="{ '--c': categoria.color }">
       <span class="intencion__ic"><Icono :nombre="categoria.subcategorias.find(s => s.id === subActiva)?.icono || categoria.icono" :tam="26" /></span>
       <div>
         <h1>{{ titulo }}</h1>
         <p>Mostrando <b>todo sobre {{ categoria.nombre }}</b>: {{ categoria.subcategorias.map(s => s.nombre.toLowerCase()).join(', ') }}.</p>
       </div>
     </div>
-    <div v-else class="intencion intencion--simple aparecer"><h1>{{ titulo }}</h1></div>
+    <div v-else-if="!categoria" class="intencion intencion--simple aparecer"><h1>{{ titulo }}</h1></div>
 
     <!-- Pestañas de subcategoría -->
-    <div v-if="categoria" class="chips subs">
+    <div v-if="false && categoria" class="chips subs">
       <button class="chip" :class="{ activo: !subActiva }" @click="f.sub = ''; $router.replace({ query: { ...$route.query, sub: undefined } })">
         Todos <span class="cuenta">{{ filtrados.length }}</span>
       </button>
@@ -182,7 +183,7 @@ const ciudadesVisibles = computed(() => CIUDADES.filter(c => base.value.lista.so
 
       <!-- Resultados -->
       <section ref="resultadosEl" class="res">
-        <div class="res__barra">
+        <div v-if="false" class="res__barra">
           <p class="res__n"><b>{{ ordenados.length }}</b> <span class="res__n-txt">{{ ordenados.length === 1 ? 'resultado' : 'resultados' }}</span></p>
           <button class="btn btn-claro btn-sm" @click="verFiltros = true"><Icono nombre="filtro" :tam="16" /> Filtros<span v-if="nFiltros" class="badge">{{ nFiltros }}</span></button>
           <label class="res__orden">
@@ -214,7 +215,7 @@ const ciudadesVisibles = computed(() => CIUDADES.filter(c => base.value.lista.so
         </div>
 
         <Paginacion :pagina="pagina" :total="totalPaginas" @cambiar="cambiarPagina" />
-        <p v-if="ordenados.length" class="res__rango">Mostrando {{ (pagina - 1) * porPagina + 1 }}–{{ Math.min(pagina * porPagina, ordenados.length) }} de {{ ordenados.length }}</p>
+        <p v-if="false" class="res__rango">Mostrando {{ (pagina - 1) * porPagina + 1 }}–{{ Math.min(pagina * porPagina, ordenados.length) }} de {{ ordenados.length }}</p>
       </section>
     </div>
   </div>
