@@ -111,7 +111,9 @@ function alEntrar() { clearTimeout(tSalir); enfocado.value = true }
 function alSalir() { clearTimeout(tSalir); tSalir = setTimeout(() => (enfocado.value = false), 220) }
 function cerrarBuscador() { q.value = ''; document.activeElement?.blur?.() }
 // Enter (la flecha del teclado): entra a la página si el nombre coincide exacto; si no, abre «Crear».
-function alEnter() {
+function alEnter(e) {
+  // En el teclado del celular la palabra que se está escribiendo aún no llega a v-model: se toma del campo
+  if (e?.target && q.value !== e.target.value) q.value = e.target.value
   const t = normalizar(consulta.value)
   const p = porNombre.value.find(n => normalizar(n.nombre) === t)
   const per = personasSug.value.find(x => x.usuario === aUsuario(consulta.value)) || personasSug.value[0]

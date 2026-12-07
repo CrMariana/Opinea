@@ -275,18 +275,18 @@ const bonito = t => {
         <Icono nombre="der" :tam="18" />
       </a>
     </div>
-
+    <!-- «Opinador activo» oculto por pedido de David (dic. 2026); se reactiva quitando el «false &&» -->
     <!-- Solo cuando se lo ganó (5 opiniones por semana en promedio); si no, no aparece nada -->
-    <div v-if="estado.usuario && !configurando && esActivo" class="nivel">
+    <div v-if="false && estado.usuario && !configurando && esActivo" class="nivel">
       <span class="nivel__ic"><Icono nombre="medalla" :tam="26" /></span>
       <div><strong>Opinador activo</strong><p>Tus opiniones ayudan a más personas.</p></div>
     </div>
 
     <div v-if="!configurando" class="tabs" role="tablist">
       <button type="button" role="tab" class="tab" :class="{ on: !verOcultos && !verCompartidos && !verGuardados }" :aria-selected="!verOcultos && !verCompartidos && !verGuardados" @click="verTab('mias')" aria-label="Mis opiniones" title="Mis opiniones"><Icono nombre="chat" :tam="22" /></button>
-      <button type="button" role="tab" class="tab" :class="{ on: verOcultos }" :aria-selected="verOcultos" @click="verTab('ocultos')" aria-label="Ocultos" title="Ocultos"><Icono nombre="ojoOff" :tam="22" /><span v-if="privadas.length" class="tab__n">{{ privadas.length }}</span></button>
-      <button type="button" role="tab" class="tab" :class="{ on: verCompartidos }" :aria-selected="verCompartidos" @click="verTab('compartidos')" aria-label="Compartidos" title="Compartidos"><Icono nombre="reenviar" :tam="22" /><span v-if="compartidas.length" class="tab__n">{{ compartidas.length }}</span></button>
-      <button type="button" role="tab" class="tab" :class="{ on: verGuardados }" :aria-selected="verGuardados" @click="verTab('guardados')" aria-label="Guardados" title="Guardados"><Icono nombre="marcador" :tam="22" /><span v-if="guardadas.length" class="tab__n">{{ guardadas.length }}</span></button>
+      <button type="button" role="tab" class="tab" :class="{ on: verOcultos }" :aria-selected="verOcultos" @click="verTab('ocultos')" aria-label="Ocultos" title="Ocultos"><Icono nombre="ojoOff" :tam="22" /></button>
+      <button type="button" role="tab" class="tab" :class="{ on: verCompartidos }" :aria-selected="verCompartidos" @click="verTab('compartidos')" aria-label="Compartidos" title="Compartidos"><Icono nombre="reenviar" :tam="22" /></button>
+      <button type="button" role="tab" class="tab" :class="{ on: verGuardados }" :aria-selected="verGuardados" @click="verTab('guardados')" aria-label="Guardados" title="Guardados"><Icono nombre="marcador" :tam="22" /></button>
     </div>
 
     <!-- Al configurar solo se ve el formulario: las opiniones se ocultan -->
@@ -325,19 +325,19 @@ const bonito = t => {
             <Icono v-else :nombre="iconoDe(n)" :tam="18" :grosor="1.8" />
           </span>
           <div class="pub__cuerpo">
+            <!-- Diseño v2: categoría como etiqueta arriba, nombre + nota, texto y un pie con fecha y acciones -->
+            <p class="pub__meta"><b>{{ tipoDe(n) }}</b><template v-if="dondeDe(o, n)"><span class="pub__punto"></span><span class="pub__lugar"><Icono :nombre="n.online || o.online ? 'globo' : 'ubicacion'" :tam="12" /> {{ dondeDe(o, n) }}</span></template></p>
             <div class="pub__cab">
               <RouterLink :to="`/negocio/${n.id}`" class="pub__nombre">{{ n.nombre }}</RouterLink>
               <!-- En los debates el voto es secreto: no se muestra por quién votó -->
               <span v-if="typeof o.estrellas === 'number' && o.estrellas > 0" class="pub__nota">{{ Number(o.estrellas).toFixed(1) }} <Icono nombre="estrella" :tam="15" :relleno="true" /></span>
               <!-- Opciones: ⋮ vertical arriba, junto a la nota (como el botón del perfil) -->
             </div>
-            <p class="pub__meta"><b>{{ tipoDe(n) }}</b><template v-if="dondeDe(o, n)"> · <span class="pub__lugar"><Icono :nombre="n.online || o.online ? 'globo' : 'ubicacion'" :tam="13" /> {{ dondeDe(o, n) }}</span></template></p>
-            <!-- La ubicación siempre ocupa su línea (vacía si no hay) para que todas las tarjetas midan igual -->
-            <p class="pub__fecha">{{ fecha(o.fecha) }}<template v-if="o.enPerfil === false && !verOcultos"> · <span class="pub__oculta">Oculta</span></template></p>
             <p class="pub__texto" :class="{ corto: !expandidos[o.id] }" :data-op="o.id"><TextoMenciones v-if="textoReal(o.texto)" :texto="conPunto(textoReal(o.texto))" :menciones="o.menciones" /></p>
             <!-- «Ver más» solo si el texto no entra en 2 líneas; si no, su lugar queda vacío -->
             <button v-if="desborda[o.id] || expandidos[o.id]" class="pub__mas" @click="expandidos[o.id] = !expandidos[o.id]">{{ expandidos[o.id] ? 'Ver menos' : 'Ver más' }} <Icono :nombre="expandidos[o.id] ? 'arriba' : 'abajo'" :tam="13" /></button>
             <div class="pub__acc">
+              <p class="pub__fecha">{{ fecha(o.fecha) }}<template v-if="o.enPerfil === false && !verOcultos"> · <span class="pub__oculta">Oculta</span></template></p>
               <span class="pub__dato" title="Avales"><Icono nombre="verificado" :tam="18" /> {{ o.likes || 0 }}</span>
               <span class="pub__dato" title="Comentarios"><Icono nombre="chat" :tam="18" /> {{ (o.comentarios || []).length }}</span>
               <!-- Enlace: copia directo el enlace a la opinión; «Compartir» (redes) va en el menú «…» -->
@@ -429,14 +429,14 @@ const bonito = t => {
 .menu-perfil__lista button:hover { background: var(--primario-50); }
 .menu-perfil__lista svg { color: var(--suave); }
 /* Cifras: opiniones y promedio */
-.cifras { display: flex; align-items: center; gap: 22px; margin-top: 12px; }
+.cifras { display: flex; align-items: center; gap: 32px; margin-top: 12px; }
 .cifra { display: grid; justify-items: center; gap: 2px; }
 .cifra__v { display: inline-flex; align-items: center; gap: 6px; font-size: 21px; font-weight: 700; color: var(--tinta); line-height: 1; }
 .cifra__v svg { color: var(--primario); }
 .cifra small { font-size: 13px; color: var(--suave); }
 .cifra__sep { width: 1px; align-self: stretch; background: var(--linea); }
 /* Celular: tres cifras (opiniones, promedio y avales) sin salirse de la pantalla */
-@media (max-width: 480px) { .cifras { gap: 12px; } .cifra__v { font-size: 19px; gap: 5px; } .cifra__v svg { width: 19px; height: 19px; } .cifra small { font-size: 12px; } }
+@media (max-width: 480px) { .cifras { gap: 22px; } .cifra__v { font-size: 19px; gap: 5px; } .cifra__v svg { width: 19px; height: 19px; } .cifra small { font-size: 12px; } }
 /* Nivel del usuario */
 .nivel { display: flex; align-items: center; gap: 14px; padding: 14px 18px; margin-bottom: 18px; border-radius: 18px; background: var(--primario-50); }
 .nivel__ic { color: var(--primario); display: grid; flex: none; }
@@ -444,9 +444,9 @@ const bonito = t => {
 .nivel p { font-size: 13.5px; color: var(--suave); }
 /* Pestañas subrayadas */
 .listas { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: -6px 0 16px; padding-bottom: 2px; }
-.pill { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; flex: none; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border: 1px solid var(--linea); border-radius: 99px; background: #fff; font: inherit; font-size: 14px; font-weight: 500; color: var(--texto); cursor: pointer; white-space: nowrap; }
+.pill { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; flex: none; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border: 0; border-radius: 99px; background: #fff; font: inherit; font-size: 14px; font-weight: 500; color: var(--texto); cursor: pointer; white-space: nowrap; }
 .pill span { font-size: 12.5px; color: var(--suave); }
-.pill.on { background: #ececf1; border-color: #ececf1; color: var(--tinta); font-weight: 600; }
+.pill.on { background: #ececf1; color: var(--tinta); font-weight: 600; }
 .pill.on span { color: var(--suave); }
 .tabs { display: grid; grid-template-columns: repeat(4, 1fr); overflow-x: auto; scrollbar-width: none; margin-bottom: 18px; } /* sin línea debajo: solo la pestaña elegida lleva su subrayado */
 .tab { position: relative; height: 46px; border: 0; background: none; font: inherit; font-size: 14.5px; padding: 0 6px; white-space: nowrap; font-weight: 500; color: var(--suave); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
@@ -573,4 +573,24 @@ const bonito = t => {
 .pub__menu button { display: flex; align-items: center; gap: 10px; text-align: left; border: 0; background: none; padding: 10px 12px; border-radius: 8px; font-size: 14.5px; color: var(--tinta); cursor: pointer; }
 .pub__menu svg { color: var(--suave); flex: none; }
 .pub__menu button:hover { background: var(--primario-50); }
+
+/* Tarjeta de opinión del perfil, versión 2 (más jerarquía, menos plana) */
+.pub { gap: 14px; padding: 12px; border: 0; border-radius: 20px; box-shadow: 0 1px 2px rgba(20, 10, 60, .04), 0 8px 24px -14px rgba(20, 10, 60, .18); }
+@media (hover: hover) { .pub:hover { box-shadow: 0 1px 2px rgba(20, 10, 60, .05), 0 12px 28px -14px rgba(97, 20, 240, .28); } }
+.pub__mini { width: 96px; height: auto; min-height: 128px; align-self: stretch; border-radius: 14px; }
+.pub__mini:not(.pub__mini--foto) { background: linear-gradient(145deg, #f6f2ff, #ece4ff); color: #9b7be6; }
+.pub__cuerpo { min-height: 128px; grid-template-rows: auto auto auto auto 1fr; gap: 6px; padding: 4px 2px 0 0; }
+.pub__meta { order: 0; margin: 0; display: flex; align-items: center; gap: 6px; font-size: 11.5px; letter-spacing: .04em; text-transform: uppercase; }
+.pub__meta b { font-weight: 700; color: var(--primario-700); overflow: hidden; text-overflow: ellipsis; }
+.pub__punto { flex: none; width: 3px; height: 3px; border-radius: 50%; background: #c4c4cf; }
+.pub__lugar { color: var(--suave); text-transform: none; letter-spacing: 0; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; }
+.pub__cab { align-items: center; }
+.pub__nombre { font-size: 17px; line-height: 1.25; }
+.pub__nota { padding: 3px 9px; font-size: 14px; }
+.pub__texto { margin: 0; font-size: 14.5px; color: #3d3d4d; }
+.pub__acc { gap: 14px; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--linea-suave); }
+.pub__acc .pub__fecha { margin: 0 auto 0 0; font-size: 12.5px; color: var(--tenue, #9a9aa8); }
+.pub__dato { font-size: 13.5px; gap: 5px; }
+.pub__menu-wrap { margin: 0 -6px 0 0; }
+@media (max-width: 420px) { .pub__mini { width: 80px; min-height: 112px; height: auto; } .pub { padding: 11px; gap: 12px; } .pub .pub__cuerpo { min-height: 112px; } .pub__acc { gap: 12px; } }
 </style>

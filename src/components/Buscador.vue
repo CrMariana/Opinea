@@ -22,7 +22,9 @@ function irAPagina(n) { cerrar(); q.value = ''; router.push(`/negocio/${n.id}`) 
 function irCategoria(o) { cerrar(); q.value = ''; router.push({ path: '/buscar', query: { cat: o.cat.id, sub: o.sub.id } }) }
 function crear() { const t = q.value.trim(); cerrar(); q.value = ''; abrirCalificar('', t, true) }
 function crearDebate() { const t = q.value.trim(); cerrar(); q.value = ''; abrirCalificar('', t, true, '', '', true) }
-function buscar() {
+function buscar(e) {
+  // En el teclado del celular la última palabra aún no llega a v-model: se toma del campo
+  const campo = e?.target?.querySelector?.('input'); if (campo && q.value !== campo.value) q.value = campo.value
   const t = q.value.trim()
   if (conArroba(t)) { const p = personasPorTexto(t)[0]; return p ? irAPersona(p) : null }
   const exacta = paginasPorNombre(t).find(n => normalizar(n.nombre) === normalizar(t))
