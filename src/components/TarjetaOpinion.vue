@@ -84,6 +84,8 @@ const misDelLugar = computed(() => (negocio.value?.resenas || []).filter(r => r.
 const misConNota = computed(() => misDelLugar.value.filter(r => typeof r.estrellas === 'number' && r.estrellas > 0))
 const miPromedio = computed(() => o.value.propia && misConNota.value.length > 1 ? misConNota.value.reduce((s, r) => s + r.estrellas, 0) / misConNota.value.length : 0)
 // Debate VS: en vez de estrellas, la opción que eligió («Por Chejo»)
+// Calificación que encabeza la tarjeta: mi promedio (si opiné varias veces) o la nota de esta opinión
+const notaOp = computed(() => { if (eleccion(o.value)) return ''; const v = miPromedio.value || (typeof o.value.estrellas === 'number' && o.value.estrellas > 0 ? o.value.estrellas : 0); return v ? (Number.isInteger(v) ? String(v) : v.toFixed(1)) : '' })
 const eleccion = r => (r.opcion === 0 || r.opcion === 1) && negocio.value?.opciones ? negocio.value.opciones[r.opcion] : ''
 // El voto en un debate es secreto: no se muestra por quién votó cada persona
 const notaTxt = r => eleccion(r) ? 'Debate' : typeof r.estrellas === 'number' && r.estrellas > 0 ? `${r.estrellas} ★` : 'Comentario'
@@ -149,18 +151,8 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
 
 <template>
   <article class="op" :id="`op-${o.id}`">
-    <div class="op__cab">
-      <!-- Avatar: en mis opiniones, mi foto de perfil; tocarlo también abre el perfil -->
-      <button type="button" class="op__av" :aria-label="`Ver perfil de ${o.autor}`" @click="irAPerfil"><img v-if="o.propia && estado.usuario?.foto" :src="estado.usuario.foto" alt="" /><template v-else>{{ iniciales(o.autor) }}</template></button>
-      <div class="op__quien">
-        <strong><button class="op__autor" :title="o.autor" :aria-label="`Ver perfil de ${o.autor}`" @click="irAPerfil">{{ o.autor }}</button><span v-if="o.propia" class="op__tu">Tú</span></strong>
-        <small>{{ fecha(o.fecha) }}</small>
-      </div>
-      <!-- En los debates el voto es secreto: no se muestra por quién votó -->
-      <Nota v-if="!eleccion(o) && miPromedio" :valor="miPromedio" tam="md" :decimales="1" :title="`Promedio de tus ${misDelLugar.length} opiniones`" />
-      <Nota v-else-if="!eleccion(o) && typeof o.estrellas === 'number' && o.estrellas > 0" :valor="o.estrellas" tam="md" />
-    </div>
-
+    <!-- Diseño de David (dic. 2026): primero la calificación y la opinión; el autor va abajo, en el pie -->
+    <div v-if="notaOp" class="op__nota" :title="miPromedio ? `Promedio de tus ${misDelLugar.length} opiniones` : null"><b>{{ notaOp }}</b><Icono nombre="estrella" :tam="20" :relleno="true" :class="{ alta: Number(notaOp) >= 4 }" /></div>
     <RouterLink v-if="sobre" :to="`/negocio/${sobre.id}`" class="op__sobre">sobre <b>{{ sobre.nombre }}</b></RouterLink>
     <!-- Texto: siempre 2 líneas como máximo para que todas las tarjetas midan lo mismo; si no cabe, «Ver más» -->
     <p v-if="textoFinal" ref="txtEl" class="op__txt" :class="{ clamp: !expandido }"><TextoMenciones :texto="textoFinal" :menciones="o.menciones" /></p>
@@ -170,29 +162,32 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
     <!-- Fotos: sin miniaturas; solo el enlace «Ver imagen (03)», que abre el visor (pedido de David) -->
     <button v-if="listaFotos.length" type="button" class="op__verimg" @click="fotoInicio = 0; verFoto = true"><Icono nombre="imagen" :tam="16" /> Ver imagen ({{ String(listaFotos.length).padStart(2, '0') }})</button>
 
-    <div class="op__acc">
-      <!-- Solo puntuación (sin texto ni fotos): no hay nada que avalar, comentar, compartir ni guardar; queda solo el «⋯» -->
+    <div class="op__pie">
+        <!-- Avatar: en mis opiniones, mi foto de perfil; tocarlo también abre el perfil -->
+      <button type="button" class="op__av" :aria-label="`Ver perfil de ${o.autor}`" @click="irAPerfil"><img v-if="o.propia && estado.usuario?.foto" :src="estado.usuario.foto" alt="" /><template v-else>{{ iniciales(o.autor) }}</template></button>
+      <div class="op__quien">
+        <strong><button class="op__autor" :title="o.autor" :aria-label="`Ver perfil de ${o.autor}`" @click="irAPerfil">{{ o.autor }}</button><span v-if="o.propia" class="op__tu">Tú</span></strong>
+        <small>{{ fecha(o.fecha) }}</small>
+      </div>
+      <div class="op__acc">
+      <!-- Solo puntuación (sin texto ni fotos): no hay nada que avalar ni comentar; queda solo el «⋯» -->
       <template v-if="conContenido">
       <button :class="{ on: util, apagado: reaccionesCerradas }" :aria-pressed="util" :aria-label="enComunidad ? 'Avalar esta respuesta' : 'Avalar esta opinión'" title="Avalar" @click="reaccionesCerradas ? intentarReaccion() : alternarMeGusta(o)">
         <Icono nombre="verificado" :tam="19" /> {{ o.likes }}
       </button>
-      <span class="op__sep"></span>
       <button :class="{ apagado: comentariosCerrados }" aria-label="Ver comentarios" @click="intentarComentar">
         <Icono nombre="chat" :tam="19" /> {{ comentarios.length }}
       </button>
-      <!-- Compartir: en el celular abre las apps del teléfono; en la computadora copia el enlace. Guardar va al costado -->
-      <!-- En los debates: enlace (copia directo) y guardar, sin el menú «⋯» -->
-      <button v-if="negocio && enDebate" class="op__img" aria-label="Compartir enlace" title="Compartir enlace" @click="copiarEnlace"><Icono nombre="reenviar" :tam="19" /></button>
-      <button v-else-if="negocio" class="op__img" :class="{ 'op__img--on': compartida }" :aria-pressed="compartida" :aria-label="compartida ? 'Quitar de mi perfil' : 'Compartir en mi perfil'" :title="compartida ? 'Quitar de mi perfil' : 'Compartir en mi perfil'" @click="compartirDirecto"><Icono nombre="reenviar" :tam="19" /></button>
-      <!-- Guardar (marcador, privado): opiniones de otras personas; se ven en Perfil › Guardados -->
-      <button class="op__guardar" :class="{ on: guardada }" :aria-pressed="guardada" :aria-label="guardada ? 'Quitar de Guardados' : 'Guardar'" :title="guardada ? 'Quitar de Guardados' : 'Guardar'" @click="guardar"><Icono nombre="marcador" :tam="19" :relleno="guardada" /></button>
       </template>
-      <div v-if="o.propia || (negocio && !enDebate)" class="op__menu">
+      <div v-if="o.propia || negocio" class="op__menu">
         <button class="op__puntos" aria-label="Opciones de la opinión" :aria-expanded="menuAbierto" @click="menuAbierto = !menuAbierto"><Icono nombre="puntos" :tam="19" /></button>
         <template v-if="menuAbierto">
           <div class="op__fondo" @click="menuAbierto = false"></div>
           <div class="op__menu-lista" role="menu">
             <!-- Opiniones de otras personas: solo copiar el enlace y reportar (para compartir está la flecha; las listas son de mis opiniones) -->
+            <!-- Compartir y guardar ahora van aquí (antes eran íconos sueltos en la tarjeta) -->
+            <button v-if="negocio && conContenido && !enDebate" role="menuitem" @click="menuAbierto = false; compartirDirecto()"><Icono nombre="reenviar" :tam="16" /> {{ compartida ? 'Quitar de mi perfil' : 'Compartir en mi perfil' }}</button>
+            <button v-if="conContenido" role="menuitem" @click="menuAbierto = false; guardar()"><Icono nombre="marcador" :tam="16" :relleno="guardada" /> {{ guardada ? 'Quitar de guardados' : 'Guardar' }}</button>
             <button v-if="negocio" role="menuitem" @click="menuAbierto = false; copiarEnlace()"><Icono nombre="enlace" :tam="16" /> Copiar enlace</button>
             <button v-if="negocio && !enDebate && o.propia" role="menuitem" @click="menuAbierto = false; verListas = true"><Icono nombre="mas" :tam="16" /> Agregar a lista</button>
             <button v-if="!o.propia" role="menuitem" @click="menuAbierto = false; avisar('Gracias, revisaremos este comentario')"><Icono nombre="escudo" :tam="16" /> Reportar comentario</button>
@@ -205,6 +200,7 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
             </button>
           </div>
         </template>
+      </div>
       </div>
     </div>
 
@@ -357,7 +353,7 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
 .op__autor { min-width: 0; border: 0; background: none; padding: 0; font: inherit; font-weight: 500; color: var(--tinta); cursor: pointer; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .op__autor:hover { text-decoration: underline; color: var(--primario-700); }
 .op__menu { position: relative; margin-left: auto; }
-.op__puntos { border: 0; background: none; padding: 6px; border-radius: 8px; color: var(--tenue); cursor: pointer; display: grid; place-items: center; }
+.op__puntos { border: 0; background: none; padding: 6px; border-radius: 8px; color: var(--texto); cursor: pointer; display: grid; place-items: center; }
 .op__puntos:hover { color: var(--tinta); }
 .op__fondo { position: fixed; inset: 0; z-index: 90; }
 .op__menu-lista { position: absolute; right: 0; top: calc(100% + 6px); z-index: 100; min-width: 230px; background: #fff; border-radius: 14px; box-shadow: var(--sombra-lg); padding: 6px; display: grid; }
@@ -365,7 +361,7 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
 .op__menu-lista button:hover { background: var(--primario-50); }
 .op__menu-lista svg { color: var(--suave); flex: none; }
 /* Compartir siempre en el mismo lugar, junto a las demás acciones */
-.op__img { color: var(--suave) !important; margin-left: 0 !important; }
+.op__img { color: var(--texto) !important; margin-left: 0 !important; }
 .op__img--on { color: var(--primario) !important; }
 /* Sin recuadro morado al tocar los íconos de la opinión (solo cambia el color) */
 .op__img:focus, .op__img:focus-visible, .op__guardar:focus, .op__guardar:focus-visible, .op__puntos:focus, .op__puntos:focus-visible { box-shadow: none !important; outline: 0; background: none; }
@@ -373,7 +369,7 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
 .op__hist { flex: none; display: inline-flex; align-items: center; gap: 4px; margin-left: auto; padding: 4px 8px; border: 1px solid var(--linea); border-radius: 99px; background: #fff; font: inherit; font-size: 13px; font-weight: 600; color: var(--suave); cursor: pointer; }
 .op__hist:hover { color: var(--primario-700); border-color: var(--primario-200); }
 .op__hist + .op__voto, .op__hist + * { margin-left: 0; }
-.op__guardar { margin-left: 0 !important; color: var(--suave) !important; }
+.op__guardar { margin-left: 0 !important; color: var(--texto) !important; }
 .op__guardar.on { color: var(--primario) !important; }
 /* «Ver más / Ver menos»: sutil, en gris y un poco más pequeño, para no cargar la tarjeta */
 .op__verimg { justify-self: start; display: inline-flex; align-items: center; gap: 6px; width: fit-content; border: 0; background: none; padding: 2px 0; font: inherit; font-size: 14.5px; font-weight: 600; color: var(--primario-700); cursor: pointer; }
@@ -407,4 +403,19 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
 .op p, .larga__txt, .com__op p, .com__item p { overflow-wrap: anywhere; }
 .com__campo { position: relative; flex: 1; min-width: 0; }
 .com__campo .input { width: 100%; }
+
+/* Tarjeta de opinión v2 (modelo de David): nota grande arriba, opinión, y pie con autor + avales, comentarios y «⋯» */
+.op { gap: 10px; padding: 18px 18px 12px; border-radius: 20px; box-shadow: 0 1px 2px rgba(20, 10, 60, .04), 0 8px 22px -16px rgba(20, 10, 60, .2); }
+.op__nota { display: inline-flex; align-items: center; gap: 6px; line-height: 1; }
+.op__nota b { font-size: 24px; font-weight: 800; color: var(--tinta); }
+.op__nota svg { color: #cfcfd8; }
+.op__nota svg.alta { color: var(--primario); }
+.op__txt { font-size: 16px; line-height: 1.5; min-height: 0; }
+.op__pie { display: flex; align-items: center; gap: 12px; margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--linea-suave); }
+.op__pie .op__av { width: 40px; height: 40px; font-size: 14px; }
+.op__pie .op__quien strong { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 14.5px; }
+.op__pie .op__quien small { font-size: 12.5px; }
+.op__pie .op__acc { flex: none; margin: 0; gap: 2px; }
+.op__pie .op__acc button { margin-left: 0; padding: 6px 7px; gap: 6px; font-weight: 600; }
+.op__pie .op__menu { margin-left: 2px; }
 </style>

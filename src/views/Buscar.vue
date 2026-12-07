@@ -90,6 +90,8 @@ function limpiar() { f.ciudad = ''; f.nota = 0; f.precio = 0; f.atributos = []; 
 const deLugares = computed(() => !categoria.value || categoria.value.tipo === 'lugar')
 const nFiltros = computed(() => (f.ciudad ? 1 : 0) + (f.nota ? 1 : 0) + (f.precio ? 1 : 0) + f.atributos.length)
 
+// Sin búsqueda ni categoría («Explora todo»): la sección no se muestra (pedido de David, dic. 2026)
+const explorando = computed(() => !q.value && !categoria.value)
 const titulo = computed(() => {
   if (categoria.value) {
     const sub = categoria.value.subcategorias.find(s => s.id === subActiva.value)
@@ -118,7 +120,7 @@ const ciudadesVisibles = computed(() => CIUDADES.filter(c => base.value.lista.so
         <p>Mostrando <b>todo sobre {{ categoria.nombre }}</b>: {{ categoria.subcategorias.map(s => s.nombre.toLowerCase()).join(', ') }}.</p>
       </div>
     </div>
-    <div v-else-if="!categoria" class="intencion intencion--simple aparecer"><h1>{{ titulo }}</h1></div>
+    <div v-else-if="!categoria && !explorando" class="intencion intencion--simple aparecer"><h1>{{ titulo }}</h1></div>
 
     <!-- Pestañas de subcategoría -->
     <div v-if="false && categoria" class="chips subs">
@@ -182,7 +184,7 @@ const ciudadesVisibles = computed(() => CIUDADES.filter(c => base.value.lista.so
       </aside>
 
       <!-- Resultados -->
-      <section ref="resultadosEl" class="res">
+      <section v-show="!explorando" ref="resultadosEl" class="res">
         <div v-if="false" class="res__barra">
           <p class="res__n"><b>{{ ordenados.length }}</b> <span class="res__n-txt">{{ ordenados.length === 1 ? 'resultado' : 'resultados' }}</span></p>
           <button class="btn btn-claro btn-sm" @click="verFiltros = true"><Icono nombre="filtro" :tam="16" /> Filtros<span v-if="nFiltros" class="badge">{{ nFiltros }}</span></button>

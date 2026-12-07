@@ -419,7 +419,7 @@ const bonito = t => {
 .av { min-width: 0; }
 @media (max-width: 420px) { .cab { gap: 16px; } .av { width: 84px; height: 84px; font-size: 30px; } .cab h1 { font-size: 22px; } .cab--form { padding: 18px; } }
 .cab p { color: var(--suave); }
-.bio { color: var(--texto) !important; margin: 2px 0 4px; }
+.bio { color: var(--texto) !important; margin: 10px 0 4px; }
 .config { position: absolute; top: 0; right: -8px; width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: var(--suave); display: grid; place-items: center; cursor: pointer; }
 .config:hover { color: var(--tinta); }
 .menu-perfil { position: absolute; top: 0; right: 0; z-index: 15; }
@@ -478,7 +478,7 @@ const bonito = t => {
 .arroba-campo > span { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--suave); font-weight: 600; pointer-events: none; }
 .arroba-campo .input { padding-left: 32px; }
 .arroba-campo.mal .input { border-color: #e57373; }
-.arroba { color: var(--suave); font-size: 14.5px; margin-top: 2px; overflow-wrap: anywhere; }
+.arroba { color: var(--suave); font-size: 14.5px; margin-top: -2px; line-height: 1.2; overflow-wrap: anywhere; }
 .fila { display: flex; gap: 8px; margin-top: 4px; justify-content: flex-end; }
 .fila .input { flex: 1; }
 .lista { display: grid; gap: 10px; }

@@ -153,20 +153,21 @@ async function compartir() {
 
     <!-- Consulta pública (diseño de David): pregunta, contexto, encuesta opcional, datos y «Responder» -->
     <section v-if="esComunidad" class="com-cab">
-      <span class="com-cab__pill"><Icono nombre="megafono" :tam="18" /> Consulta pública</span>
+      <!-- Arriba: pastilla y, a la derecha, la fecha de creación (pedido de David) -->
+      <div class="com-cab__top"><span class="com-cab__pill"><Icono nombre="megafono" :tam="18" /> Consulta pública</span><span class="com-cab__fecha"><Icono nombre="calendario" :tam="15" /> Creada el {{ creada }}</span></div>
       <h1>{{ n.nombre }}</h1>
       <p v-if="n.descripcion" class="com-cab__desc">{{ n.descripcion }}</p>
       <!-- Encuesta (opcional, de 2 a 4 opciones). Después de votar: porcentajes y la ganadora primero -->
       <div v-if="vs" class="enc" :class="{ votado: verResultados, dos: n.opciones.length === 2 }" role="radiogroup" :aria-label="`Vota: ${n.opciones.join(', ')}`">
         <button v-for="(op, i) in n.opciones" :key="i" role="radio" :aria-checked="vs.mio === i" class="enc__op" :class="{ on: vs.mio === i }" :style="verResultados ? { order: puesto[i] } : null" @click="elegirOpcion(i)">
-          <span class="enc__cab"><span class="enc__radio" aria-hidden="true"></span><strong>{{ op }}</strong><span v-if="verResultados" class="enc__pct" :title="`${fmt(vs.votos[i])} ${vs.votos[i] === 1 ? 'voto' : 'votos'}`">{{ vs.pct[i] }}%</span></span>
+          <span class="enc__cab"><strong>{{ op }}</strong><span v-if="verResultados" class="enc__pct" :title="`${fmt(vs.votos[i])} ${vs.votos[i] === 1 ? 'voto' : 'votos'}`">{{ vs.pct[i] }}%</span></span>
           <span v-if="verResultados" class="enc__barra" aria-hidden="true"><span :style="{ width: vs.pct[i] + '%' }"></span></span>
         </button>
       </div>
-      <!-- Datos en gris: respuestas | quiénes participan; votos | fecha de creación -->
+      <!-- Datos en gris: respuestas | votos; quiénes participan -->
       <div class="com-cab__meta">
-        <p><span><Icono nombre="chat" :tam="19" /> Respuestas · {{ r.total.toLocaleString('en-US') }}</span><i aria-hidden="true"></i><span><Icono :nombre="n.online ? 'globo' : 'ubicacion'" :tam="19" /> {{ participan }}</span></p>
-        <p><span v-if="vs"><Icono nombre="grafico" :tam="19" /> Votos: {{ fmt(vs.total) }}</span><i v-if="vs" aria-hidden="true"></i><span class="com-cab__fecha"><Icono nombre="calendario" :tam="16" /> Creada el {{ creada }}</span></p>
+        <p><span><Icono nombre="chat" :tam="19" /> Respuestas · {{ r.total.toLocaleString('en-US') }}</span><i v-if="vs" aria-hidden="true"></i><span v-if="vs"><Icono nombre="grafico" :tam="19" /> Votos: {{ fmt(vs.total) }}</span></p>
+        <p><span><Icono :nombre="n.online ? 'globo' : 'ubicacion'" :tam="19" /> {{ participan }}</span></p>
       </div>
       <button class="btn btn-primario btn-lg btn-bloque com-cab__btn" @click="abrirCalificar(n.id)"><Icono nombre="chat" :tam="20" /> Responder la consulta</button>
     </section>
@@ -326,4 +327,18 @@ async function compartir() {
   .det__op, .det__meta { font-size: 15px; }
   .vs__lugar, .vs__cifras { font-size: 15px; }
 }
+
+/* Ajustes de David (dic. 2026): fecha arriba a la derecha, contexto pegado al título,
+   encuesta sin líneas, sin círculos y sin fondo en la opción elegida; porcentajes más marcados */
+.com-cab__top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.com-cab__top .com-cab__pill { margin-bottom: 0; }
+.com-cab__top .com-cab__fecha { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: #85858d; }
+.com-cab h1 { margin-bottom: 4px; }
+.com-cab__desc { margin-bottom: 14px; }
+.enc { border-top: 0; border-bottom: 0; padding: 4px 0; }
+.enc__op, .enc__op.on { background: none; padding: 10px 0; }
+.enc:not(.votado) .enc__op { padding: 12px 14px; background: #f6f6f9; }
+.enc:not(.votado) .enc__op:hover { background: #efeff4; }
+.enc.dos:not(.votado)::after { display: none; }
+.enc__pct { font-weight: 800; }
 </style>

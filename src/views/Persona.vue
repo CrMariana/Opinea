@@ -178,11 +178,11 @@ function volver() { window.history.length > 1 ? router.back() : router.push('/')
 .quien { flex: 1; min-width: 0; }
 .av { overflow: hidden; }
 .av img { width: 100%; height: 100%; object-fit: cover; }
-.arroba { color: var(--suave); font-size: 14.5px; margin-top: 2px; overflow-wrap: anywhere; }
+.arroba { color: var(--suave); font-size: 14.5px; margin-top: -2px; line-height: 1.2; overflow-wrap: anywhere; }
 .no-existe { display: grid; justify-items: center; gap: 10px; text-align: center; padding: 50px 16px; color: var(--suave); }
 .no-existe h1 { font-size: 21px; font-weight: 800; color: var(--tinta); }
 .no-existe .btn { margin-top: 6px; }
-.bio { color: var(--suave); margin-top: 4px; overflow-wrap: anywhere; }
+.bio { color: var(--suave); margin-top: 10px; overflow-wrap: anywhere; }
 .quien h1 { font-size: 22px; font-weight: 800; line-height: 1.2; overflow-wrap: break-word; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .cifras { display: flex; align-items: center; gap: 22px; margin-top: 12px; }
 .cifra { display: grid; justify-items: center; gap: 2px; }
