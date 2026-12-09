@@ -13,11 +13,12 @@ import CompartirOpinion from '../components/CompartirOpinion.vue'
 import Carrusel from '../components/Carrusel.vue'
 import VisorFotos from '../components/VisorFotos.vue'
 import TarjetaOpinion from '../components/TarjetaOpinion.vue'
+import TarjetaPerfil from '../components/TarjetaPerfil.vue'
 import AgregarLista from '../components/AgregarLista.vue'
 import EditarLista from '../components/EditarLista.vue'
 import CompartirPerfil from '../components/CompartirPerfil.vue'
 import { categoriaPorId, tipoDe, iconoDe } from '../data/categorias.js'
-import { estado, sinRepetir, USUARIO_RE, USUARIO_MAX, aUsuario, usuarioLibre, sugerirUsuario, buscarOpinion, misResenas, negocioPorId, alternarEnPerfil, alternarComentarios, alternarGuardado, avisar, esVS, antiguedad, eliminarResena, abrirEditarResena } from '../store.js'
+import { estado, sinRepetir, USUARIO_RE, USUARIO_MAX, aUsuario, usuarioLibre, sugerirUsuario, buscarOpinion, misResenas, negocioPorId, alternarEnPerfil, alternarComentarios, alternarGuardado, avisar, esVS, antiguedad, MAX_BIO, eliminarResena, abrirEditarResena } from '../store.js'
 import { conPunto, textoReal } from '../lib/texto.js'
 
 // Menú (⋯) y «Ver más» de cada publicación
@@ -43,7 +44,6 @@ const router = useRouter()
 function irA(e, n, o) { if (e.target.closest('.pub__menu-wrap, .pub__mas, a, button')) return; router.push(`/negocio/${n.id}#op-${o.id}`) }
 
 // Descripción corta y sin enlaces (no es promocional)
-const MAX_BIO = 120
 const SIN_ENLACES = /(https?:\/\/|www\.|\S+\.(com|pe|org|net|io|app|co|me|info|biz)\b)/gi
 const limpiarBio = t => t.replace(SIN_ENLACES, '').slice(0, MAX_BIO)
 
@@ -125,6 +125,8 @@ const aTarjeta = arr => arr.map(x => ({ resena: x.r, negocio: x.n }))
 const lista = computed(() => verGuardados.value ? aTarjeta(guardadas.value) : verCompartidos.value ? aTarjeta(compartidas.value)
   : listaVista.value ? aTarjeta(deLista.value) : verOcultos.value ? privadas.value : publicas.value)
 watch(lista, () => nextTick(medirTextos))
+// Clave de la vista actual: al cambiar de pestaña o de lista las tarjetas entran con animación
+const vista = computed(() => verGuardados.value ? 'g' : verCompartidos.value ? 'c' : verOcultos.value ? 'o' : 'l' + (listaActiva.value || ''))
 const seguidos = computed(() => estado.siguiendo.map(negocioPorId).filter(Boolean))
 // Resumen del perfil: cuántas opiniones y el promedio de estrellas que da
 // Solo las opiniones con estrellas (las de debates VS eligen una opción)
@@ -218,10 +220,10 @@ const bonito = t => {
 <template>
   <div class="contenedor perfil">
     <section class="cab" :class="{ 'cab--form': configurando }">
-      <span v-if="!configurando" class="av"><img v-if="estado.usuario?.foto" :src="estado.usuario.foto" alt="Foto de perfil" /><template v-else>{{ inicial }}</template></span>
+      <span v-if="!configurando" class="av" :class="{ 'av--letra': !estado.usuario?.foto }"><img v-if="estado.usuario?.foto" :src="estado.usuario.foto" alt="Foto de perfil" /><template v-else>{{ inicial }}</template></span>
       <div v-if="estado.usuario && !configurando" class="quien">
         <h1 :title="[bonito(estado.usuario.nombre), bonito(estado.usuario.apellido)].filter(Boolean).join(' ')">{{ [bonito(estado.usuario.nombre), bonito(estado.usuario.apellido)].filter(Boolean).join(' ') }}</h1>
-        <p v-if="estado.usuario.usuario" class="arroba">@{{ estado.usuario.usuario }}<template v-if="estado.usuario.desde"><span class="arroba__punto" aria-hidden="true"></span><span class="arroba__desde">{{ antiguedad(estado.usuario.desde) }}</span></template></p>
+        <p v-if="estado.usuario.usuario" class="arroba">@{{ estado.usuario.usuario }}<template v-if="estado.usuario.desde"><span class="arroba__punto" aria-hidden="true">·</span><span class="arroba__desde">{{ antiguedad(estado.usuario.desde) }}</span></template></p>
         <p v-if="estado.usuario.bio" class="bio">{{ estado.usuario.bio }}</p>
         <div class="cifras">
           <div class="cifra"><span class="cifra__v"><Icono nombre="chat" :tam="22" /> {{ visiblesMias }}</span><small>Opiniones</small></div>
@@ -293,10 +295,10 @@ const bonito = t => {
     </div>
 
     <div v-if="!configurando" class="tabs" role="tablist">
-      <button type="button" role="tab" class="tab" :class="{ on: !verOcultos && !verCompartidos && !verGuardados }" :aria-selected="!verOcultos && !verCompartidos && !verGuardados" @click="verTab('mias')" aria-label="Mis opiniones" title="Mis opiniones"><Icono nombre="chat" :tam="22" /></button>
-      <button type="button" role="tab" class="tab" :class="{ on: verOcultos }" :aria-selected="verOcultos" @click="verTab('ocultos')" aria-label="Ocultos" title="Ocultos"><Icono nombre="ojoOff" :tam="22" /></button>
-      <button type="button" role="tab" class="tab" :class="{ on: verCompartidos }" :aria-selected="verCompartidos" @click="verTab('compartidos')" aria-label="Compartidos" title="Compartidos"><Icono nombre="reenviar" :tam="22" /></button>
-      <button type="button" role="tab" class="tab" :class="{ on: verGuardados }" :aria-selected="verGuardados" @click="verTab('guardados')" aria-label="Guardados" title="Guardados"><Icono nombre="marcador" :tam="22" /></button>
+      <button type="button" role="tab" class="tab" :class="{ on: !verOcultos && !verCompartidos && !verGuardados }" :aria-selected="!verOcultos && !verCompartidos && !verGuardados" @click="verTab('mias')" aria-label="Mis opiniones" title="Mis opiniones"><Icono nombre="estrella" :tam="26" :grosor="2" /></button>
+      <button type="button" role="tab" class="tab" :class="{ on: verOcultos }" :aria-selected="verOcultos" @click="verTab('ocultos')" aria-label="Ocultos" title="Ocultos"><Icono nombre="ojoOff" :tam="26" :grosor="2" /></button>
+      <button type="button" role="tab" class="tab" :class="{ on: verCompartidos }" :aria-selected="verCompartidos" @click="verTab('compartidos')" aria-label="Compartidos" title="Compartidos"><Icono nombre="diagonal" :tam="26" :grosor="2" /></button>
+      <button type="button" role="tab" class="tab" :class="{ on: verGuardados }" :aria-selected="verGuardados" @click="verTab('guardados')" aria-label="Guardados" title="Guardados"><Icono nombre="marcador" :tam="26" :grosor="2" /></button>
     </div>
 
     <!-- Al configurar solo se ve el formulario: las opiniones se ocultan -->
@@ -307,73 +309,29 @@ const bonito = t => {
       <button v-for="l in estado.misListas" :key="l.id" type="button" class="pill" :class="{ on: listaActiva === l.id }" :aria-pressed="listaActiva === l.id" @click="tocarLista(l)" @pointerdown="presionar(l)" @pointerup="soltar" @pointerleave="soltar" @pointercancel="soltar" @contextmenu.prevent>{{ l.nombre }} <span>{{ l.ops.length }}</span></button>
     </div>
     <!-- Una lista elegida -->
-    <div v-if="listaVista && !deLista.length" class="vacio"><p class="vacio__txt">Esta lista aún no tiene opiniones.</p></div>
+    <p v-if="listaVista && !deLista.length" class="vacio-suave" role="status">Esta lista aún no tiene opiniones</p>
     <!-- Guardados (privado) -->
-    <div v-else-if="verGuardados && !guardadas.length">
-      <p class="guard__nota"><Icono nombre="candado" :tam="14" /> Solo tú puedes ver tus guardados.</p>
-      <div class="vacio">
-        <Icono nombre="marcador" :tam="32" />
-        <p class="vacio__txt">Guarda opiniones con el marcador.</p>
-      </div>
-    </div>
+    <p v-else-if="verGuardados && !guardadas.length" class="vacio-suave" role="status">No tienes guardados</p>
     <!-- Compartidos (público) -->
-    <div v-else-if="verCompartidos && !compartidas.length">
-      <p class="guard__nota"><Icono nombre="globo" :tam="14" /> Cualquiera que entre a tu perfil puede ver lo que compartiste.</p>
-      <div class="vacio">
-        <p class="vacio__txt">Aún no compartes opiniones.</p>
-      </div>
-    </div>
+    <p v-else-if="verCompartidos && !compartidas.length" class="vacio-suave" role="status">No tienes compartidos</p>
     <div v-else-if="pestana === 'opiniones'">
       <p v-if="verGuardados" class="guard__nota"><Icono nombre="candado" :tam="14" /> Solo tú puedes ver tus guardados.</p>
       <p v-else-if="verCompartidos" class="guard__nota"><Icono nombre="globo" :tam="14" /> Cualquiera que entre a tu perfil puede ver lo que compartiste.</p>
-      <div v-if="lista.length" class="pubs">
-        <!-- Publicaciones compactas: todas miden lo mismo. El cuadro de la imagen ocupa todo el alto de la tarjeta;
-             nombre en 1 línea, texto en 2 y, si no cabe, «Ver más» -->
-        <article v-for="{ resena: o, negocio: n } in lista" :key="o.id" class="pub" :class="{ oculta: o.enPerfil === false, abierta: expandidos[o.id] }" @click="irA($event, n, o)">
-          <span class="pub__mini" :class="{ 'pub__mini--foto': fotoDe(o) }" :role="fotoDe(o) ? 'button' : null" :tabindex="fotoDe(o) ? 0 : null" :aria-label="fotoDe(o) ? 'Ver fotos' : null" @click="abrirFotos($event, o)" @keydown.enter="abrirFotos($event, o)">
-            <Carrusel v-if="fotoDe(o)" :fotos="o.fotos?.length ? o.fotos : [fotoDe(o)]" :intervalo="15000" />
-            <Icono v-else :nombre="iconoDe(n)" :tam="18" :grosor="1.8" />
-          </span>
-          <div class="pub__cuerpo">
-            <!-- Diseño v2: categoría como etiqueta arriba, nombre + nota, texto y un pie con fecha y acciones -->
-            <p class="pub__meta"><b>{{ tipoDe(n) }}</b><template v-if="dondeDe(o, n)"><span class="pub__punto"></span><span class="pub__lugar"><Icono :nombre="n.online || o.online ? 'globo' : 'ubicacion'" :tam="12" /> {{ dondeDe(o, n) }}</span></template></p>
-            <div class="pub__cab">
-              <RouterLink :to="`/negocio/${n.id}`" class="pub__nombre">{{ n.nombre }}</RouterLink>
-              <!-- En los debates el voto es secreto: no se muestra por quién votó -->
-              <span v-if="typeof o.estrellas === 'number' && o.estrellas > 0" class="pub__nota">{{ Number(o.estrellas).toFixed(1) }} <Icono nombre="estrella" :tam="15" :relleno="true" /></span>
-              <!-- Opciones: ⋮ vertical arriba, junto a la nota (como el botón del perfil) -->
-            </div>
-            <p class="pub__texto" :class="{ corto: !expandidos[o.id] }" :data-op="o.id"><TextoMenciones v-if="textoReal(o.texto)" :texto="conPunto(textoReal(o.texto))" :menciones="o.menciones" /></p>
-            <!-- «Ver más» solo si el texto no entra en 2 líneas; si no, su lugar queda vacío -->
-            <button v-if="desborda[o.id] || expandidos[o.id]" class="pub__mas" @click="expandidos[o.id] = !expandidos[o.id]">{{ expandidos[o.id] ? 'Ver menos' : 'Ver más' }} <Icono :nombre="expandidos[o.id] ? 'arriba' : 'abajo'" :tam="13" /></button>
-            <div class="pub__acc">
-              <p class="pub__fecha">{{ fecha(o.fecha) }}<template v-if="o.enPerfil === false && !verOcultos"> · <span class="pub__oculta">Oculta</span></template></p>
-              <span class="pub__dato" title="Avales"><Icono nombre="verificado" :tam="18" /> {{ o.likes || 0 }}</span>
-              <span class="pub__dato" title="Comentarios"><Icono nombre="chat" :tam="18" /> {{ (o.comentarios || []).length }}</span>
-              <!-- Enlace: copia directo el enlace a la opinión; «Compartir» (redes) va en el menú «…» -->
-              <button class="pub__btn" aria-label="Compartir" title="Compartir" @click="compartirOpinion(n, o)"><Icono nombre="reenviar" :tam="19" /></button>
-              <!-- Menú «⋯» abajo a la derecha (en los debates no va) -->
-              <div v-if="!esVS(n) || verGuardados" class="pub__menu-wrap">
-                <button class="pub__puntos" aria-label="Opciones de mi publicación" :aria-expanded="menuId === o.id" @click="menuId = menuId === o.id ? null : o.id"><Icono nombre="puntosV" :tam="19" :grosor="3" /></button>
-                <div v-if="menuId === o.id" class="pub__menu">
-                  <button @click="menuId = null; copiarOpinion(n, o)"><Icono nombre="enlace" :tam="16" /> Compartir enlace</button>
-                  <button v-if="!esVS(n)" @click="menuId = null; agregarA = o.id"><Icono nombre="mas" :tam="16" /> Agregar a lista</button>
-                  <button v-if="verGuardados" @click="menuId = null; alternarGuardado(o); avisar('Quitada de guardados')"><Icono nombre="marcador" :tam="16" /> Quitar de guardados</button>
-                  <button v-if="o.propia" @click="accion(alternarEnPerfil, o)"><Icono :nombre="o.enPerfil === false ? 'ojo' : 'ojoOff'" :tam="16" /> {{ o.enPerfil === false ? 'Mostrar en mi perfil' : 'Ocultar de mi perfil' }}</button>
-                  <button v-if="o.propia" @click="accion(alternarComentarios, o)"><Icono nombre="chat" :tam="16" /> {{ o.comentariosCerrados ? 'Abrir comentarios' : 'Cerrar comentarios' }}</button>
-                  <!-- Editar / Eliminar ocultos: David decidió que las opiniones no se editan ni se borran (dic. 2026) -->
-                  <button v-if="false && o.propia" @click="menuId = null; abrirEditarResena(n.id, o.id)"><Icono nombre="lapiz" :tam="16" /> Editar opinión</button>
-                  <button v-if="false && o.propia" class="pub__menu-borrar" @click="menuId = null; borrarMia(o)"><Icono nombre="cerrar" :tam="16" /> Eliminar opinión</button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </article>
-      </div>
-      <div v-else-if="verOcultos" class="vacio">
-        <Icono nombre="ojoOff" :tam="32" />
-        <p class="vacio__txt">No tienes opiniones ocultas.</p>
-      </div>
+      <!-- Tarjetas del diseño de David (dic. 2026): mismo componente que el perfil de otras personas -->
+      <TransitionGroup v-if="lista.length" :key="vista" tag="div" name="tarjeta" class="pubs" appear>
+        <TarjetaPerfil v-for="({ resena: o, negocio: n }, i) in lista" :key="o.id" :o="o" :n="n" :i="i" :style="{ '--d': Math.min(i, 6) * 50 + 'ms' }"
+          :oculta="o.enPerfil === false" titulo-compartir="Copiar enlace" @compartir="compartirOpinion(n, o)" @fotos="f => viendoFotos = f">
+          <template v-if="!esVS(n) || verGuardados" #menu>
+            <button @click="copiarOpinion(n, o)"><Icono nombre="enlace" :tam="16" /> Compartir enlace</button>
+            <button v-if="!esVS(n)" @click="agregarA = o.id"><Icono nombre="mas" :tam="16" /> Agregar a lista</button>
+            <button v-if="verGuardados" @click="alternarGuardado(o); avisar('Quitada de guardados')"><Icono nombre="marcador" :tam="16" /> Quitar de guardados</button>
+            <button v-if="o.propia" @click="alternarEnPerfil(o)"><Icono :nombre="o.enPerfil === false ? 'ojo' : 'ojoOff'" :tam="16" /> {{ o.enPerfil === false ? 'Mostrar en mi perfil' : 'Ocultar de mi perfil' }}</button>
+            <button v-if="o.propia" @click="alternarComentarios(o)"><Icono nombre="chat" :tam="16" /> {{ o.comentariosCerrados ? 'Abrir comentarios' : 'Cerrar comentarios' }}</button>
+            <!-- Editar / Eliminar no van: David decidió que las opiniones no se editan ni se borran (dic. 2026) -->
+          </template>
+        </TarjetaPerfil>
+      </TransitionGroup>
+      <p v-else-if="verOcultos" class="vacio-suave" role="status">No hay opiniones ocultas</p>
       <div v-else-if="mias.length" class="vacio">
         <Icono nombre="ojoOff" :tam="32" />
         <p class="vacio__txt">Todas tus opiniones están ocultas. Míralas en «Ocultos».</p>
@@ -612,4 +570,89 @@ const bonito = t => {
 .arroba__punto { width: 3px; height: 3px; border-radius: 50%; background: #c4c4cf; }
 .arroba__desde { font-size: 13px; color: var(--tenue, #9a9aa8); }
 .pub__menu .pub__menu-borrar, .pub__menu .pub__menu-borrar svg { color: #d14343; }
+
+/* ===== Perfil según la maqueta de David (dic. 2026): tipografía Inter, avatar oscuro, pestañas sin subrayado,
+   listas en una cápsula gris, tarjetas pastel y animaciones suaves ===== */
+.perfil { max-width: 720px; font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; color: #111116; }
+.perfil :is(button, input, textarea) { font-family: inherit; }
+.cab { align-items: flex-start; gap: 27px; }
+.av { width: 132px; height: 132px; margin-top: 17px; }
+.av--letra { background: linear-gradient(135deg, #62636a 0%, #292a30 100%); color: #f0f0f2; font-family: 'Times New Roman', Times, serif; font-style: italic; font-weight: 700; font-size: 62px; line-height: 1; padding-top: 4px; }
+.cab h1 { font-size: 28px; font-weight: 800; letter-spacing: -1px; line-height: 1.2; }
+.arroba { font-size: 16px; color: #9999a1; margin-top: 2px; gap: 0 8px; }
+.arroba__punto { width: auto; height: auto; background: none; color: #9999a1; font-size: 16px; }
+.arroba__desde { font-size: 16px; color: #9999a1; }
+.bio { font-size: 19px; line-height: 1.4; margin: 16px 0 16px !important; color: #111116 !important; }
+.cifras { gap: 36px; margin-top: 0; }
+.cifra { min-width: 62px; }
+.cifra__v { font-size: 22px; font-weight: 750; gap: 6px; color: #111; line-height: 1.2; }
+.cifra__v svg { width: 16px; height: 16px; }
+.cifra small { font-size: 14px; color: #777780; }
+.tabs { margin: 48px 0 0; }
+.tab { height: 48px; color: #777780; transition: color .25s ease, transform .3s cubic-bezier(.2, .8, .2, 1); }
+.tab:active { transform: scale(.82); }
+.tab.on { color: var(--primario, #6510e8); }
+.tab.on::after { display: none; }
+/* Listas: cápsula gris centrada; la elegida en blanco y en negrita */
+.listas { width: fit-content; max-width: 100%; margin: 28px auto 36px; padding: 7px 14px; gap: 14px; background: #f7f7f9; border-radius: 40px; box-sizing: border-box; }
+.pill { height: auto; padding: 10px 12px; background: transparent; color: #66666f; font-size: 16px; font-weight: 500; border-radius: 28px; gap: 0; transition: color .25s ease, background .28s ease, box-shadow .28s ease, transform .28s cubic-bezier(.2, .8, .2, 1); }
+.pill:active { transform: scale(.96); }
+.pill.on { background: rgba(255, 255, 255, .78); color: #17171b; font-weight: 800; box-shadow: 0 2px 9px rgba(35, 25, 55, .055); }
+.pill span, .pill.on span { display: inline-flex; align-items: center; justify-content: center; width: 21px; height: 21px; margin-left: 8px; border-radius: 50%; background: #e5e5e9; color: #66666f; font-size: 12px; font-weight: 600; }
+.pill:focus-visible { outline: 2px solid var(--primario, #6510e8); outline-offset: 3px; }
+.tabs + .pubs, .tabs + div > .pubs { margin-top: 32px; }
+.pubs { display: flex; flex-direction: column; gap: 32px; margin-top: 32px; }
+.listas + .pubs, .listas ~ div > .pubs { margin-top: 0; }
+/* Entrada de las tarjetas (al abrir el perfil, cambiar de pestaña o de lista) y salida al ocultarlas */
+.tarjeta-enter-active, .tarjeta-appear-active { animation: tarjeta-entra .62s cubic-bezier(.2, .8, .2, 1) both; animation-delay: var(--d, 0ms); }
+.tarjeta-leave-active { transition: opacity .3s ease, transform .3s ease; }
+.tarjeta-leave-to { opacity: 0; transform: translateY(12px) scale(.985); }
+@keyframes tarjeta-entra { from { opacity: 0; transform: translateY(22px) scale(.98); filter: blur(3px); } to { opacity: 1; transform: none; filter: blur(0); } }
+/* Pestañas sin contenido: un texto suave que aparece con un pequeño rebote */
+.vacio-suave { display: grid; place-items: center; min-height: 150px; margin: 4px 0 18px; text-align: center; color: #85858e; font-size: 14px; animation: vacio-entra .55s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes vacio-entra { 0% { opacity: 0; transform: translateY(14px) scale(.97); } 70% { opacity: 1; transform: translateY(-2px) scale(1.005); } 100% { opacity: 1; transform: none; } }
+.guard__nota { margin: 24px 0 0; }
+@media (max-width: 600px) {
+  .cab { gap: 20px; }
+  .av { width: 112px; height: 112px; margin-top: 10px; }
+  .av--letra { font-size: 54px; }
+  .cab h1 { font-size: 25px; }
+  .bio { font-size: 17px; margin: 12px 0 14px !important; }
+  .cifras { gap: 26px; }
+  .tabs { margin-top: 36px; }
+  .pubs { gap: 24px; }
+  .listas { margin: 22px auto 28px; padding: 6px 10px; gap: 6px; }
+  .pill { font-size: 14px; padding: 9px 10px; }
+  .pill span, .pill.on span { width: 18px; height: 18px; margin-left: 5px; font-size: 11px; }
+}
+@media (max-width: 420px) {
+  .cab { gap: 16px; }
+  .av { width: 92px; height: 92px; margin-top: 8px; }
+  .av--letra { font-size: 46px; }
+  .cab h1 { font-size: 22px; letter-spacing: -.6px; }
+  .arroba, .arroba__punto, .arroba__desde { font-size: 14px; }
+  .bio { font-size: 15.5px; }
+  .cifras { gap: 18px; }
+  .cifra { min-width: 0; }
+  .cifra__v { font-size: 19px; }
+  .cifra small { font-size: 12.5px; }
+  .tabs { margin-top: 28px; }
+  .pubs { gap: 20px; }
+  .listas { padding: 5px 7px; gap: 0; margin: 20px auto 24px; }
+  .pill { font-size: 13px; padding: 8px 7px; }
+  .pill span, .pill.on span { width: 16px; height: 16px; margin-left: 4px; font-size: 10px; }
+}
+/* El botón ⋮ solo ocupa la línea del nombre: el resto del texto usa todo el ancho */
+.quien { padding-right: 0; }
+.cab h1 { padding-right: 36px; }
+.arroba { flex-wrap: nowrap; white-space: nowrap; }
+.arroba__desde { overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 380px) {
+  .arroba, .arroba__punto, .arroba__desde { font-size: 13px; }
+  .arroba { gap: 0 6px; }
+  .listas { padding: 4px 5px; }
+  .pill { font-size: 12px; padding: 7px 5px; }
+  .pill span, .pill.on span { width: 15px; height: 15px; margin-left: 3px; }
+}
+@media (prefers-reduced-motion: reduce) { .tarjeta-enter-active, .tarjeta-appear-active, .vacio-suave { animation: none !important; } .tab, .pill { transition: none !important; } }
 </style>

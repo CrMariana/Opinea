@@ -137,6 +137,10 @@ export function sugerirUsuario(nombre, apellido = '') {
 }
 // Perfiles creados antes del @usuario: se les asigna uno automáticamente (lo pueden cambiar en Configurar perfil)
 // Fecha de alta en Opinea (para «Desde …» en el perfil). Perfiles anteriores: la de aceptar las políticas o hoy
+// Descripción del perfil: máximo 60 caracteres (pedido de David, dic. 2026). Las más largas se recortan en la última palabra completa
+export const MAX_BIO = 60
+export const recortarBio = t => { const v = (t || '').trim(); if (v.length <= MAX_BIO) return v; const c = v.slice(0, MAX_BIO); return (c.replace(/\s+\S*$/, '') || c).replace(/[\s,;:.\-–]+$/, '') }
+if (estado.usuario?.bio && estado.usuario.bio.length > MAX_BIO) estado.usuario.bio = recortarBio(estado.usuario.bio)
 if (estado.usuario && !estado.usuario.desde) estado.usuario.desde = estado.usuario.politicas?.fecha || new Date().toISOString()
 const MESES_CORTOS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Set', 'Oct', 'Nov', 'Dic']
 // «Desde 07 Dic. 2026» el primer mes; luego «3 meses en Opinea»; desde el año, «2 años en Opinea»

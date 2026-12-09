@@ -4,6 +4,7 @@ import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import Icono from '../components/Icono.vue'
 import Carrusel from '../components/Carrusel.vue'
+import TarjetaPerfil from '../components/TarjetaPerfil.vue'
 import TextoMenciones from '../components/TextoMenciones.vue'
 import { tipoDe, iconoDe } from '../data/categorias.js'
 import { conPunto, textoReal } from '../lib/texto.js'
@@ -74,7 +75,7 @@ function volver() { window.history.length > 1 ? router.back() : router.push('/')
           <button role="menuitem" @click="copiarPerfil"><Icono nombre="enlace" :tam="17" /> Copiar enlace del perfil</button>
         </div>
       </div>
-      <span class="av"><img v-if="soyYo && estado.usuario.foto" :src="estado.usuario.foto" alt="" /><template v-else>{{ iniciales }}</template></span>
+      <span class="av" :class="{ 'av--letra': !(soyYo && estado.usuario.foto) }"><img v-if="soyYo && estado.usuario.foto" :src="estado.usuario.foto" alt="" /><template v-else>{{ iniciales }}</template></span>
       <div class="quien">
         <h1 :title="nombre">{{ nombre }}</h1>
         <p class="arroba">@{{ u }}</p>
@@ -89,75 +90,31 @@ function volver() { window.history.length > 1 ? router.back() : router.push('/')
 
     <!-- Pestañas solo con íconos, como en mi perfil -->
     <div class="tabs" role="tablist">
-      <button type="button" role="tab" class="tab" :class="{ on: tab === 'opiniones' }" :aria-selected="tab === 'opiniones'" aria-label="Opiniones" title="Opiniones" @click="tab = 'opiniones'"><Icono nombre="chat" :tam="22" /></button>
-      <button type="button" role="tab" class="tab" :class="{ on: tab === 'compartidos' }" :aria-selected="tab === 'compartidos'" aria-label="Compartidos" title="Compartidos" @click="tab = 'compartidos'"><Icono nombre="reenviar" :tam="22" /></button>
+      <button type="button" role="tab" class="tab" :class="{ on: tab === 'opiniones' }" :aria-selected="tab === 'opiniones'" aria-label="Opiniones" title="Opiniones" @click="tab = 'opiniones'"><Icono nombre="estrella" :tam="26" :grosor="2" /></button>
+      <button type="button" role="tab" class="tab" :class="{ on: tab === 'compartidos' }" :aria-selected="tab === 'compartidos'" aria-label="Compartidos" title="Compartidos" @click="tab = 'compartidos'"><Icono nombre="diagonal" :tam="26" :grosor="2" /></button>
     </div>
     <template v-if="tab === 'opiniones'">
-      <div v-if="lista.length" class="pubs">
-        <article v-for="{ r: o, n } in lista" :key="o.id" class="pub" @click="irA($event, n, o)">
-          <span class="pub__mini">
-            <Carrusel v-if="fotoDe(o)" :fotos="o.fotos?.length ? o.fotos : [fotoDe(o)]" :intervalo="15000" />
-            <Icono v-else :nombre="iconoDe(n)" :tam="18" :grosor="1.8" />
-          </span>
-          <div class="pub__cuerpo">
-            <!-- Mismo diseño que las tarjetas de mi perfil: categoría arriba, nombre + nota, texto y pie con fecha y acciones -->
-            <p class="pub__meta"><b>{{ tipoDe(n) }}</b><template v-if="dondeDe(o, n)"><span class="pub__punto"></span><span class="pub__lugar"><Icono :nombre="n.online || o.online ? 'globo' : 'ubicacion'" :tam="12" /> {{ dondeDe(o, n) }}</span></template></p>
-            <div class="pub__cab">
-              <RouterLink :to="`/negocio/${n.id}`" class="pub__nombre">{{ n.nombre }}</RouterLink>
-              <span v-if="typeof o.estrellas === 'number' && o.estrellas > 0" class="pub__nota">{{ Number(o.estrellas).toFixed(1) }} <Icono nombre="estrella" :tam="15" :relleno="true" /></span>
-            </div>
-            <p class="pub__texto" :class="{ corto: !expandidos[o.id] }" :data-op="o.id"><TextoMenciones v-if="textoReal(o.texto)" :texto="conPunto(textoReal(o.texto))" :menciones="o.menciones" /></p>
-            <button v-if="desborda[o.id] || expandidos[o.id]" class="pub__mas" @click="expandidos[o.id] = !expandidos[o.id]">{{ expandidos[o.id] ? 'Ver menos' : 'Ver más' }} <Icono :nombre="expandidos[o.id] ? 'arriba' : 'abajo'" :tam="13" /></button>
-            <div class="pub__acc">
-              <p class="pub__fecha">{{ fecha(o.fecha) }}</p>
-              <span class="pub__dato" title="Avales"><Icono nombre="verificado" :tam="18" /> {{ o.likes || 0 }}</span>
-              <span class="pub__dato" title="Comentarios"><Icono nombre="chat" :tam="18" /> {{ (o.comentarios || []).length }}</span>
-              <button class="pub__btn" :class="{ on: estado.compartidos.includes(o.id) }" aria-label="Compartir en mi perfil" title="Compartir en mi perfil" @click="compartir(o)"><Icono nombre="reenviar" :tam="19" /></button>
-              <div class="pub__menu-wrap" @focusout="e => !e.currentTarget.contains(e.relatedTarget) && (menuId = null)">
-                <button class="pub__puntos" aria-label="Opciones" :aria-expanded="menuId === o.id" @click="menuId = menuId === o.id ? null : o.id"><Icono nombre="puntosV" :tam="19" :grosor="3" /></button>
-                <div v-if="menuId === o.id" class="pub__menu">
-                  <button @click="copiar(n, o)"><Icono nombre="enlace" :tam="16" /> Compartir enlace</button>
-                  <button @click="guardar(o)"><Icono nombre="marcador" :tam="16" /> {{ estado.guardados.includes(o.id) ? 'Quitar de guardados' : 'Guardar' }}</button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </article>
-      </div>
+      <TransitionGroup v-if="lista.length" :key="tab" tag="div" name="tarjeta" class="pubs" appear>
+        <TarjetaPerfil v-for="({ r: o, n }, i) in lista" :key="o.id" :o="o" :n="n" :i="i" :style="{ '--d': Math.min(i, 6) * 50 + 'ms' }"
+          :compartida="estado.compartidos.includes(o.id)" titulo-compartir="Compartir en mi perfil" @compartir="compartir(o)">
+          <template #menu>
+            <button @click="copiar(n, o)"><Icono nombre="enlace" :tam="16" /> Compartir enlace</button>
+            <button @click="guardar(o)"><Icono nombre="marcador" :tam="16" /> {{ estado.guardados.includes(o.id) ? 'Quitar de guardados' : 'Guardar' }}</button>
+          </template>
+        </TarjetaPerfil>
+      </TransitionGroup>
       <p v-else class="vacio">Esta persona aún no tiene opiniones públicas.</p>
     </template>
     <template v-else>
-      <div v-if="lista.length" class="pubs">
-        <article v-for="{ r: o, n } in lista" :key="o.id" class="pub" @click="irA($event, n, o)">
-          <span class="pub__mini">
-            <Carrusel v-if="fotoDe(o)" :fotos="o.fotos?.length ? o.fotos : [fotoDe(o)]" :intervalo="15000" />
-            <Icono v-else :nombre="iconoDe(n)" :tam="18" :grosor="1.8" />
-          </span>
-          <div class="pub__cuerpo">
-            <!-- Mismo diseño que las tarjetas de mi perfil: categoría arriba, nombre + nota, texto y pie con fecha y acciones -->
-            <p class="pub__meta"><b>{{ tipoDe(n) }}</b><template v-if="dondeDe(o, n)"><span class="pub__punto"></span><span class="pub__lugar"><Icono :nombre="n.online || o.online ? 'globo' : 'ubicacion'" :tam="12" /> {{ dondeDe(o, n) }}</span></template></p>
-            <div class="pub__cab">
-              <RouterLink :to="`/negocio/${n.id}`" class="pub__nombre">{{ n.nombre }}</RouterLink>
-              <span v-if="typeof o.estrellas === 'number' && o.estrellas > 0" class="pub__nota">{{ Number(o.estrellas).toFixed(1) }} <Icono nombre="estrella" :tam="15" :relleno="true" /></span>
-            </div>
-            <p class="pub__texto" :class="{ corto: !expandidos[o.id] }" :data-op="o.id"><TextoMenciones v-if="textoReal(o.texto)" :texto="conPunto(textoReal(o.texto))" :menciones="o.menciones" /></p>
-            <button v-if="desborda[o.id] || expandidos[o.id]" class="pub__mas" @click="expandidos[o.id] = !expandidos[o.id]">{{ expandidos[o.id] ? 'Ver menos' : 'Ver más' }} <Icono :nombre="expandidos[o.id] ? 'arriba' : 'abajo'" :tam="13" /></button>
-            <div class="pub__acc">
-              <p class="pub__fecha">{{ fecha(o.fecha) }}</p>
-              <span class="pub__dato" title="Avales"><Icono nombre="verificado" :tam="18" /> {{ o.likes || 0 }}</span>
-              <span class="pub__dato" title="Comentarios"><Icono nombre="chat" :tam="18" /> {{ (o.comentarios || []).length }}</span>
-              <button class="pub__btn" :class="{ on: estado.compartidos.includes(o.id) }" aria-label="Compartir en mi perfil" title="Compartir en mi perfil" @click="compartir(o)"><Icono nombre="reenviar" :tam="19" /></button>
-              <div class="pub__menu-wrap" @focusout="e => !e.currentTarget.contains(e.relatedTarget) && (menuId = null)">
-                <button class="pub__puntos" aria-label="Opciones" :aria-expanded="menuId === o.id" @click="menuId = menuId === o.id ? null : o.id"><Icono nombre="puntosV" :tam="19" :grosor="3" /></button>
-                <div v-if="menuId === o.id" class="pub__menu">
-                  <button @click="copiar(n, o)"><Icono nombre="enlace" :tam="16" /> Compartir enlace</button>
-                  <button @click="guardar(o)"><Icono nombre="marcador" :tam="16" /> {{ estado.guardados.includes(o.id) ? 'Quitar de guardados' : 'Guardar' }}</button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </article>
-      </div>
+      <TransitionGroup v-if="lista.length" :key="tab" tag="div" name="tarjeta" class="pubs" appear>
+        <TarjetaPerfil v-for="({ r: o, n }, i) in lista" :key="o.id" :o="o" :n="n" :i="i" :style="{ '--d': Math.min(i, 6) * 50 + 'ms' }"
+          :compartida="estado.compartidos.includes(o.id)" titulo-compartir="Compartir en mi perfil" @compartir="compartir(o)">
+          <template #menu>
+            <button @click="copiar(n, o)"><Icono nombre="enlace" :tam="16" /> Compartir enlace</button>
+            <button @click="guardar(o)"><Icono nombre="marcador" :tam="16" /> {{ estado.guardados.includes(o.id) ? 'Quitar de guardados' : 'Guardar' }}</button>
+          </template>
+        </TarjetaPerfil>
+      </TransitionGroup>
       <p v-else class="vacio">Esta persona aún no ha compartido opiniones.</p>
     </template>
     </template>
@@ -266,4 +223,58 @@ function volver() { window.history.length > 1 ? router.back() : router.push('/')
 .pub__dato { font-size: 13.5px; gap: 5px; }
 .pub__menu-wrap { margin: 0 -6px 0 0; }
 @media (max-width: 420px) { .pub__mini { width: 80px; min-height: 112px; height: auto; } .pub { padding: 11px; gap: 12px; } .pub .pub__cuerpo { min-height: 112px; } .pub__acc { gap: 12px; } }
+
+/* ===== Mismo diseño que «Mi perfil» (maqueta de David, dic. 2026) ===== */
+.persona { font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; color: #111116; }
+.persona :is(button, input) { font-family: inherit; }
+.cab { align-items: flex-start; gap: 27px; }
+.av { width: 132px; height: 132px; margin-top: 17px; }
+.av--letra { background: linear-gradient(135deg, #62636a 0%, #292a30 100%); color: #f0f0f2; font-family: 'Times New Roman', Times, serif; font-style: italic; font-weight: 700; font-size: 54px; line-height: 1; padding-top: 4px; }
+.quien { padding-right: 40px; }
+.quien h1 { font-size: 28px; letter-spacing: -1px; }
+.arroba { font-size: 16px; color: #9999a1; margin-top: 2px; }
+.bio { font-size: 19px; line-height: 1.4; margin: 16px 0; color: #111116; }
+.cifras { gap: 36px; margin-top: 16px; }
+.bio + .cifras { margin-top: 0; }
+.cifra { min-width: 62px; }
+.cifra__v { font-size: 22px; font-weight: 750; gap: 6px; color: #111; line-height: 1.2; }
+.cifra__v svg { width: 16px; height: 16px; }
+.cifra small { font-size: 14px; color: #777780; }
+.tabs { margin: 48px 0 0; }
+.tab { height: 48px; color: #777780; transition: color .25s ease, transform .3s cubic-bezier(.2, .8, .2, 1); }
+.tab:active { transform: scale(.82); }
+.tab.on { color: var(--primario, #6510e8); }
+.tab.on::after { display: none; }
+.pubs { display: flex; flex-direction: column; gap: 32px; margin-top: 32px; }
+.tarjeta-enter-active, .tarjeta-appear-active { animation: tarjeta-entra .62s cubic-bezier(.2, .8, .2, 1) both; animation-delay: var(--d, 0ms); }
+.tarjeta-leave-active { transition: opacity .3s ease, transform .3s ease; }
+.tarjeta-leave-to { opacity: 0; transform: translateY(12px) scale(.985); }
+@keyframes tarjeta-entra { from { opacity: 0; transform: translateY(22px) scale(.98); filter: blur(3px); } to { opacity: 1; transform: none; filter: blur(0); } }
+.vacio { display: grid; place-items: center; min-height: 150px; font-size: 14px; color: #85858e; animation: vacio-entra .55s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes vacio-entra { 0% { opacity: 0; transform: translateY(14px) scale(.97); } 70% { opacity: 1; transform: translateY(-2px) scale(1.005); } 100% { opacity: 1; transform: none; } }
+@media (max-width: 600px) {
+  .cab { gap: 20px; }
+  .av { width: 112px; height: 112px; margin-top: 10px; }
+  .av--letra { font-size: 46px; }
+  .quien h1 { font-size: 25px; }
+  .bio { font-size: 17px; margin: 12px 0 14px; }
+  .cifras { gap: 26px; }
+  .tabs { margin-top: 36px; }
+  .pubs { gap: 24px; margin-top: 24px; }
+}
+@media (max-width: 420px) {
+  .cab { gap: 16px; }
+  .av { width: 92px; height: 92px; margin-top: 8px; }
+  .av--letra { font-size: 38px; }
+  .quien h1 { font-size: 22px; letter-spacing: -.6px; }
+  .arroba { font-size: 14px; }
+  .bio { font-size: 15.5px; }
+  .cifras { gap: 18px; }
+  .cifra { min-width: 0; }
+  .cifra__v { font-size: 19px; }
+  .cifra small { font-size: 12.5px; }
+  .tabs { margin-top: 28px; }
+  .pubs { gap: 20px; margin-top: 20px; }
+}
+@media (prefers-reduced-motion: reduce) { .tarjeta-enter-active, .tarjeta-appear-active, .vacio { animation: none !important; } .tab { transition: none !important; } }
 </style>
