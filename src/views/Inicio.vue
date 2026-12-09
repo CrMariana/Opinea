@@ -90,10 +90,12 @@ function abrirReciente(h) {
   if (h.tipo === 'persona') return irAPersona(h.id ? { usuario: h.id, nombre: h.texto } : { yo: true, nombre: h.texto })
   const o = OPCIONES_CAT.find(x => x.key === h.id); if (o) verCategoria(o)
 }
-function opinarNuevo() { if (!buscando.value) return; abrirCalificar('', consulta.value, true); q.value = '' }
-function crearDebate() { if (!buscando.value) return; abrirCalificar('', consulta.value, true, '', '', true); q.value = '' }
+// Al abrir «Crear» se cierra el buscador a pantalla completa: si no, en el celular tapa el popup (QA BUG-02)
+function soltarBuscador() { clearTimeout(tSalir); enfocado.value = false; document.activeElement?.blur?.() }
+function opinarNuevo() { if (!buscando.value) return; const t = consulta.value; soltarBuscador(); abrirCalificar('', t, true); q.value = '' }
+function crearDebate() { if (!buscando.value) return; const t = consulta.value; soltarBuscador(); abrirCalificar('', t, true, '', '', true); q.value = '' }
 // Categoría elegida: el popup abre de una con la categoría puesta; solo falta el nombre
-function opinarEnCategoria(o) { abrirCalificar('', '', false, o.cat.id, o.sub.id); q.value = '' }
+function opinarEnCategoria(o) { soltarBuscador(); abrirCalificar('', '', false, o.cat.id, o.sub.id); q.value = '' }
 function limpiar() { q.value = '' }
 function enfocarBuscador() { document.querySelector('.op-campo__in')?.focus() }
 window.addEventListener('abrir-buscador', enfocarBuscador)
@@ -145,7 +147,7 @@ const hayEnOtraPestana = computed(() => (catFiltro.value || buscando.value) && (
           <!-- En celular, con el buscador abierto: flecha para volver -->
           <button v-if="enfocado" type="button" class="op-campo__volver" aria-label="Volver" @mousedown.prevent @click="cerrarBuscador"><Icono nombre="izq" :tam="20" /></button>
           <span class="op-campo__ic"><Icono nombre="buscar" :tam="20" /></span>
-          <input v-model="q" class="op-campo__in" placeholder="Buscar" aria-label="¿Sobre qué quieres opinar?" enterkeyhint="go"
+          <input v-model="q" class="op-campo__in" maxlength="80" placeholder="Buscar" aria-label="¿Sobre qué quieres opinar?" enterkeyhint="go"
             @focus="alEntrar" @blur="alSalir" @keydown.enter="alEnter" />
           <button v-if="q" type="button" class="op-campo__x" aria-label="Borrar" @mousedown.prevent @click="limpiar"><Icono nombre="cerrar" :tam="16" /></button>
           <!-- Sugerencias: lista compacta con su propio scroll, para que se siga viendo lo de abajo -->
@@ -167,6 +169,10 @@ const hayEnOtraPestana = computed(() => (catFiltro.value || buscando.value) && (
             <p class="op-vacio__tit"><Icono nombre="tendencia" :tam="16" /> Tendencias en {{ lugarTxt || 'Perú' }}</p>
             <button v-for="(t, k) in tendVacio" :key="t.id" type="button" class="op-vacio__item" @click="irAPagina(t.n)">
               <span class="op-vacio__t"><strong>{{ t.n.nombre }}</strong><small>{{ tipoDe(t.n) }}</small></span>
+              <!-- A la derecha, igual que en Tendencias: nota con estrella (o respuestas / % en consultas) -->
+              <span v-if="t.n.comunidad" class="tend__der">{{ resumen(t.n).total.toLocaleString('es-PE') }} <Icono nombre="chat" :tam="15" /></span>
+              <span v-else-if="resumen(t.n).vs" class="tend__der">{{ Math.max(...resumen(t.n).vs.pct) }}%</span>
+              <span v-else-if="resumen(t.n).promedio > 0" class="tend__der">{{ resumen(t.n).promedio.toFixed(1) }} <Icono nombre="estrella" :tam="16" :relleno="true" class="tend__est" /></span>
             </button>
           </div>
         </div>

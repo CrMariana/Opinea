@@ -2,14 +2,20 @@
 // Editar una lista: cambiar su nombre o eliminarla. Eliminar pide confirmar: las opiniones
 // no se pierden, siguen en «Todo», pero salen de esta lista.
 import { ref, computed, nextTick } from 'vue'
+import { onMounted as __om, onUnmounted as __ou } from 'vue'
 import Icono from './Icono.vue'
-import { estado, renombrarLista, borrarLista, avisar } from '../store.js'
+import { estado, renombrarLista, borrarLista, moverLista, avisar } from '../store.js'
 
 const props = defineProps({ listaId: { type: String, required: true } })
 const emit = defineEmits(['cerrar', 'eliminada'])
+// Escape cierra el popup (QA BUG-15)
+const __esc = e => { if (e.key === 'Escape') emit('cerrar') }
+__om(() => window.addEventListener('keydown', __esc)); __ou(() => window.removeEventListener('keydown', __esc))
 const lista = computed(() => estado.misListas.find(x => x.id === props.listaId))
 const nombre = ref(lista.value?.nombre || '')
 const confirmando = ref(false)
+// Posición de la lista entre las pastillas (se mueve al instante)
+const pos = computed(() => estado.misListas.findIndex(x => x.id === props.listaId))
 const campo = ref(null)
 nextTick(() => campo.value?.focus())
 
@@ -41,6 +47,14 @@ function eliminar() {
           <input ref="campo" v-model="nombre" class="input" :maxlength="30" aria-label="Nombre de la lista" />
           <button class="btn btn-primario" :disabled="!nombre.trim()">Guardar</button>
         </form>
+        <!-- Cambiar de lugar la lista entre las pastillas -->
+        <div v-if="estado.misListas.length > 1" class="el__mover">
+          <span>Posición {{ pos + 1 }} de {{ estado.misListas.length }}</span>
+          <div>
+            <button type="button" :disabled="pos <= 0" aria-label="Mover antes" title="Mover antes" @click="moverLista(listaId, -1)"><Icono nombre="izq" :tam="16" /> Antes</button>
+            <button type="button" :disabled="pos >= estado.misListas.length - 1" aria-label="Mover después" title="Mover después" @click="moverLista(listaId, 1)">Después <Icono nombre="der" :tam="16" /></button>
+          </div>
+        </div>
         <button type="button" class="el__eliminar" @click="confirmando = true"><Icono nombre="cerrar" :tam="16" /> Eliminar lista</button>
       </template>
 
@@ -67,4 +81,9 @@ function eliminar() {
 .el__aviso b { color: var(--tinta); }
 .el__botones { display: flex; gap: 8px; justify-content: flex-end; }
 .el__si { height: 42px; padding: 0 16px; border: 0; border-radius: 12px; background: #d14343; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+
+.el__mover { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 12px; background: #f6f6f9; font-size: 13.5px; color: var(--suave); }
+.el__mover div { display: flex; gap: 6px; }
+.el__mover button { display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 10px; border: 0; border-radius: 99px; background: #fff; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--tinta); cursor: pointer; box-shadow: 0 1px 2px rgba(16, 16, 24, .06); }
+.el__mover button:disabled { opacity: .4; cursor: default; }
 </style>

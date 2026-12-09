@@ -13,7 +13,7 @@ import ListaMenciones from './ListaMenciones.vue'
 import { usarMenciones } from '../lib/menciones.js'
 import CompartirOpinion from './CompartirOpinion.vue'
 import { conPunto, textoReal } from '../lib/texto.js'
-import { estado, sinRepetir, usuarioDe, alternarMeGusta, alternarGuardado, comentar, avisar, alternarEnPerfil, alternarComentarios, alternarCompartido, CORTE_VER_MAS, CORTE_POPUP } from '../store.js'
+import { estado, sinRepetir, usuarioDe, alternarMeGusta, alternarGuardado, comentar, avisar, alternarEnPerfil, alternarComentarios, alternarCompartido, eliminarResena, CORTE_VER_MAS, CORTE_POPUP } from '../store.js'
 
 // compacta: en el carrusel todas las tarjetas miden lo mismo (4 líneas); lo demás se abre con «Ver más»
 const props = defineProps({ opinion: { type: Object, required: true }, sobre: { type: Object, default: null }, compacta: Boolean })
@@ -131,6 +131,11 @@ async function enviar() {
 }
 // Menú de mi opinión (⋯): ocultar de mi perfil, cerrar comentarios y reacciones
 const menuAbierto = ref(false)
+// Escape cierra el menú «⋯» y los popups de la tarjeta (QA BUG-15)
+function cerrarConEsc(e) { if (e.key !== 'Escape') return; menuAbierto.value = false; verListas.value = false; verHistorial.value = false; verFoto.value = false; verCompleta.value = false }
+onMounted(() => window.addEventListener('keydown', cerrarConEsc))
+onUnmounted(() => window.removeEventListener('keydown', cerrarConEsc))
+function borrarPropia() { menuAbierto.value = false; if (!confirm('¿Eliminar esta opinión? No se puede deshacer.')) return; eliminarResena(o.value.id); avisar('Opinión eliminada') }
 const reaccionesCerradas = computed(() => !!o.value.reaccionesCerradas)
 const comentariosCerrados = computed(() => !!o.value.comentariosCerrados)
 function alternarMenuPropio(accion) {
@@ -198,6 +203,7 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
             <button v-if="o.propia" role="menuitem" @click="alternarMenuPropio(alternarComentarios)">
               <Icono nombre="chat" :tam="16" /> {{ comentariosCerrados ? 'Abrir comentarios' : 'Cerrar comentarios' }}
             </button>
+            <button v-if="o.propia" role="menuitem" class="op__borrar" @click="borrarPropia"><Icono nombre="cerrar" :tam="16" /> Eliminar opinión</button>
           </div>
         </template>
       </div>
@@ -303,7 +309,7 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
             </div>
             <form class="com__form" @submit.prevent="enviar">
               <div class="com__campo">
-                <input ref="inputEl" :value="nuevo" class="input" placeholder="Escribe un comentario… (usa @ para etiquetar)" aria-label="Escribe un comentario"
+                <input ref="inputEl" :value="nuevo" class="input" maxlength="1000" placeholder="Escribe un comentario… (usa @ para etiquetar)" aria-label="Escribe un comentario"
                   @input="mencC.alEscribir" @click="mencC.detectar" @keydown="mencC.tecla" @blur="mencC.cerrar" />
                 <ListaMenciones v-if="mencC.mencion.value" arriba :items="mencC.sugerencias.value" :activo="mencC.idx.value" @activar="i => (mencC.idx.value = i)" @elegir="mencC.mencionar" />
               </div>
@@ -418,4 +424,5 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
 .op__pie .op__acc { flex: none; margin: 0; gap: 2px; }
 .op__pie .op__acc button { margin-left: 0; padding: 6px 7px; gap: 6px; font-weight: 600; }
 .op__pie .op__menu { margin-left: 2px; }
+.op__menu-lista .op__borrar, .op__menu-lista .op__borrar svg { color: #d14343; }
 </style>

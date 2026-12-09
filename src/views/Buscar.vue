@@ -18,7 +18,8 @@ const f = reactive({ ciudad: '', nota: 0, precio: 0, atributos: [], orden: 'rele
 const pagina = ref(1)
 const verFiltros = ref(false)
 
-const q = computed(() => String(route.query.q || ''))
+// Solo espacios cuenta como vacío y se corta a 80 caracteres (QA BUG-03 / BUG-07)
+const q = computed(() => String(route.query.q || '').trim().slice(0, 80))
 const catParam = computed(() => String(route.query.cat || ''))
 
 // Al cambiar la búsqueda, reiniciamos filtros con lo que entendimos de la consulta
@@ -120,6 +121,8 @@ const ciudadesVisibles = computed(() => CIUDADES.filter(c => base.value.lista.so
         <p>Mostrando <b>todo sobre {{ categoria.nombre }}</b>: {{ categoria.subcategorias.map(s => s.nombre.toLowerCase()).join(', ') }}.</p>
       </div>
     </div>
+    <!-- Sin búsqueda: en vez de la pantalla en blanco, una indicación corta (QA BUG-06) -->
+    <div v-if="explorando" class="bus-vacio"><Icono nombre="buscar" :tam="30" /><p><b>¿Qué quieres buscar?</b>Escribe el nombre de un lugar, tema o persona.</p></div>
     <div v-else-if="!categoria && !explorando" class="intencion intencion--simple aparecer"><h1>{{ titulo }}</h1></div>
 
     <!-- Pestañas de subcategoría -->
@@ -284,4 +287,10 @@ const ciudadesVisibles = computed(() => CIUDADES.filter(c => base.value.lista.so
   .res__grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
 }
 @media (max-width: 360px) { .res__grid { grid-template-columns: 1fr; } }
+
+.bus-vacio { display: grid; justify-items: center; gap: 10px; padding: 48px 20px; text-align: center; color: var(--suave); }
+.bus-vacio svg { color: #b7b7c4; }
+.bus-vacio p { display: grid; gap: 4px; font-size: 14.5px; }
+.bus-vacio b { font-size: 16px; color: var(--tinta); }
+.vacio__acc .btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; height: auto; min-height: 44px; }
 </style>

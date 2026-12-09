@@ -194,4 +194,6 @@ function abrir() {
   .cc__fila { flex-wrap: wrap; }
 }
 @media (max-width: 360px) { .cc__ops { grid-template-columns: 1fr; } }
+/* Celular angosto: temática y participantes uno debajo del otro, sin cortar el texto (QA BUG-16) */
+@media (max-width: 420px) { .cc__dos { grid-template-columns: 1fr; gap: 10px; } }
 </style>

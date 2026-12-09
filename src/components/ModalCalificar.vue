@@ -344,6 +344,8 @@ function terminar() {
           <button type="button" role="tab" aria-selected="true" aria-label="Calificación" title="Calificación" class="modo__b on"><Icono nombre="estrella" :tam="21" /></button>
           <button type="button" role="tab" aria-selected="false" aria-label="Consulta pública" title="Consulta pública" class="modo__b" @click="invitarComunidad(false)"><Icono nombre="megafono" :tam="21" /></button>
         </div>
+        <!-- «Tu opinión» / «Tu respuesta»: sin pestañas, con su botón para cerrar (QA BUG-11) -->
+        <button v-else type="button" class="cal__x" aria-label="Cerrar" @click="cerrarCalificar"><Icono nombre="cerrar" :tam="18" /></button>
       </div>
 
 

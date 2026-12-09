@@ -136,6 +136,20 @@ export function sugerirUsuario(nombre, apellido = '') {
   for (let i = 2; ; i++) { const c = base.slice(0, USUARIO_MAX - String(i).length) + i; if (usuarioLibre(c)) return c }
 }
 // Perfiles creados antes del @usuario: se les asigna uno automáticamente (lo pueden cambiar en Configurar perfil)
+// Fecha de alta en Opinea (para «Desde …» en el perfil). Perfiles anteriores: la de aceptar las políticas o hoy
+if (estado.usuario && !estado.usuario.desde) estado.usuario.desde = estado.usuario.politicas?.fecha || new Date().toISOString()
+const MESES_CORTOS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Set', 'Oct', 'Nov', 'Dic']
+// «Desde 07 Dic. 2026» el primer mes; luego «3 meses en Opinea»; desde el año, «2 años en Opinea»
+export function antiguedad(iso) {
+  if (!iso) return ''
+  const d = new Date(iso), h = new Date()
+  let m = (h.getFullYear() - d.getFullYear()) * 12 + h.getMonth() - d.getMonth()
+  if (h.getDate() < d.getDate()) m--
+  if (m < 1) return `Desde ${String(d.getDate()).padStart(2, '0')} ${MESES_CORTOS[d.getMonth()]}. ${d.getFullYear()}`
+  if (m < 12) return `${m} ${m === 1 ? 'mes' : 'meses'} en Opinea`
+  const a = Math.floor(m / 12)
+  return `${a} ${a === 1 ? 'año' : 'años'} en Opinea`
+}
 if (estado.usuario && !estado.usuario.usuario) estado.usuario.usuario = sugerirUsuario(estado.usuario.nombre, estado.usuario.apellido)
 
 // ---------- Cálculos ----------
@@ -393,9 +407,24 @@ export function alternarEnLista(listaId, opId) {
   if (i >= 0) l.ops.splice(i, 1); else l.ops.unshift(opId)
   return i < 0
 }
+// Eliminar una opinión propia (QA BUG-14): sale de su página, de mis listas, guardados y compartidos
+export function eliminarResena(id) {
+  for (const n of estado.negocios) {
+    const i = n.resenas.findIndex(r => r.id === id && r.propia)
+    if (i >= 0) { n.resenas.splice(i, 1); break }
+  }
+  for (const l of estado.misListas) { const j = l.ops.indexOf(id); if (j >= 0) l.ops.splice(j, 1) }
+  for (const k of ['guardados', 'compartidos']) { const j = estado[k].indexOf(id); if (j >= 0) estado[k].splice(j, 1) }
+}
 export function borrarLista(listaId) {
   const i = estado.misListas.findIndex(x => x.id === listaId)
   if (i >= 0) estado.misListas.splice(i, 1)
+}
+// Cambiar el orden de una lista: delta -1 (antes) o +1 (después)
+export function moverLista(listaId, delta) {
+  const i = estado.misListas.findIndex(x => x.id === listaId), j = i + delta
+  if (i < 0 || j < 0 || j >= estado.misListas.length) return
+  const [l] = estado.misListas.splice(i, 1); estado.misListas.splice(j, 0, l)
 }
 export function renombrarLista(listaId, nombre) {
   const l = estado.misListas.find(x => x.id === listaId)

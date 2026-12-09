@@ -9,7 +9,8 @@ const ahora = () => new Date().toISOString()
 const hace = min => new Date(Date.now() - min * 6e4).toISOString()
 const corto = (t, n = 70) => { const s = (t || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s }
 
-export const notis = computed(() => estado.notis || [])
+// Sin perfil (visitante) la bandeja está vacía: los avisos de ejemplo son solo para quien ya tiene cuenta
+export const notis = computed(() => estado.usuario ? (estado.notis || []) : [])
 export const notisSinLeer = computed(() => notis.value.filter(n => !n.leida).length)
 
 // tipo: aval | respuesta | pagina | persona

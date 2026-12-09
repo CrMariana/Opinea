@@ -64,5 +64,5 @@ function ir(n) { abrirNoti(n); emit('cerrar'); if (n.enlace) router.push(n.enlac
 .np__punto { flex: none; width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: var(--primario); }
 .np__vacio { padding: 28px 18px; text-align: center; color: var(--suave); }
 .np__pie { margin: 0; padding: 10px 18px 14px; border-top: 1px solid var(--linea-suave); font-size: 12px; line-height: 1.45; color: var(--suave); }
-@media (max-width: 640px) { .np { top: calc(60px + env(safe-area-inset-top)); right: 12px; } }
+@media (max-width: 640px) { .np { top: calc(60px + env(safe-area-inset-top)); right: 12px; left: 12px; width: auto; } } /* dentro de la pantalla (QA BUG-16) */
 </style>

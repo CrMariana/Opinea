@@ -45,6 +45,8 @@ const restringido = computed(() => !!n.value && !n.value.online && !!n.value.ciu
 const puedeVotar = computed(() => !restringido.value || ciudadActual.value === n.value.ciudad)
 // Resultados: se ven después de votar, o de frente si no puedes votar en este debate
 const verResultados = computed(() => vs.value?.mio !== null || !puedeVotar.value)
+// Etiqueta accesible limpia aunque la opción traiga signos de HTML (QA BUG-13)
+const textoPlano = t => String(t || '').replace(/<[^>]*>/g, ' ').replace(/&[a-z#0-9]+;?/gi, ' ').replace(/[<>]/g, ' ').replace(/\s+/g, ' ').trim()
 function elegirOpcion(i) {
   // El voto es único: si ya votaste, no se puede cambiar
   if (vs.value.mio !== null) { if (vs.value.mio !== i) avisar('Ya votaste. El voto es único y no se puede cambiar'); return }
@@ -158,8 +160,8 @@ async function compartir() {
       <h1>{{ n.nombre }}</h1>
       <p v-if="n.descripcion" class="com-cab__desc">{{ n.descripcion }}</p>
       <!-- Encuesta (opcional, de 2 a 4 opciones). Después de votar: porcentajes y la ganadora primero -->
-      <div v-if="vs" class="enc" :class="{ votado: verResultados, dos: n.opciones.length === 2 }" role="radiogroup" :aria-label="`Vota: ${n.opciones.join(', ')}`">
-        <button v-for="(op, i) in n.opciones" :key="i" role="radio" :aria-checked="vs.mio === i" class="enc__op" :class="{ on: vs.mio === i }" :style="verResultados ? { order: puesto[i] } : null" @click="elegirOpcion(i)">
+      <div v-if="vs" class="enc" :class="{ votado: verResultados, dos: n.opciones.length === 2 }" role="radiogroup" :aria-label="`Vota: ${n.opciones.map(textoPlano).join(', ')}`">
+        <button v-for="(op, i) in n.opciones" :key="i" role="radio" :aria-checked="vs.mio === i" :disabled="Number.isInteger(vs.mio)" class="enc__op" :class="{ on: vs.mio === i }" :style="verResultados ? { order: puesto[i] } : null" @click="elegirOpcion(i)">
           <span class="enc__cab"><strong>{{ op }}</strong><span v-if="verResultados" class="enc__pct" :title="`${fmt(vs.votos[i])} ${vs.votos[i] === 1 ? 'voto' : 'votos'}`">{{ vs.pct[i] }}%</span></span>
           <span v-if="verResultados" class="enc__barra" aria-hidden="true"><span :style="{ width: vs.pct[i] + '%' }"></span></span>
         </button>
@@ -179,13 +181,15 @@ async function compartir() {
         <h1>{{ n.nombre }}</h1>
         <!-- Categoría y lugar (u «Online») en la misma línea -->
         <p class="det__linea"><span class="det__cat">{{ sub?.nombre || cat.nombre }}</span><span class="det__lugar"><Icono :nombre="n.online ? 'globo' : 'ubicacion'" :tam="15" /> {{ esLugar ? (n.online ? 'Online' : [n.distrito, n.ciudad].filter(Boolean).join(', ') || 'Perú') : ciudadTema.replace(/, Perú$/, '') }}</span></p>
-        <p class="det__op">Opiniones · <span>{{ r.total.toLocaleString('es-PE') }}</span>
-          <!-- Ordenar: solo el ícono, junto al conteo. Cada toque alterna mayor↔menor -->
-          <button v-if="opiniones.length > 1" class="det__orden-ic" :aria-label="`Ordenar: ${ORDENES[orden]}. Tocar para cambiar`" :title="ORDENES[orden]" @click="alternarOrden"><Icono nombre="ordenar" :tam="17" /></button>
-        </p>
 
       </div>
-      <div class="det__nota"><Nota :valor="r.promedio" tam="lg" :decimales="1" /></div>
+      <!-- A la derecha: nota y, debajo, «Opiniones · N» con el botón de ordenar (pedido de David) -->
+      <div class="det__nota"><Nota :valor="r.promedio" tam="lg" :decimales="1" />
+          <p class="det__op">Opiniones · <span>{{ r.total.toLocaleString('es-PE') }}</span>
+            <!-- Ordenar: solo el ícono, junto al conteo. Cada toque alterna mayor↔menor -->
+            <button v-if="opiniones.length > 1" class="det__orden-ic" :aria-label="`Ordenar: ${ORDENES[orden]}. Tocar para cambiar`" :title="ORDENES[orden]" @click="alternarOrden"><Icono nombre="ordenar" :tam="17" /></button>
+          </p>
+      </div>
     </header>
 
     <!-- Primera vez: «Opinar ahora» (morado). Si ya opinaste: «Volver a opinar» (gris, con nube) -->
@@ -241,7 +245,8 @@ async function compartir() {
 .det__op span { font-weight: 400; color: var(--suave); }
 .det__meta { display: flex; align-items: center; gap: 6px; font-size: 16px; color: var(--texto); }
 .det__meta svg { color: var(--suave); }
-.det__nota { flex: none; padding-left: 18px; border-left: 1px solid var(--linea); }
+.det__nota { flex: none; display: grid; justify-items: end; gap: 4px; padding-left: 18px; border-left: 1px solid var(--linea); }
+.det__nota .det__op { font-size: 14px; white-space: nowrap; }
 .det__calificar { border-radius: 16px; font-size: 17px; margin-bottom: 22px; }
 .det__volver-opinar .ic-logo { display: inline-block; vertical-align: middle; margin-right: 6px; }
 
@@ -268,6 +273,7 @@ async function compartir() {
 .enc { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; padding: 10px 0; margin: 2px 0 18px; border-top: 1px solid #e6e6ea; border-bottom: 1px solid #e6e6ea; }
 .enc.dos:not(.votado)::after { content: ''; position: absolute; left: 50%; top: 16%; bottom: 16%; width: 1px; background: #e6e6ea; pointer-events: none; }
 .enc.votado { grid-template-columns: 1fr; }
+.enc__op:disabled { cursor: default; opacity: 1; color: inherit; }
 .enc__op { display: grid; gap: 8px; min-height: 58px; align-content: center; padding: 10px 12px; border: 0; border-radius: 14px; background: #fff; text-align: left; cursor: pointer; transition: background .15s; }
 .enc__op:hover { background: #faf9fd; }
 .enc__op.on { background: #f5f0fe; }

@@ -40,7 +40,7 @@ function buscar(e) {
   <div class="bus" :class="{ 'bus--grande': grande }" @focusout="e => !$el.contains(e.relatedTarget) && (abierto = false)">
     <form class="bus__caja" role="search" @submit.prevent="buscar">
       <Icono nombre="buscar" :tam="grande ? 22 : 19" class="bus__lupa" />
-      <input v-model="q" class="bus__input" type="search" :placeholder="placeholder" aria-label="Buscar"
+      <input v-model="q" class="bus__input" type="search" maxlength="80" :placeholder="placeholder" aria-label="Buscar"
         autocomplete="off" @focus="abierto = true" @input="abierto = true" @keydown.esc="abierto = false" />
       <button v-if="grande" class="btn btn-primario bus__btn" type="submit">Buscar</button>
     </form>

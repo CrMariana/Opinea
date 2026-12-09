@@ -17,11 +17,15 @@ import AgregarLista from '../components/AgregarLista.vue'
 import EditarLista from '../components/EditarLista.vue'
 import CompartirPerfil from '../components/CompartirPerfil.vue'
 import { categoriaPorId, tipoDe, iconoDe } from '../data/categorias.js'
-import { estado, sinRepetir, USUARIO_RE, USUARIO_MAX, aUsuario, usuarioLibre, sugerirUsuario, buscarOpinion, misResenas, negocioPorId, alternarEnPerfil, alternarComentarios, alternarGuardado, avisar, esVS } from '../store.js'
+import { estado, sinRepetir, USUARIO_RE, USUARIO_MAX, aUsuario, usuarioLibre, sugerirUsuario, buscarOpinion, misResenas, negocioPorId, alternarEnPerfil, alternarComentarios, alternarGuardado, avisar, esVS, antiguedad, eliminarResena } from '../store.js'
 import { conPunto, textoReal } from '../lib/texto.js'
 
 // Menú (⋯) y «Ver más» de cada publicación
 const menuId = ref(null)
+// Escape cierra el menú de una publicación (QA BUG-15)
+const escMenu = e => { if (e.key === 'Escape') menuId.value = null }
+onMounted(() => window.addEventListener('keydown', escMenu))
+onUnmounted(() => window.removeEventListener('keydown', escMenu))
 const expandidos = ref({})
 // Textos que no entran en 3 líneas (se mide en pantalla): solo esos muestran «Ver más»
 const desborda = ref({})
@@ -78,6 +82,9 @@ const foto = ref(estado.usuario?.foto || '')
 // Las respuestas a consultas no se muestran en el perfil (ni cuentan como opiniones)
 // Solo opiniones: sin respuestas a consultas ni opiniones en debates
 const mias = computed(() => misResenas().filter(x => !x.negocio.comunidad && !esVS(x.negocio)))
+// El conteo de arriba no suma las ocultas (QA BUG-14)
+const visiblesMias = computed(() => mias.value.filter(x => x.resena.enPerfil !== false).length)
+function borrarMia(o) { if (!confirm('¿Eliminar esta opinión? No se puede deshacer.')) return; eliminarResena(o.id); avisar('Opinión eliminada') }
 // Avales recibidos (como los «me gusta») en mis opiniones
 const avales = computed(() => mias.value.reduce((t, x) => t + (x.resena.likes || 0), 0))
 const publicas = computed(() => mias.value.filter(x => x.resena.enPerfil !== false))
@@ -182,13 +189,18 @@ function guardar() {
   if (!nombre.value.trim()) return avisar('Escribe tu nombre')
   if (!usuario.value) usuario.value = sugerirUsuario(nombre.value, apellido.value)
   if (errorUsuario.value) return avisar(errorUsuario.value)
+  // Enlaces en la descripción: se quitan también del campo y se avisa (QA BUG-12)
+  const bioLimpia = limpiarBio(bio.value.trim())
+  const habiaEnlace = bioLimpia !== bio.value.trim().slice(0, MAX_BIO)
+  bio.value = bioLimpia
   estado.usuario = {
     ...(estado.usuario || {}),
     nombre: nombre.value.trim(), apellido: apellido.value.trim(), usuario: usuario.value, nacimiento: nacimiento.value,
-    bio: limpiarBio(bio.value.trim()), foto: foto.value
+    bio: bioLimpia, foto: foto.value,
+    desde: estado.usuario?.desde || new Date().toISOString()
   }
   configurando.value = false
-  avisar('Perfil guardado')
+  avisar(habiaEnlace ? 'Perfil guardado. Los enlaces no se permiten en la descripción' : 'Perfil guardado')
 }
 function cambiarVisibilidad(r) {
   alternarEnPerfil(r)
@@ -209,10 +221,10 @@ const bonito = t => {
       <span v-if="!configurando" class="av"><img v-if="estado.usuario?.foto" :src="estado.usuario.foto" alt="Foto de perfil" /><template v-else>{{ inicial }}</template></span>
       <div v-if="estado.usuario && !configurando" class="quien">
         <h1 :title="[bonito(estado.usuario.nombre), bonito(estado.usuario.apellido)].filter(Boolean).join(' ')">{{ [bonito(estado.usuario.nombre), bonito(estado.usuario.apellido)].filter(Boolean).join(' ') }}</h1>
-        <p v-if="estado.usuario.usuario" class="arroba">@{{ estado.usuario.usuario }}</p>
+        <p v-if="estado.usuario.usuario" class="arroba">@{{ estado.usuario.usuario }}<template v-if="estado.usuario.desde"><span class="arroba__punto" aria-hidden="true"></span><span class="arroba__desde">{{ antiguedad(estado.usuario.desde) }}</span></template></p>
         <p v-if="estado.usuario.bio" class="bio">{{ estado.usuario.bio }}</p>
         <div class="cifras">
-          <div class="cifra"><span class="cifra__v"><Icono nombre="chat" :tam="22" /> {{ mias.length }}</span><small>Opiniones</small></div>
+          <div class="cifra"><span class="cifra__v"><Icono nombre="chat" :tam="22" /> {{ visiblesMias }}</span><small>Opiniones</small></div>
           <span class="cifra__sep"></span>
           <div class="cifra"><span class="cifra__v"><Icono nombre="estrella" :tam="22" :relleno="true" class="cifra__est" /> {{ promedio }}</span><small>Promedio</small></div>
           <span class="cifra__sep"></span>
@@ -232,10 +244,10 @@ const bonito = t => {
         <RecortarFoto v-if="porRecortar" :src="porRecortar" circular @listo="fotoRecortada" @cancelar="cerrarRecorte" />
         <div class="dos">
           <label class="etq">Nombre
-            <input v-model="nombre" class="input" placeholder="Tu nombre" />
+            <input v-model="nombre" class="input" maxlength="30" placeholder="Tu nombre" />
           </label>
           <label class="etq">Apellido
-            <input v-model="apellido" class="input" placeholder="Tu apellido" />
+            <input v-model="apellido" class="input" maxlength="30" placeholder="Tu apellido" />
           </label>
         </div>
         <label class="etq">Usuario
@@ -351,6 +363,7 @@ const bonito = t => {
                   <button v-if="verGuardados" @click="menuId = null; alternarGuardado(o); avisar('Quitada de guardados')"><Icono nombre="marcador" :tam="16" /> Quitar de guardados</button>
                   <button v-if="o.propia" @click="accion(alternarEnPerfil, o)"><Icono :nombre="o.enPerfil === false ? 'ojo' : 'ojoOff'" :tam="16" /> {{ o.enPerfil === false ? 'Mostrar en mi perfil' : 'Ocultar de mi perfil' }}</button>
                   <button v-if="o.propia" @click="accion(alternarComentarios, o)"><Icono nombre="chat" :tam="16" /> {{ o.comentariosCerrados ? 'Abrir comentarios' : 'Cerrar comentarios' }}</button>
+                  <button v-if="o.propia" class="pub__menu-borrar" @click="menuId = null; borrarMia(o)"><Icono nombre="cerrar" :tam="16" /> Eliminar opinión</button>
                 </div>
               </div>
             </div>
@@ -567,7 +580,7 @@ const bonito = t => {
 /* Abierta con «Ver más»: el cuadro de la imagen mantiene su tamaño (no se estira) */
 .pub__oculta { color: var(--suave); font-weight: 600; }
 .pub__menu-wrap { position: relative; flex: none; margin: 0 -6px 0 auto; }
-.pub__puntos { border: 0; background: none; color: var(--tenue); padding: 4px; border-radius: 8px; cursor: pointer; display: grid; }
+.pub__puntos { border: 0; background: none; color: var(--suave); padding: 4px; border-radius: 8px; cursor: pointer; display: grid; }
 .pub__puntos:hover { color: var(--tinta); }
 .pub__menu { position: absolute; right: 0; bottom: calc(100% + 4px); z-index: 20; min-width: 220px; display: grid; padding: 6px; background: #fff; border: 1px solid var(--linea); border-radius: 12px; box-shadow: var(--sombra-md); }
 .pub__menu button { display: flex; align-items: center; gap: 10px; text-align: left; border: 0; background: none; padding: 10px 12px; border-radius: 8px; font-size: 14.5px; color: var(--tinta); cursor: pointer; }
@@ -593,4 +606,10 @@ const bonito = t => {
 .pub__dato { font-size: 13.5px; gap: 5px; }
 .pub__menu-wrap { margin: 0 -6px 0 0; }
 @media (max-width: 420px) { .pub__mini { width: 80px; min-height: 112px; height: auto; } .pub { padding: 11px; gap: 12px; } .pub .pub__cuerpo { min-height: 112px; } .pub__acc { gap: 12px; } }
+
+/* «@usuario · Desde 07 Dic. 2026» */
+.arroba { display: flex; align-items: center; flex-wrap: wrap; gap: 0 8px; }
+.arroba__punto { width: 3px; height: 3px; border-radius: 50%; background: #c4c4cf; }
+.arroba__desde { font-size: 13px; color: var(--tenue, #9a9aa8); }
+.pub__menu .pub__menu-borrar, .pub__menu .pub__menu-borrar svg { color: #d14343; }
 </style>

@@ -2,11 +2,15 @@
 // «Agregar a lista»: mis listas con una casilla cada una, crear una lista nueva con su nombre y «Guardar» para aplicar.
 // Cada lista tiene su menú «⋮» para cambiarle el nombre o eliminarla (con confirmación).
 import { ref, nextTick } from 'vue'
+import { onMounted as __om, onUnmounted as __ou } from 'vue'
 import Icono from './Icono.vue'
 import { estado, crearLista, alternarEnLista, renombrarLista, borrarLista, avisar } from '../store.js'
 
 const props = defineProps({ opinionId: { type: String, required: true } })
 const emit = defineEmits(['cerrar'])
+// Escape cierra el popup (QA BUG-15)
+const __esc = e => { if (e.key === 'Escape') emit('cerrar') }
+__om(() => window.addEventListener('keydown', __esc)); __ou(() => window.removeEventListener('keydown', __esc))
 const MAX = 30
 const creando = ref(!estado.misListas.length)
 const nombre = ref('')
