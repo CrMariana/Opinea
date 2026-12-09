@@ -13,7 +13,7 @@ import ListaMenciones from './ListaMenciones.vue'
 import { usarMenciones } from '../lib/menciones.js'
 import CompartirOpinion from './CompartirOpinion.vue'
 import { conPunto, textoReal } from '../lib/texto.js'
-import { estado, sinRepetir, usuarioDe, alternarMeGusta, alternarGuardado, comentar, avisar, alternarEnPerfil, alternarComentarios, alternarCompartido, eliminarResena, CORTE_VER_MAS, CORTE_POPUP } from '../store.js'
+import { estado, sinRepetir, usuarioDe, alternarMeGusta, alternarGuardado, comentar, avisar, alternarEnPerfil, alternarComentarios, alternarCompartido, eliminarResena, abrirEditarResena, CORTE_VER_MAS, CORTE_POPUP } from '../store.js'
 
 // compacta: en el carrusel todas las tarjetas miden lo mismo (4 líneas); lo demás se abre con «Ver más»
 const props = defineProps({ opinion: { type: Object, required: true }, sobre: { type: Object, default: null }, compacta: Boolean })
@@ -172,7 +172,7 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
       <button type="button" class="op__av" :aria-label="`Ver perfil de ${o.autor}`" @click="irAPerfil"><img v-if="o.propia && estado.usuario?.foto" :src="estado.usuario.foto" alt="" /><template v-else>{{ iniciales(o.autor) }}</template></button>
       <div class="op__quien">
         <strong><button class="op__autor" :title="o.autor" :aria-label="`Ver perfil de ${o.autor}`" @click="irAPerfil">{{ o.autor }}</button><span v-if="o.propia" class="op__tu">Tú</span></strong>
-        <small>{{ fecha(o.fecha) }}</small>
+        <small>{{ fecha(o.fecha) }}<template v-if="o.editada"> · editada</template></small>
       </div>
       <div class="op__acc">
       <!-- Solo puntuación (sin texto ni fotos): no hay nada que avalar ni comentar; queda solo el «⋯» -->
@@ -203,6 +203,7 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
             <button v-if="o.propia" role="menuitem" @click="alternarMenuPropio(alternarComentarios)">
               <Icono nombre="chat" :tam="16" /> {{ comentariosCerrados ? 'Abrir comentarios' : 'Cerrar comentarios' }}
             </button>
+            <button v-if="o.propia && negocio" role="menuitem" @click="menuAbierto = false; abrirEditarResena(negocio.id, o.id)"><Icono nombre="lapiz" :tam="16" /> Editar {{ enComunidad ? 'respuesta' : 'opinión' }}</button>
             <button v-if="o.propia" role="menuitem" class="op__borrar" @click="borrarPropia"><Icono nombre="cerrar" :tam="16" /> Eliminar opinión</button>
           </div>
         </template>

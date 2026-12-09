@@ -490,11 +490,25 @@ export function alternarReacciones(resena) {
 }
 
 // ---------- Popup "Calificar" ----------
-export const modalCalificar = reactive({ abierto: false, id: '', nuevo: '', crear: false, cat: '', sub: '' })
+export const modalCalificar = reactive({ abierto: false, id: '', nuevo: '', crear: false, cat: '', sub: '', editar: '' })
 // crear = true: el popup abre con lo escrito ya creado (desde el campo del inicio)
 // cat/sub: el popup abre con esa categoría ya elegida; solo falta escribir el nombre
 export function abrirCalificar(id = '', nuevo = '', crear = false, cat = '', sub = '', debate = false) {
-  Object.assign(modalCalificar, { abierto: true, id: String(id || ''), nuevo: String(nuevo || ''), crear: !!crear, cat: cat || '', sub: sub || '', debate: !!debate })
+  Object.assign(modalCalificar, { abierto: true, id: String(id || ''), nuevo: String(nuevo || ''), crear: !!crear, cat: cat || '', sub: sub || '', debate: !!debate, editar: '' })
+}
+// Editar una opinión propia: abre el mismo popup con la nota, el texto y las fotos ya puestos
+export function abrirEditarResena(negocioId, resenaId) {
+  Object.assign(modalCalificar, { abierto: true, id: String(negocioId), nuevo: '', crear: false, cat: '', sub: '', debate: false, editar: String(resenaId) })
+}
+export function actualizarResena(resenaId, { estrellas, texto, fotos = [], enPerfil, menciones = [] }) {
+  for (const n of estado.negocios) {
+    const r = n.resenas.find(x => x.id === resenaId && x.propia)
+    if (!r) continue
+    if (estrellas !== null && estrellas !== undefined) r.estrellas = estrellas
+    Object.assign(r, { texto, fotos: [...fotos], foto: fotos[0] || '', enPerfil, menciones, editada: new Date().toISOString() })
+    return r
+  }
+  return null
 }
 export function cerrarCalificar() { modalCalificar.abierto = false }
 

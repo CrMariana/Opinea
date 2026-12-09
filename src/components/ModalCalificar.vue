@@ -11,7 +11,7 @@ import ListaMenciones from './ListaMenciones.vue'
 import RecortarFoto from './RecortarFoto.vue'
 import CrearComunidad from './CrearComunidad.vue'
 import { usarMenciones } from '../lib/menciones.js'
-import { estado, negocioPorId, agregarResena, crearNegocio, avisar, ciudadActual, modalCalificar, cerrarCalificar, resumen, MAX_OPINION, esVS, opcionesDeNombre } from '../store.js'
+import { estado, negocioPorId, agregarResena, crearNegocio, avisar, ciudadActual, modalCalificar, cerrarCalificar, actualizarResena, resumen, MAX_OPINION, esVS, opcionesDeNombre } from '../store.js'
 import { categoriaPorId, CATEGORIAS, CIUDADES, tipoDe, iconoDe } from '../data/categorias.js'
 import { DEPARTAMENTOS } from '../data/ubicaciones.js'
 import { normalizar, analizar } from '../lib/buscar.js'
@@ -252,9 +252,15 @@ function comunidadCreada(c) {
 // Opinión y foto
 const texto = ref('')
 // Hasta 3 fotos por opinión
+// Editar una opinión propia: los campos empiezan con lo que ya había escrito
+const editando = modalCalificar.editar ? negocio.value?.resenas.find(r => r.id === modalCalificar.editar && r.propia) || null : null
+if (editando) {
+  estrellas.value = typeof editando.estrellas === 'number' ? editando.estrellas : 0
+  texto.value = editando.texto || ''
+}
 const MAX_FOTOS = 3
-const fotos = ref([])
-const enPerfil = ref(estado.mostrarEnPerfilPorDefecto)
+const fotos = ref(editando ? [...(editando.fotos?.length ? editando.fotos : editando.foto ? [editando.foto] : [])] : [])
+const enPerfil = ref(editando ? editando.enPerfil !== false : estado.mostrarEnPerfilPorDefecto)
 const restantes = computed(() => MAX_OPINION - texto.value.length)
 const puedePublicar = computed(() => !!negocio.value && esComunidad.value ? texto.value.trim().length >= 2 : !!negocio.value && (esDebateVS.value ? texto.value.trim().length >= 2 : estrellas.value > 0) && (negocio.value.categoriaElegida !== false || !puedeEditar.value) && (negocio.value.nombre || '').trim().length >= 2)
 
@@ -307,6 +313,12 @@ function publicar() {
   seGuardo = true
   // Tomamos lo que realmente hay en el campo (en iOS el autocorrector o el dictado pueden no haberlo guardado aún)
   if (campoTxt.value) texto.value = campoTxt.value.value
+  if (editando) {
+    actualizarResena(editando.id, { estrellas: esComunidad.value ? null : estrellas.value, texto: texto.value.trim().slice(0, MAX_OPINION), fotos: [...fotos.value], enPerfil: enPerfil.value, menciones: menc.vigentes() })
+    avisar(esComunidad.value ? 'Respuesta actualizada' : 'Opinión actualizada')
+    cerrarCalificar()
+    return
+  }
   const r = agregarResena(negocio.value.id, {
     estrellas: esComunidad.value || esDebateVS.value ? null : estrellas.value, opcion: null,
     texto: texto.value.trim().slice(0, MAX_OPINION),
@@ -338,7 +350,7 @@ function terminar() {
     <div v-else-if="!publicado" class="hoja cal" role="dialog" aria-modal="true" aria-labelledby="calTitulo">
       <div class="cal__cab">
         <!-- Diseño de David: «Crear Calificación» al crear (o elegir dónde opinar); en una página ya abierta, «Tu opinión» -->
-        <h2 id="calTitulo"><template v-if="esComunidad">Tu respuesta</template><template v-else-if="negocio && !puedeEditar">Tu opinión</template><template v-else><span>Crear</span> Calificación</template></h2>
+        <h2 id="calTitulo"><template v-if="editando"><span>Editar</span> {{ esComunidad ? 'respuesta' : 'opinión' }}</template><template v-else-if="esComunidad">Tu respuesta</template><template v-else-if="negocio && !puedeEditar">Tu opinión</template><template v-else><span>Crear</span> Calificación</template></h2>
         <!-- Pestañas solo con íconos: Opina (preseleccionada) y Consulta pública (con encuesta opcional) -->
         <div v-if="!esComunidad && !(negocio && !puedeEditar)" class="modo" role="tablist" aria-label="Qué quieres hacer">
           <button type="button" role="tab" aria-selected="true" aria-label="Calificación" title="Calificación" class="modo__b on"><Icono nombre="estrella" :tam="21" /></button>
@@ -495,7 +507,7 @@ function terminar() {
 
       <!-- Lugar nuevo sin categoría: el botón se habilita al elegirla -->
       <p v-if="negocio && !esComunidad && negocio.categoriaElegida === false && !puedePublicar" class="cal__falta">Elige una categoría para publicar.</p>
-      <button v-if="negocio" class="cal__publicar" :class="{ listo: puedePublicar }" :disabled="!puedePublicar" @click="publicar"><template v-if="esComunidad">Responder</template><template v-else><span>Publicar</span> Calificación</template></button>
+      <button v-if="negocio" class="cal__publicar" :class="{ listo: puedePublicar }" :disabled="!puedePublicar" @click="publicar"><template v-if="editando">Guardar cambios</template><template v-else-if="esComunidad">Responder</template><template v-else><span>Publicar</span> Calificación</template></button>
     </div>
     </Transition>
     <!-- Elegir ícono (Lucide) de la página nueva -->
