@@ -203,8 +203,9 @@ function intentarComentar() { if (comentariosCerrados.value) avisar('El autor ce
             <button v-if="o.propia" role="menuitem" @click="alternarMenuPropio(alternarComentarios)">
               <Icono nombre="chat" :tam="16" /> {{ comentariosCerrados ? 'Abrir comentarios' : 'Cerrar comentarios' }}
             </button>
-            <button v-if="o.propia && negocio" role="menuitem" @click="menuAbierto = false; abrirEditarResena(negocio.id, o.id)"><Icono nombre="lapiz" :tam="16" /> Editar {{ enComunidad ? 'respuesta' : 'opinión' }}</button>
-            <button v-if="o.propia" role="menuitem" class="op__borrar" @click="borrarPropia"><Icono nombre="cerrar" :tam="16" /> Eliminar opinión</button>
+            <!-- Editar / Eliminar ocultos: David decidió que las opiniones no se editan ni se borran (dic. 2026) -->
+            <button v-if="false && o.propia && negocio" role="menuitem" @click="menuAbierto = false; abrirEditarResena(negocio.id, o.id)"><Icono nombre="lapiz" :tam="16" /> Editar {{ enComunidad ? 'respuesta' : 'opinión' }}</button>
+            <button v-if="false && o.propia" role="menuitem" class="op__borrar" @click="borrarPropia"><Icono nombre="cerrar" :tam="16" /> Eliminar opinión</button>
           </div>
         </template>
       </div>

@@ -225,9 +225,7 @@ const bonito = t => {
         <p v-if="estado.usuario.bio" class="bio">{{ estado.usuario.bio }}</p>
         <div class="cifras">
           <div class="cifra"><span class="cifra__v"><Icono nombre="chat" :tam="22" /> {{ visiblesMias }}</span><small>Opiniones</small></div>
-          <span class="cifra__sep"></span>
           <div class="cifra"><span class="cifra__v"><Icono nombre="estrella" :tam="22" :relleno="true" class="cifra__est" /> {{ promedio }}</span><small>Promedio</small></div>
-          <span class="cifra__sep"></span>
           <div class="cifra"><span class="cifra__v"><Icono nombre="verificado" :tam="22" /> {{ avales }}</span><small>Avales</small></div>
         </div>
       </div>
@@ -363,8 +361,9 @@ const bonito = t => {
                   <button v-if="verGuardados" @click="menuId = null; alternarGuardado(o); avisar('Quitada de guardados')"><Icono nombre="marcador" :tam="16" /> Quitar de guardados</button>
                   <button v-if="o.propia" @click="accion(alternarEnPerfil, o)"><Icono :nombre="o.enPerfil === false ? 'ojo' : 'ojoOff'" :tam="16" /> {{ o.enPerfil === false ? 'Mostrar en mi perfil' : 'Ocultar de mi perfil' }}</button>
                   <button v-if="o.propia" @click="accion(alternarComentarios, o)"><Icono nombre="chat" :tam="16" /> {{ o.comentariosCerrados ? 'Abrir comentarios' : 'Cerrar comentarios' }}</button>
-                  <button v-if="o.propia" @click="menuId = null; abrirEditarResena(n.id, o.id)"><Icono nombre="lapiz" :tam="16" /> Editar opinión</button>
-                  <button v-if="o.propia" class="pub__menu-borrar" @click="menuId = null; borrarMia(o)"><Icono nombre="cerrar" :tam="16" /> Eliminar opinión</button>
+                  <!-- Editar / Eliminar ocultos: David decidió que las opiniones no se editan ni se borran (dic. 2026) -->
+                  <button v-if="false && o.propia" @click="menuId = null; abrirEditarResena(n.id, o.id)"><Icono nombre="lapiz" :tam="16" /> Editar opinión</button>
+                  <button v-if="false && o.propia" class="pub__menu-borrar" @click="menuId = null; borrarMia(o)"><Icono nombre="cerrar" :tam="16" /> Eliminar opinión</button>
                 </div>
               </div>
             </div>

@@ -70,8 +70,9 @@ const puesto = computed(() => vs.value ? vs.value.votos.map((v, i) => vs.value.v
 
 // Orden de opiniones (botón ↑↓)
 // Solo dos órdenes: de mayor a menor y de menor a mayor (por estrellas)
-const ORDENES = { mejores: 'De mayor a menor', peores: 'De menor a mayor' }
-const orden = ref('mejores')
+// Por defecto, orden cronológico (la más reciente arriba); las flechas alternan mayor→menor, menor→mayor y vuelven a recientes
+const ORDENES = { recientes: 'Más recientes', mejores: 'De mayor a menor', peores: 'De menor a mayor' }
+const orden = ref('recientes')
 const verOrden = ref(false)
 const verMenu = ref(false)
 const pagina = ref(1)
@@ -105,7 +106,7 @@ watch([idOpinion, () => opiniones.value.length], async () => {
   document.getElementById(`op-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
 }, { immediate: true })
 function elegirOrden(k) { orden.value = k; verOrden.value = false }
-function alternarOrden() { orden.value = orden.value === 'mejores' ? 'peores' : 'mejores'; avisar(ORDENES[orden.value]) }
+function alternarOrden() { orden.value = { recientes: 'mejores', mejores: 'peores', peores: 'recientes' }[orden.value] || 'recientes'; avisar(ORDENES[orden.value]) }
 
 // Cerrar menús al tocar fuera
 const cerrarMenus = e => { if (!e.target.closest('.menu-wrap')) { verOrden.value = false; verMenu.value = false } }
@@ -187,7 +188,7 @@ async function compartir() {
       <div class="det__nota"><Nota :valor="r.promedio" tam="lg" :decimales="1" />
           <p class="det__op">Opiniones · <span>{{ r.total.toLocaleString('es-PE') }}</span>
             <!-- Ordenar: solo el ícono, junto al conteo. Cada toque alterna mayor↔menor -->
-            <button v-if="opiniones.length > 1" class="det__orden-ic" :aria-label="`Ordenar: ${ORDENES[orden]}. Tocar para cambiar`" :title="ORDENES[orden]" @click="alternarOrden"><Icono nombre="ordenar" :tam="17" /></button>
+            <button v-if="opiniones.length > 1" class="det__orden-ic" :class="{ on: orden !== 'recientes' }" :aria-label="`Ordenar: ${ORDENES[orden]}. Tocar para cambiar`" :title="ORDENES[orden]" @click="alternarOrden"><Icono nombre="ordenar" :tam="17" /></button>
           </p>
       </div>
     </header>
@@ -242,6 +243,7 @@ async function compartir() {
 .det__op { display: flex; align-items: center; gap: 4px; font-size: 16px; font-weight: 500; color: var(--texto); }
 .det__orden-ic { display: grid; place-items: center; width: 30px; height: 30px; margin-left: 2px; border: 0; border-radius: 8px; background: none; color: var(--suave); cursor: pointer; }
 .det__orden-ic:hover { background: var(--linea-suave); color: var(--primario-700); }
+.det__orden-ic.on { color: var(--primario); } /* ordenado por nota: flechas en morado */
 .det__op span { font-weight: 400; color: var(--suave); }
 .det__meta { display: flex; align-items: center; gap: 6px; font-size: 16px; color: var(--texto); }
 .det__meta svg { color: var(--suave); }

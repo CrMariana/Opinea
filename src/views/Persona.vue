@@ -81,9 +81,7 @@ function volver() { window.history.length > 1 ? router.back() : router.push('/')
         <p v-if="soyYo && estado.usuario.bio" class="bio">{{ estado.usuario.bio }}</p>
         <div class="cifras">
           <div class="cifra"><span class="cifra__v"><Icono nombre="chat" :tam="22" /> {{ opiniones.length }}</span><small>Opiniones</small></div>
-          <span class="cifra__sep"></span>
           <div class="cifra"><span class="cifra__v"><Icono nombre="estrella" :tam="22" :relleno="true" /> {{ promedio }}</span><small>Promedio</small></div>
-          <span class="cifra__sep"></span>
           <div class="cifra"><span class="cifra__v"><Icono nombre="verificado" :tam="22" /> {{ avales }}</span><small>Avales</small></div>
         </div>
       </div>
@@ -102,15 +100,16 @@ function volver() { window.history.length > 1 ? router.back() : router.push('/')
             <Icono v-else :nombre="iconoDe(n)" :tam="18" :grosor="1.8" />
           </span>
           <div class="pub__cuerpo">
+            <!-- Mismo diseño que las tarjetas de mi perfil: categoría arriba, nombre + nota, texto y pie con fecha y acciones -->
+            <p class="pub__meta"><b>{{ tipoDe(n) }}</b><template v-if="dondeDe(o, n)"><span class="pub__punto"></span><span class="pub__lugar"><Icono :nombre="n.online || o.online ? 'globo' : 'ubicacion'" :tam="12" /> {{ dondeDe(o, n) }}</span></template></p>
             <div class="pub__cab">
               <RouterLink :to="`/negocio/${n.id}`" class="pub__nombre">{{ n.nombre }}</RouterLink>
               <span v-if="typeof o.estrellas === 'number' && o.estrellas > 0" class="pub__nota">{{ Number(o.estrellas).toFixed(1) }} <Icono nombre="estrella" :tam="15" :relleno="true" /></span>
             </div>
-            <p class="pub__meta"><b>{{ tipoDe(n) }}</b><template v-if="dondeDe(o, n)"> · <span class="pub__lugar"><Icono :nombre="n.online || o.online ? 'globo' : 'ubicacion'" :tam="13" /> {{ dondeDe(o, n) }}</span></template></p>
-            <p class="pub__fecha">{{ fecha(o.fecha) }}</p>
             <p class="pub__texto" :class="{ corto: !expandidos[o.id] }" :data-op="o.id"><TextoMenciones v-if="textoReal(o.texto)" :texto="conPunto(textoReal(o.texto))" :menciones="o.menciones" /></p>
             <button v-if="desborda[o.id] || expandidos[o.id]" class="pub__mas" @click="expandidos[o.id] = !expandidos[o.id]">{{ expandidos[o.id] ? 'Ver menos' : 'Ver más' }} <Icono :nombre="expandidos[o.id] ? 'arriba' : 'abajo'" :tam="13" /></button>
             <div class="pub__acc">
+              <p class="pub__fecha">{{ fecha(o.fecha) }}</p>
               <span class="pub__dato" title="Avales"><Icono nombre="verificado" :tam="18" /> {{ o.likes || 0 }}</span>
               <span class="pub__dato" title="Comentarios"><Icono nombre="chat" :tam="18" /> {{ (o.comentarios || []).length }}</span>
               <button class="pub__btn" :class="{ on: estado.compartidos.includes(o.id) }" aria-label="Compartir en mi perfil" title="Compartir en mi perfil" @click="compartir(o)"><Icono nombre="reenviar" :tam="19" /></button>
@@ -135,15 +134,16 @@ function volver() { window.history.length > 1 ? router.back() : router.push('/')
             <Icono v-else :nombre="iconoDe(n)" :tam="18" :grosor="1.8" />
           </span>
           <div class="pub__cuerpo">
+            <!-- Mismo diseño que las tarjetas de mi perfil: categoría arriba, nombre + nota, texto y pie con fecha y acciones -->
+            <p class="pub__meta"><b>{{ tipoDe(n) }}</b><template v-if="dondeDe(o, n)"><span class="pub__punto"></span><span class="pub__lugar"><Icono :nombre="n.online || o.online ? 'globo' : 'ubicacion'" :tam="12" /> {{ dondeDe(o, n) }}</span></template></p>
             <div class="pub__cab">
               <RouterLink :to="`/negocio/${n.id}`" class="pub__nombre">{{ n.nombre }}</RouterLink>
               <span v-if="typeof o.estrellas === 'number' && o.estrellas > 0" class="pub__nota">{{ Number(o.estrellas).toFixed(1) }} <Icono nombre="estrella" :tam="15" :relleno="true" /></span>
             </div>
-            <p class="pub__meta"><b>{{ tipoDe(n) }}</b><template v-if="dondeDe(o, n)"> · <span class="pub__lugar"><Icono :nombre="n.online || o.online ? 'globo' : 'ubicacion'" :tam="13" /> {{ dondeDe(o, n) }}</span></template></p>
-            <p class="pub__fecha">{{ fecha(o.fecha) }}</p>
             <p class="pub__texto" :class="{ corto: !expandidos[o.id] }" :data-op="o.id"><TextoMenciones v-if="textoReal(o.texto)" :texto="conPunto(textoReal(o.texto))" :menciones="o.menciones" /></p>
             <button v-if="desborda[o.id] || expandidos[o.id]" class="pub__mas" @click="expandidos[o.id] = !expandidos[o.id]">{{ expandidos[o.id] ? 'Ver menos' : 'Ver más' }} <Icono :nombre="expandidos[o.id] ? 'arriba' : 'abajo'" :tam="13" /></button>
             <div class="pub__acc">
+              <p class="pub__fecha">{{ fecha(o.fecha) }}</p>
               <span class="pub__dato" title="Avales"><Icono nombre="verificado" :tam="18" /> {{ o.likes || 0 }}</span>
               <span class="pub__dato" title="Comentarios"><Icono nombre="chat" :tam="18" /> {{ (o.comentarios || []).length }}</span>
               <button class="pub__btn" :class="{ on: estado.compartidos.includes(o.id) }" aria-label="Compartir en mi perfil" title="Compartir en mi perfil" @click="compartir(o)"><Icono nombre="reenviar" :tam="19" /></button>
@@ -247,4 +247,23 @@ function volver() { window.history.length > 1 ? router.back() : router.push('/')
 
 .vacio { color: var(--suave); text-align: center; padding: 30px 0; }
 @media (max-width: 420px) { .cab { gap: 16px; } .av { width: 84px; height: 84px; } }
+/* Tarjeta de opinión del perfil, versión 2 (más jerarquía, menos plana) */
+.pub { gap: 14px; padding: 12px; border: 0; border-radius: 20px; box-shadow: 0 1px 2px rgba(20, 10, 60, .04), 0 8px 24px -14px rgba(20, 10, 60, .18); }
+@media (hover: hover) { .pub:hover { box-shadow: 0 1px 2px rgba(20, 10, 60, .05), 0 12px 28px -14px rgba(97, 20, 240, .28); } }
+.pub__mini { width: 96px; height: auto; min-height: 128px; align-self: stretch; border-radius: 14px; }
+.pub__mini:not(.pub__mini--foto) { background: linear-gradient(145deg, #f6f2ff, #ece4ff); color: #9b7be6; }
+.pub__cuerpo { min-height: 128px; grid-template-rows: auto auto auto auto 1fr; gap: 6px; padding: 4px 2px 0 0; }
+.pub__meta { order: 0; margin: 0; display: flex; align-items: center; gap: 6px; font-size: 11.5px; letter-spacing: .04em; text-transform: uppercase; }
+.pub__meta b { font-weight: 700; color: var(--primario-700); overflow: hidden; text-overflow: ellipsis; }
+.pub__punto { flex: none; width: 3px; height: 3px; border-radius: 50%; background: #c4c4cf; }
+.pub__lugar { color: var(--suave); text-transform: none; letter-spacing: 0; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; }
+.pub__cab { align-items: center; }
+.pub__nombre { font-size: 17px; line-height: 1.25; }
+.pub__nota { padding: 3px 9px; font-size: 14px; }
+.pub__texto { margin: 0; font-size: 14.5px; color: #3d3d4d; }
+.pub__acc { gap: 14px; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--linea-suave); }
+.pub__acc .pub__fecha { margin: 0 auto 0 0; font-size: 12.5px; color: var(--tenue, #9a9aa8); }
+.pub__dato { font-size: 13.5px; gap: 5px; }
+.pub__menu-wrap { margin: 0 -6px 0 0; }
+@media (max-width: 420px) { .pub__mini { width: 80px; min-height: 112px; height: auto; } .pub { padding: 11px; gap: 12px; } .pub .pub__cuerpo { min-height: 112px; } .pub__acc { gap: 12px; } }
 </style>
