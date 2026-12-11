@@ -56,7 +56,10 @@ html { scroll-behavior: smooth; }
 /* Nada puede hacer que la página se mueva a los lados (el cajón de filtros va fuera de pantalla) */
 body { margin: 0; min-height: 100dvh; background: var(--fondo); overflow-x: clip; }
 /* Inicio: fondo blanco */
-html.en-inicio, html.en-inicio body, html.en-perfil, html.en-perfil body { background: #fff; }
+html.en-inicio, html.en-inicio body { background: #fff; }
+/* Perfiles: blanco arriba que se vuelve lavanda muy suave hacia abajo (maqueta de David) */
+html.en-perfil { background: #f2edfc; }
+html.en-perfil body { background: linear-gradient(180deg, #ffffff 0%, #ffffff 20%, #faf8fe 55%, #f2edfc 100%); }
 img { max-width: 100%; display: block; }
 a { color: inherit; text-decoration: none; }
 button, input, select, textarea { font: inherit; color: inherit; }

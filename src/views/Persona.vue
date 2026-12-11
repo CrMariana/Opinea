@@ -276,5 +276,21 @@ function volver() { window.history.length > 1 ? router.back() : router.push('/')
   .tabs { margin-top: 28px; }
   .pubs { gap: 20px; margin-top: 20px; }
 }
+/* Celular: cabecera con aire. Foto y nombre arriba; descripción y cifras a todo el ancho debajo, las cifras en una tarjeta */
+@media (max-width: 480px) {
+  .cab { display: grid; grid-template-columns: 84px minmax(0, 1fr); column-gap: 18px; row-gap: 0; align-items: center; margin-bottom: 6px; }
+  .quien { display: contents; }
+  .av { grid-row: 1 / 3; width: 84px; height: 84px; margin: 0; }
+  .av--letra { font-size: 40px; }
+  .cab h1 { grid-column: 2; align-self: end; font-size: 23px; letter-spacing: -.6px; padding-right: 40px; }
+  .arroba { grid-column: 2; align-self: start; margin-top: 6px; }
+  .bio { grid-column: 1 / -1; margin: 20px 0 0 !important; font-size: 16px; line-height: 1.55; }
+  .cifras { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin-top: 20px; padding: 14px 4px; background: #fff; border: 1px solid #efedf3; border-radius: 20px; box-shadow: 0 8px 20px -12px rgba(35, 25, 55, .2); }
+  .cifra { min-width: 0; gap: 4px; }
+  .cifra + .cifra { border-left: 1px solid #f0eef4; }
+  .cifra__v { font-size: 20px; gap: 6px; }
+  .cifra small { font-size: 12.5px; }
+  .tabs { margin-top: 26px; }
+}
 @media (prefers-reduced-motion: reduce) { .tarjeta-enter-active, .tarjeta-appear-active, .vacio { animation: none !important; } .tab { transition: none !important; } }
 </style>
