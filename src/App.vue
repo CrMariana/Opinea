@@ -185,6 +185,19 @@ const nav = [
 .principal { min-height: calc(100dvh - 68px); }
 @media (max-width: 860px) { .barra { display: grid !important; } .principal { padding-bottom: calc(var(--barra-inferior) + env(safe-area-inset-bottom)); } .cab__fila { height: 60px; } }
 
+/* Cabecera más grande, como en la maqueta de David (dic. 2026): más alta, logo e íconos más grandes y sin línea abajo */
+.cab { border-bottom-color: transparent; }
+.cab__fila { height: 76px; }
+.logo__icono { height: 30px; }
+.logo__zona { font-size: 19px; }
+.cab__acciones { gap: 14px; }
+.cab__ic :deep(svg), .perfil-btn :deep(svg) { width: 25px !important; height: 25px !important; }
+.campana__punto { top: 4px; right: 5px; width: 10px; height: 10px; }
+.principal { min-height: calc(100dvh - 76px); }
+@media (max-width: 860px) { .cab__fila { height: 72px; } }
+@media (max-width: 420px) { .logo__icono { height: 26px; } .logo__zona { font-size: 17px; } .cab__acciones { gap: 4px; } .cab__ic :deep(svg), .perfil-btn :deep(svg) { width: 24px !important; height: 24px !important; } }
+@media (max-width: 360px) { .logo__icono { height: 23px; } .logo__zona { font-size: 15px; } .cab__acciones { gap: 0; } }
+
 .pie { border-top: 1px solid var(--linea); background: #fff; margin-top: 30px; }
 .pie__col { display: grid; justify-items: center; gap: 14px; padding-top: 24px; padding-bottom: calc(24px + env(safe-area-inset-bottom)); text-align: center; }
 .pie__links { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; }

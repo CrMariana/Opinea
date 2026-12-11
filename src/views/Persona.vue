@@ -6,7 +6,7 @@ import Icono from '../components/Icono.vue'
 import Carrusel from '../components/Carrusel.vue'
 import TarjetaPerfil from '../components/TarjetaPerfil.vue'
 import TextoMenciones from '../components/TextoMenciones.vue'
-import { tipoDe, iconoDe } from '../data/categorias.js'
+import { tipoDe, iconoDe, categoriaPorId } from '../data/categorias.js'
 import { conPunto, textoReal } from '../lib/texto.js'
 import { estado, compartidosDe, buscarOpinion, usuarioDe, personaPorUsuario, avisar, sinRepetir, alternarCompartido, alternarGuardado, esVS } from '../store.js'
 import { notisPersonaActivas, alternarNotisPersona } from '../lib/notificaciones.js'
@@ -25,7 +25,8 @@ const opiniones = computed(() => estado.negocios.filter(n => !n.comunidad && !es
 // Promedio solo de las opiniones con estrellas (las de debates VS eligen una opción)
 const conNota = computed(() => opiniones.value.filter(x => typeof x.r.estrellas === 'number' && x.r.estrellas > 0))
 const promedio = computed(() => conNota.value.length ? (conNota.value.reduce((s, x) => s + x.r.estrellas, 0) / conNota.value.length).toFixed(1) : '–')
-const iniciales = computed(() => (nombre.value || '?').split(' ').filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase())
+// Una sola letra, como en «Mi perfil» y en la maqueta
+const iniciales = computed(() => (nombre.value || '?').trim()[0].toUpperCase())
 const tab = ref('opiniones')
 // Avales recibidos (como los «me gusta») en sus opiniones
 const avales = computed(() => opiniones.value.reduce((s, x) => s + (x.r.likes || 0), 0))
@@ -34,7 +35,17 @@ const verMenu = ref(false)
 async function copiarPerfil() { verMenu.value = false; try { await navigator.clipboard.writeText(`${location.origin}/@${u.value}`); avisar('Enlace del perfil copiado') } catch { avisar('No se pudo copiar el enlace') } }
 const compartidos = computed(() => soyYo.value ? [...estado.compartidos].reverse().map(buscarOpinion).filter(Boolean) : compartidosDe(nombre.value))
 // Tarjetas con el mismo formato que «Mi perfil»: foto al costado, título, categoría · ubicación, fecha y texto
-const lista = computed(() => tab.value === 'opiniones' ? opiniones.value : compartidos.value)
+// Filtro por categoría (maqueta de David): «Todo» + las categorías principales de sus opiniones
+const catActiva = ref(null)
+const grupoDe = n => categoriaPorId[n?.categoria]?.nombre || tipoDe(n)
+const categorias = computed(() => {
+  const m = new Map()
+  for (const x of opiniones.value) { const t = grupoDe(x.n); if (t) m.set(t, (m.get(t) || 0) + 1) }
+  return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'es'))
+})
+watch(categorias, c => { if (catActiva.value && !c.some(([t]) => t === catActiva.value)) catActiva.value = null })
+watch(() => props.usuario, () => { catActiva.value = null })
+const lista = computed(() => tab.value === 'opiniones' ? (catActiva.value ? opiniones.value.filter(x => grupoDe(x.n) === catActiva.value) : opiniones.value) : compartidos.value)
 const fotoDe = o => o.fotos?.[0] || o.foto || ''
 const dondeDe = (o, n) => (n.online ? 'Online' : [n.distrito, n.ciudad].filter(Boolean).join(', ')) || sinRepetir(o.ubicacion)
 const fecha = iso => new Date(iso).toLocaleDateString('es-PE', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -94,7 +105,11 @@ function volver() { window.history.length > 1 ? router.back() : router.push('/')
       <button type="button" role="tab" class="tab" :class="{ on: tab === 'compartidos' }" :aria-selected="tab === 'compartidos'" aria-label="Compartidos" title="Compartidos" @click="tab = 'compartidos'"><Icono nombre="diagonal" :tam="26" :grosor="2" /></button>
     </div>
     <template v-if="tab === 'opiniones'">
-      <TransitionGroup v-if="lista.length" :key="tab" tag="div" name="tarjeta" class="pubs" appear>
+      <div v-if="categorias.length > 1" class="listas" aria-label="Filtrar opiniones">
+        <button type="button" class="pill" :class="{ on: !catActiva }" :aria-pressed="!catActiva" @click="catActiva = null">Todo</button>
+        <button v-for="[t, c] in categorias" :key="t" type="button" class="pill" :class="{ on: catActiva === t }" :aria-pressed="catActiva === t" @click="catActiva = catActiva === t ? null : t">{{ t }} <span>{{ c }}</span></button>
+      </div>
+      <TransitionGroup v-if="lista.length" :key="tab + (catActiva || '')" tag="div" name="tarjeta" class="pubs" appear>
         <TarjetaPerfil v-for="({ r: o, n }, i) in lista" :key="o.id" :o="o" :n="n" :i="i" :style="{ '--d': Math.min(i, 6) * 50 + 'ms' }"
           :compartida="estado.compartidos.includes(o.id)" titulo-compartir="Compartir en mi perfil" @compartir="compartir(o)">
           <template #menu>
@@ -103,7 +118,7 @@ function volver() { window.history.length > 1 ? router.back() : router.push('/')
           </template>
         </TarjetaPerfil>
       </TransitionGroup>
-      <p v-else class="vacio">Esta persona aún no tiene opiniones públicas.</p>
+      <p v-else class="vacio">{{ soyYo ? 'Todavía no tienes opiniones públicas.' : 'Esta persona aún no tiene opiniones públicas.' }}</p>
     </template>
     <template v-else>
       <TransitionGroup v-if="lista.length" :key="tab" tag="div" name="tarjeta" class="pubs" appear>
@@ -285,12 +300,35 @@ function volver() { window.history.length > 1 ? router.back() : router.push('/')
   .cab h1 { grid-column: 2; align-self: end; font-size: 23px; letter-spacing: -.6px; padding-right: 40px; }
   .arroba { grid-column: 2; align-self: start; margin-top: 6px; }
   .bio { grid-column: 1 / -1; margin: 20px 0 0 !important; font-size: 16px; line-height: 1.55; }
-  .cifras { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin-top: 20px; padding: 14px 4px; background: #fff; border: 1px solid #efedf3; border-radius: 20px; box-shadow: 0 8px 20px -12px rgba(35, 25, 55, .2); }
+  .cifras, .bio + .cifras { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin-top: 20px; padding: 14px 4px; background: #fff; border: 1px solid #efedf3; border-radius: 20px; box-shadow: 0 8px 20px -12px rgba(35, 25, 55, .2); }
   .cifra { min-width: 0; gap: 4px; }
   .cifra + .cifra { border-left: 1px solid #f0eef4; }
   .cifra__v { font-size: 20px; gap: 6px; }
   .cifra small { font-size: 12.5px; }
   .tabs { margin-top: 26px; }
 }
+/* Filtro por categoría: la misma cápsula que «Mi perfil» */
+.listas { display: flex; overflow-x: auto; scrollbar-width: none; }
+.pill { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; flex: none; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border: 0; border-radius: 99px; background: #fff; font: inherit; font-size: 14px; font-weight: 500; color: var(--texto); cursor: pointer; white-space: nowrap; }
+.pill span { font-size: 12.5px; color: var(--suave); }
+.pill.on { background: #ececf1; color: var(--tinta); font-weight: 600; }
+.pill.on span { color: var(--suave); }
+.listas { width: fit-content; max-width: 100%; margin: 28px auto 36px; padding: 7px 14px; gap: 14px; background: #f7f7f9; border-radius: 40px; box-sizing: border-box; }
+.pill { height: auto; padding: 10px 12px; background: transparent; color: #66666f; font-size: 16px; font-weight: 500; border-radius: 28px; gap: 0; transition: color .25s ease, background .28s ease, box-shadow .28s ease, transform .28s cubic-bezier(.2, .8, .2, 1); }
+.pill:active { transform: scale(.96); }
+.pill.on { background: rgba(255, 255, 255, .78); color: #17171b; font-weight: 800; box-shadow: 0 2px 9px rgba(35, 25, 55, .055); }
+.pill span, .pill.on span { display: inline-flex; align-items: center; justify-content: center; width: 21px; height: 21px; margin-left: 8px; border-radius: 50%; background: #e5e5e9; color: #66666f; font-size: 12px; font-weight: 600; }
+.pill:focus-visible { outline: 2px solid var(--primario, #6510e8); outline-offset: 3px; }
+.listas + .pubs, .listas ~ div > .pubs { margin-top: 0; }
+.listas .pill { flex: none; }
+@media (max-width: 600px) { .listas { margin: 22px auto 28px; padding: 6px 10px; gap: 6px; } .pill { font-size: 14px; padding: 9px 10px; } .pill span, .pill.on span { width: 18px; height: 18px; margin-left: 5px; font-size: 11px; } }
+@media (max-width: 420px) { .listas { padding: 5px 7px; gap: 0; margin: 20px auto 24px; } .pill { font-size: 13px; padding: 8px 7px; } .pill span, .pill.on span { width: 16px; height: 16px; margin-left: 4px; font-size: 10px; } }
+/* Cápsula como en la maqueta: casi todo el ancho, categorías repartidas y la elegida solo en negrita (sin fondo) */
+.listas { width: calc(100% - 48px); max-width: 1040px; justify-content: space-between; gap: clamp(12px, 2vw, 28px); padding: 8px 30px; margin: 31px auto 39px; }
+.listas .pill { padding: 12px 0; }
+.listas .pill.on { background: transparent; box-shadow: none; color: #111116; font-weight: 800; }
+@media (max-width: 700px) { .listas { width: calc(100% - 24px); gap: clamp(7px, 1.8vw, 14px); padding: 7px 14px; } }
+@media (max-width: 600px) { .listas { margin: 22px auto 28px; } .listas .pill { padding: 10px 0; } }
+@media (max-width: 420px) { .listas { gap: 12px; padding: 6px 12px; margin: 20px auto 24px; } }
 @media (prefers-reduced-motion: reduce) { .tarjeta-enter-active, .tarjeta-appear-active, .vacio { animation: none !important; } .tab { transition: none !important; } }
 </style>

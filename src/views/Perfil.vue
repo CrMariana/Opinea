@@ -85,10 +85,23 @@ const mias = computed(() => misResenas().filter(x => !x.negocio.comunidad && !es
 // El conteo de arriba no suma las ocultas (QA BUG-14)
 const visiblesMias = computed(() => mias.value.filter(x => x.resena.enPerfil !== false).length)
 function borrarMia(o) { if (!confirm('¿Eliminar esta opinión? No se puede deshacer.')) return; eliminarResena(o.id); avisar('Opinión eliminada') }
-// Avales recibidos (como los «me gusta») en mis opiniones
-const avales = computed(() => mias.value.reduce((t, x) => t + (x.resena.likes || 0), 0))
+// Avales recibidos (como los «me gusta») en mis opiniones visibles: las tres cifras cuentan lo mismo que ve el resto en mi perfil público
+const avales = computed(() => mias.value.filter(x => x.resena.enPerfil !== false).reduce((t, x) => t + (x.resena.likes || 0), 0))
 const publicas = computed(() => mias.value.filter(x => x.resena.enPerfil !== false))
 const privadas = computed(() => mias.value.filter(x => x.resena.enPerfil === false))
+// Filtro por categoría (maqueta de David): «Todo» + las categorías de mis opiniones visibles, de la que más tiene a la que menos
+const catActiva = ref(null)
+// Se agrupa por la categoría principal («Restaurantes», «Hospedaje»…), no por la subcategoría, para que no salga un botón por cada tipo
+const grupoDe = n => categoriaPorId[n?.categoria]?.nombre || tipoDe(n)
+const categorias = computed(() => {
+  const m = new Map()
+  for (const x of mias.value) if (x.resena.enPerfil !== false) { const t = grupoDe(x.negocio); if (t) m.set(t, (m.get(t) || 0) + 1) }
+  return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'es'))
+})
+// Si la categoría elegida se queda sin opiniones (p. ej. al ocultar la última), se vuelve a «Todo»
+watch(categorias, c => { if (catActiva.value && !c.some(([t]) => t === catActiva.value)) catActiva.value = null })
+function verCategoria(t) { catActiva.value = catActiva.value === t ? null : t; listaActiva.value = null }
+function verTodo() { catActiva.value = null; listaActiva.value = null }
 // «Ocultos»: las opiniones ocultas del perfil se ven aparte
 const verOcultos = ref(false)
 // «Compartidos»: opiniones de otras personas que compartí en mi perfil (públicas: las ve quien entre a mi perfil)
@@ -117,20 +130,21 @@ let tPresion = null, fueLargo = false
 function presionar(l) { fueLargo = false; clearTimeout(tPresion); tPresion = setTimeout(() => { fueLargo = true; listaActiva.value = l.id; editandoLista.value = true; navigator.vibrate?.(15) }, 500) }
 function soltar() { clearTimeout(tPresion) }
 function tocarLista(l) { if (fueLargo) { fueLargo = false; return } verLista(l.id) }
-function verLista(id) { listaActiva.value = listaActiva.value === id ? null : id; if (listaActiva.value) { verOcultos.value = false; verCompartidos.value = false; verGuardados.value = false } }
-function verTab(t) { listaActiva.value = null; verOcultos.value = t === 'ocultos'; verCompartidos.value = t === 'compartidos'; verGuardados.value = t === 'guardados' }
+function verLista(id) { catActiva.value = null; listaActiva.value = listaActiva.value === id ? null : id; if (listaActiva.value) { verOcultos.value = false; verCompartidos.value = false; verGuardados.value = false } }
+function verTab(t) { listaActiva.value = null; catActiva.value = null; verOcultos.value = t === 'ocultos'; verCompartidos.value = t === 'compartidos'; verGuardados.value = t === 'guardados' }
 // Con una lista elegida se ven sus opiniones con el mismo formato de tarjeta (imagen al costado)
 // Guardados y Compartidos usan el mismo formato de tarjeta que Mis opiniones
 const aTarjeta = arr => arr.map(x => ({ resena: x.r, negocio: x.n }))
 const lista = computed(() => verGuardados.value ? aTarjeta(guardadas.value) : verCompartidos.value ? aTarjeta(compartidas.value)
-  : listaVista.value ? aTarjeta(deLista.value) : verOcultos.value ? privadas.value : publicas.value)
+  : listaVista.value ? aTarjeta(deLista.value) : verOcultos.value ? privadas.value
+  : catActiva.value ? publicas.value.filter(x => grupoDe(x.negocio) === catActiva.value) : publicas.value)
 watch(lista, () => nextTick(medirTextos))
 // Clave de la vista actual: al cambiar de pestaña o de lista las tarjetas entran con animación
-const vista = computed(() => verGuardados.value ? 'g' : verCompartidos.value ? 'c' : verOcultos.value ? 'o' : 'l' + (listaActiva.value || ''))
+const vista = computed(() => verGuardados.value ? 'g' : verCompartidos.value ? 'c' : verOcultos.value ? 'o' : 'l' + (listaActiva.value || '') + (catActiva.value ? 'c' + catActiva.value : ''))
 const seguidos = computed(() => estado.siguiendo.map(negocioPorId).filter(Boolean))
 // Resumen del perfil: cuántas opiniones y el promedio de estrellas que da
 // Solo las opiniones con estrellas (las de debates VS eligen una opción)
-const conNota = computed(() => mias.value.filter(x => typeof x.resena.estrellas === 'number' && x.resena.estrellas > 0))
+const conNota = computed(() => mias.value.filter(x => x.resena.enPerfil !== false && typeof x.resena.estrellas === 'number' && x.resena.estrellas > 0))
 const promedio = computed(() => conNota.value.length ? (conNota.value.reduce((s, x) => s + x.resena.estrellas, 0) / conNota.value.length).toFixed(1) : '–')
 // «Opinador activo»: un promedio de 5 opiniones o más por semana, contando desde su primera opinión
 const META_SEMANAL = 5
@@ -303,9 +317,10 @@ const bonito = t => {
 
     <!-- Al configurar solo se ve el formulario: las opiniones se ocultan -->
     <template v-if="!configurando">
-    <!-- Mis listas como pills (solo en Mis opiniones). Mantener presionada una lista para editarla -->
-    <div v-if="estado.misListas.length && !verOcultos && !verCompartidos && !verGuardados" class="listas" aria-label="Mis listas">
-      <button type="button" class="pill" :class="{ on: !listaActiva }" :aria-pressed="!listaActiva" @click="listaActiva = null">Todo</button>
+    <!-- Filtro de Mis opiniones en una cápsula: «Todo», mis categorías y, al final, mis listas. Mantener presionada una lista para editarla -->
+    <div v-if="(categorias.length > 1 || estado.misListas.length) && !verOcultos && !verCompartidos && !verGuardados" class="listas" aria-label="Filtrar mis opiniones">
+      <button type="button" class="pill" :class="{ on: !listaActiva && !catActiva }" :aria-pressed="!listaActiva && !catActiva" @click="verTodo">Todo</button>
+      <template v-if="categorias.length > 1"><button v-for="[t, c] in categorias" :key="'c-' + t" type="button" class="pill" :class="{ on: catActiva === t }" :aria-pressed="catActiva === t" @click="verCategoria(t)">{{ t }} <span>{{ c }}</span></button></template>
       <button v-for="l in estado.misListas" :key="l.id" type="button" class="pill" :class="{ on: listaActiva === l.id }" :aria-pressed="listaActiva === l.id" @click="tocarLista(l)" @pointerdown="presionar(l)" @pointerup="soltar" @pointerleave="soltar" @pointercancel="soltar" @contextmenu.prevent>{{ l.nombre }} <span>{{ l.ops.length }}</span></button>
     </div>
     <!-- Una lista elegida -->
@@ -656,19 +671,29 @@ const bonito = t => {
 }
 /* Celular: cabecera con aire. Foto y nombre arriba; descripción y cifras a todo el ancho debajo, las cifras en una tarjeta */
 @media (max-width: 480px) {
-  .cab { display: grid; grid-template-columns: 84px minmax(0, 1fr); column-gap: 18px; row-gap: 0; align-items: center; margin-bottom: 6px; }
+  .cab:not(.cab--form) { display: grid; grid-template-columns: 84px minmax(0, 1fr); column-gap: 18px; row-gap: 0; align-items: center; margin-bottom: 6px; }
   .quien { display: contents; }
   .av { grid-row: 1 / 3; width: 84px; height: 84px; margin: 0; }
   .av--letra { font-size: 40px; }
-  .cab h1 { grid-column: 2; align-self: end; font-size: 23px; letter-spacing: -.6px; padding-right: 40px; }
+  .cab .quien h1 { grid-column: 2; align-self: end; font-size: 23px; letter-spacing: -.6px; padding-right: 40px; }
   .arroba { grid-column: 2; align-self: start; margin-top: 6px; }
   .bio { grid-column: 1 / -1; margin: 20px 0 0 !important; font-size: 16px; line-height: 1.55; }
-  .cifras { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin-top: 20px; padding: 14px 4px; background: #fff; border: 1px solid #efedf3; border-radius: 20px; box-shadow: 0 8px 20px -12px rgba(35, 25, 55, .2); }
+  .cifras, .bio + .cifras { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin-top: 20px; padding: 14px 4px; background: #fff; border: 1px solid #efedf3; border-radius: 20px; box-shadow: 0 8px 20px -12px rgba(35, 25, 55, .2); }
   .cifra { min-width: 0; gap: 4px; }
   .cifra + .cifra { border-left: 1px solid #f0eef4; }
   .cifra__v { font-size: 20px; gap: 6px; }
   .cifra small { font-size: 12.5px; }
   .tabs { margin-top: 26px; }
 }
+.listas .pill { flex: none; }
+/* Más aire arriba del perfil, como en la maqueta */
+@media (min-width: 481px) { .perfil { padding-top: 48px; } }
+/* Cápsula como en la maqueta: casi todo el ancho, categorías repartidas y la elegida solo en negrita (sin fondo) */
+.listas { width: calc(100% - 48px); max-width: 1040px; justify-content: space-between; gap: clamp(12px, 2vw, 28px); padding: 8px 30px; margin: 31px auto 39px; }
+.listas .pill { padding: 12px 0; }
+.listas .pill.on { background: transparent; box-shadow: none; color: #111116; font-weight: 800; }
+@media (max-width: 700px) { .listas { width: calc(100% - 24px); gap: clamp(7px, 1.8vw, 14px); padding: 7px 14px; } }
+@media (max-width: 600px) { .listas { margin: 22px auto 28px; } .listas .pill { padding: 10px 0; } }
+@media (max-width: 420px) { .listas { gap: 12px; padding: 6px 12px; margin: 20px auto 24px; } }
 @media (prefers-reduced-motion: reduce) { .tarjeta-enter-active, .tarjeta-appear-active, .vacio-suave { animation: none !important; } .tab, .pill { transition: none !important; } }
 </style>
